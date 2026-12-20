@@ -1,3 +1,4 @@
 tasks:
   check:
-    script: 'echo "tv:check placeholder"'
+    command: "./gradlew assembleDebug testDebugUnitTest"
+    inputs: []

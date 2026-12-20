@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  repo:
+    name: Repository quality
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Lint with Biome
+        run: bun run lint
+      - name: Check spelling with typos
+        uses: crate-ci/typos@v1.53.0
+        with:
+          config: typos.toml
+      - name: Test repository scripts
+        run: bun test bin/check-commits.test.ts
+      - name: Check commit messages
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          case "${EVENT_NAME}" in
+            pull_request)
+              git fetch --no-tags origin main
+              bun bin/check-commits.ts --range "origin/main..HEAD"
+              ;;
+            push)
+              if [ -z "${PUSH_BEFORE}" ] || [ "${PUSH_BEFORE}" = "0000000000000000000000000000000000000000" ]; then
+                echo "Skipping commit check: no previous commit to compare."
+              else
+                bun bin/check-commits.ts --range "${PUSH_BEFORE}..${PUSH_AFTER}"
+              fi
+              ;;
+            *)
+              echo "Skipping commit check for ${EVENT_NAME}."
+              ;;
+          esac
+
+  shared:
+    name: Shared packages
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Check shared
+        run: bun run --cwd packages/shared check
+      - name: Test shared
+        run: bun run --cwd packages/shared test
+      - name: Check rules
+        run: bun run --cwd packages/rules check
+      - name: Test rules
+        run: bun run --cwd packages/rules test
+      - name: Check quiz bank
+        run: bun run --cwd packages/quiz-bank check
+      - name: Test quiz bank
+        run: bun run --cwd packages/quiz-bank test
+
+  tv:
+    name: TV app
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK and run unit tests
+        working-directory: apps/tv
+        run: ./gradlew assembleDebug testDebugUnitTest --console=plain
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: tv-debug-apk
+          path: apps/tv/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  ci:
+    name: CI
+    needs:
+      - repo
+      - shared
+      - tv
+    if: always()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to succeed
+        env:
+          REPO_RESULT: ${{ needs.repo.result }}
+          SHARED_RESULT: ${{ needs.shared.result }}
+          TV_RESULT: ${{ needs.tv.result }}
+        run: |
+          set -euo pipefail
+          failed=0
+          for entry in "repo=${REPO_RESULT}" "shared=${SHARED_RESULT}" "tv=${TV_RESULT}"; do
+            name="${entry%%=*}"
+            result="${entry#*=}"
+            echo "${name}: ${result}"
+            if [ "${result}" != "success" ]; then
+              failed=1
+            fi
+          done
+          exit "${failed}"
