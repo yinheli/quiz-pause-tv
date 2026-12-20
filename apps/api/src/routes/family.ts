@@ -9,7 +9,7 @@ import {
   type RuleParams,
   validateRules,
 } from "@quiz-pause/shared";
-import type { Hono } from "hono";
+import type { Handler, Hono } from "hono";
 import type { Db } from "../db";
 import { fail, validationFailed } from "../errors";
 import {
@@ -112,7 +112,7 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
     return headerJson(c, await buildFamilyDto(sql, family, now));
   });
 
-  app.patch("/api/family", async (c) => {
+  const updateFamily: Handler<AppEnv> = async (c) => {
     const now = getNow(c);
     const auth = await requireParent(c, sql);
     const body = await readJsonBody(c);
@@ -151,7 +151,9 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
         return { status: 200, body: await buildFamilyDto(sql, updated, now) };
       },
     );
-  });
+  };
+  app.put("/api/family", updateFamily);
+  app.patch("/api/family", updateFamily);
 
   app.get("/api/family/rules", async (c) => {
     const now = getNow(c);

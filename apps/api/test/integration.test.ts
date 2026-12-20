@@ -790,19 +790,52 @@ test("main flow: login -> family -> bind -> sync -> quiz reward/truncation -> lo
       epoch: number;
     }
   ).epoch;
-  const patchNickname = await api(app, "PATCH", "/api/family", {
+  const missingUpdateKey = await api(app, "PUT", "/api/family", {
     token: parentToken,
+    key: null,
     body: { childNickname: "果果宝" },
   });
-  expect(patchNickname.status).toBe(200);
-  expect((patchNickname.body as { epoch: number }).epoch).toBe(epochBeforeNickname);
-  expect((patchNickname.body as { childNickname: string }).childNickname).toBe("果果宝");
-  const patchAge = await api(app, "PATCH", "/api/family", {
+  expect(missingUpdateKey.status).toBe(400);
+  expect((missingUpdateKey.body.error as { code: string }).code).toBe("BAD_REQUEST");
+  const nicknameKey = "family-nickname-1";
+  const updateNickname = await api(app, "PUT", "/api/family", {
     token: parentToken,
+    key: nicknameKey,
+    body: { childNickname: "果果宝" },
+  });
+  expect(updateNickname.status).toBe(200);
+  expect((updateNickname.body as { epoch: number }).epoch).toBe(epochBeforeNickname);
+  expect((updateNickname.body as { childNickname: string }).childNickname).toBe("果果宝");
+  const updateNicknameReplay = await api(app, "PUT", "/api/family", {
+    token: parentToken,
+    key: nicknameKey,
+    body: { childNickname: "果果宝" },
+  });
+  expect(updateNicknameReplay.status).toBe(200);
+  expect(updateNicknameReplay.body).toEqual(updateNickname.body);
+  const updateNicknameConflict = await api(app, "PUT", "/api/family", {
+    token: parentToken,
+    key: nicknameKey,
+    body: { childNickname: "果果宝2" },
+  });
+  expect(updateNicknameConflict.status).toBe(409);
+  expect((updateNicknameConflict.body.error as { code: string }).code).toBe("IDEMPOTENCY_CONFLICT");
+  const updateAge = await api(app, "PUT", "/api/family", {
+    token: parentToken,
+    key: "family-age-1",
     body: { ageTier: "6-8" },
   });
-  expect(patchAge.status).toBe(200);
-  expect((patchAge.body as { epoch: number }).epoch).toBe(epochBeforeNickname + 1);
+  expect(updateAge.status).toBe(200);
+  expect((updateAge.body as { epoch: number }).epoch).toBe(epochBeforeNickname + 1);
+  expect((updateAge.body as { ageTier: string }).ageTier).toBe("6-8");
+  const patchAlias = await api(app, "PATCH", "/api/family", {
+    token: parentToken,
+    key: "family-patch-alias-1",
+    body: { childNickname: "果果" },
+  });
+  expect(patchAlias.status).toBe(200);
+  expect((patchAlias.body as { childNickname: string }).childNickname).toBe("果果");
+  expect((patchAlias.body as { epoch: number }).epoch).toBe(epochBeforeNickname + 1);
   const next68 = await api(app, "POST", "/api/quiz/next", {
     token: deviceToken,
     key: null,
