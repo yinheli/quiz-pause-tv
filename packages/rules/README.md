@@ -1,8 +1,7 @@
 # @quiz-pause/rules
 
-纯 TypeScript 规则引擎参考实现与 JSON 一致性测试向量。它是 `local/design/prototype/engine.js`
-的生产化移植（按 `local/docs/prd.md` 5.1–5.5 与 `docs/product-defaults.md` 口径），供 TV 端
-Kotlin 引擎逐条回放同一套向量，避免两端规则漂移。
+纯 TypeScript 规则引擎参考实现与 JSON 一致性测试向量，供 TV 端 Kotlin 引擎逐条回放同一套
+向量，避免两端规则漂移。
 
 - 不依赖系统时钟：所有时间由 `createState({ clockMs })`、`advance()`、`resetDay(state, clockMs)`
   注入并推进；代码中不调用 `Date.now()`。
@@ -95,8 +94,8 @@ Kotlin 引擎逐条回放同一套向量，避免两端规则漂移。
 
 `vectors/*.json` 按场景分为四组：`challenge.json`、`gentle.json`、`bypass.json`、
 `config.json`。每个文件是 `{ "version": 1, "tolerance": 1e-6, "cases": [...] }`，每个 case
-含 `initial` 与逐步的 `action` 及期望 `result` / `state` 快照。完整格式、动作语义与比较规则
-见 `docs/api-contract.md` 的「规则一致性测试向量」一节。
+含 `initial` 与逐步的 `action` 及期望 `result` / `state` 快照。格式与比较规则以
+`src/vectors.ts` 的类型定义和各文件内的字段为准。
 
 重新生成向量（修改规则引擎或新增用例后）：
 
