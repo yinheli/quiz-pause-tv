@@ -21,6 +21,9 @@ skills-lock.json
 # Local data directory.
 .data/
 
+# WeChat DevTools local project config.
+apps/wx/project.private.config.json
+
 # Dependencies and build output.
 node_modules/
 dist/
