@@ -3,8 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "echo \"api:check placeholder\"",
-    "test": "echo \"api:test placeholder\"",
-    "build": "echo \"api:build placeholder\""
+    "check": "tsc --noEmit",
+    "test": "bun test",
+    "build": "bun build src/index.ts --target bun --outdir dist",
+    "dev": "bun --watch src/index.ts",
+    "start": "bun run src/index.ts",
+    "migrate": "bun run src/migrate.ts",
+    "seed": "bun run src/seed.ts"
+  },
+  "dependencies": {
+    "@quiz-pause/quiz-bank": "workspace:*",
+    "@quiz-pause/rules": "workspace:*",
+    "@quiz-pause/shared": "workspace:*",
+    "hono": "^5.0.3",
+    "postgres": "^4.3.0"
   }
 }

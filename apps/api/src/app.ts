@@ -1,0 +1,76 @@
+import { Hono } from "hono";
+import type { Db } from "./db";
+import { ApiError } from "./errors";
+import { type AppEnv, errorResponse, getNow, getRequestId, headerJson } from "./http";
+import { registerAdminRoutes } from "./routes/admin";
+import { registerAuthRoutes } from "./routes/auth";
+import { registerBindingRoutes } from "./routes/binding";
+import { registerFamilyRoutes } from "./routes/family";
+import { registerQuizRoutes } from "./routes/quiz";
+import { registerReportRoutes } from "./routes/report";
+import { registerTvRoutes } from "./routes/tv";
+import { registerUnlockRoutes } from "./routes/unlocks";
+import { randomId } from "./util";
+
+export interface CreateAppOptions {
+  sql: Db;
+  clock?: () => number;
+}
+
+export function createApp(options: CreateAppOptions): Hono<AppEnv> {
+  const { sql } = options;
+  const app = new Hono<AppEnv>();
+
+  app.use("*", async (c, next) => {
+    c.set("nowMs", options.clock ? options.clock() : Date.now());
+    c.set("requestId", randomId("req"));
+    await next();
+  });
+
+  app.onError((error, c) => {
+    if (error instanceof ApiError) {
+      return errorResponse(c, error);
+    }
+    const requestId = getRequestId(c);
+    console.error(`[${requestId}]`, error instanceof Error ? error.message : String(error));
+    return errorResponse(c, new ApiError(500, "INTERNAL_ERROR", "服务器内部错误"));
+  });
+
+  app.notFound((c) => {
+    return errorResponse(c, new ApiError(404, "NOT_FOUND", "接口不存在"));
+  });
+
+  app.get("/health", async (c) => {
+    const now = getNow(c);
+    try {
+      await sql`SELECT 1`;
+      return headerJson(c, { ok: true, db: true, serverTime: now.toISOString() });
+    } catch {
+      return headerJson(
+        c,
+        {
+          ok: false,
+          db: false,
+          serverTime: now.toISOString(),
+          error: {
+            code: "SERVICE_UNAVAILABLE",
+            message: "数据库不可用",
+            requestId: getRequestId(c),
+          },
+        },
+        503,
+      );
+    }
+  });
+
+  registerAuthRoutes(app, sql);
+  registerFamilyRoutes(app, sql);
+  registerBindingRoutes(app, sql);
+  registerTvRoutes(app, sql);
+  registerQuizRoutes(app, sql);
+  registerUnlockRoutes(app, sql);
+  registerReportRoutes(app, sql);
+  registerAdminRoutes(app, sql);
+
+  return app;
+}

@@ -88,6 +88,54 @@ jobs:
       - name: Test quiz bank
         run: bun run --cwd packages/quiz-bank test
 
+  api:
+    name: API
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: quizpause
+          POSTGRES_PASSWORD: quizpause_local
+          POSTGRES_DB: quizpause
+        ports:
+          - 5439:5432
+        options: >-
+          --health-cmd "pg_isready -U quizpause -d quizpause"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://quizpause:quizpause_local@127.0.0.1:5439/quizpause
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Check API
+        run: bun run --cwd apps/api check
+      - name: Migrate and seed database
+        run: |
+          bun run --cwd apps/api migrate
+          bun run --cwd apps/api seed
+      - name: Test API
+        run: bun run --cwd apps/api test
+      - name: Build API
+        run: bun run --cwd apps/api build
+      - name: Smoke test health endpoint
+        env:
+          PORT: "8787"
+        run: |
+          set -euo pipefail
+          bun run --cwd apps/api start > "${RUNNER_TEMP}/api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "${api_pid}" 2>/dev/null || true' EXIT
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/health | tee "${RUNNER_TEMP}/health.json"
+          grep -q '"ok":true' "${RUNNER_TEMP}/health.json"
+          grep -q '"db":true' "${RUNNER_TEMP}/health.json"
+
   tv:
     name: TV app
     runs-on: ubuntu-26.04
@@ -125,6 +173,7 @@ jobs:
     needs:
       - repo
       - shared
+      - api
       - tv
     if: always()
     runs-on: ubuntu-26.04
@@ -134,11 +183,12 @@ jobs:
         env:
           REPO_RESULT: ${{ needs.repo.result }}
           SHARED_RESULT: ${{ needs.shared.result }}
+          API_RESULT: ${{ needs.api.result }}
           TV_RESULT: ${{ needs.tv.result }}
         run: |
           set -euo pipefail
           failed=0
-          for entry in "repo=${REPO_RESULT}" "shared=${SHARED_RESULT}" "tv=${TV_RESULT}"; do
+          for entry in "repo=${REPO_RESULT}" "shared=${SHARED_RESULT}" "api=${API_RESULT}" "tv=${TV_RESULT}"; do
             name="${entry%%=*}"
             result="${entry#*=}"
             echo "${name}: ${result}"

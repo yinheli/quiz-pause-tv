@@ -1,0 +1,94 @@
+import { expect, test } from "bun:test";
+import { ApiError } from "../src/errors";
+import {
+  addDays,
+  dateKeyInTimeZone,
+  dayBoundsUtc,
+  dayDifference,
+  dayKeyFromMs,
+  isValidDayString,
+  resolveAppTimezone,
+} from "../src/time";
+import {
+  canonicalJson,
+  randomId,
+  randomPairCode,
+  randomToken,
+  requestHash,
+  safeEqual,
+  sha256,
+} from "../src/util";
+import { validateDayAndOffset } from "../src/validation";
+
+test("time helpers handle day keys and timezone boundaries", () => {
+  expect(isValidDayString("2026-12-20")).toBe(true);
+  expect(isValidDayString("2026-02-30")).toBe(false);
+  expect(isValidDayString("2026-1-1")).toBe(false);
+  expect(isValidDayString(20261220)).toBe(false);
+
+  expect(dayKeyFromMs(Date.UTC(2026, 11, 20, 4, 0, 0), 480)).toBe("2026-12-20");
+  expect(dayKeyFromMs(Date.UTC(2026, 11, 20, 16, 30, 0), 480)).toBe("2026-12-21");
+  expect(addDays("2026-12-20", 1)).toBe("2026-12-21");
+  expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  expect(dayDifference("2026-12-13", "2026-12-20")).toBe(-7);
+  expect(dayDifference("2026-12-21", "2026-12-20")).toBe(1);
+
+  const bounds = dayBoundsUtc("2026-12-20", "Asia/Shanghai");
+  expect(bounds.start.toISOString()).toBe("2026-12-19T16:00:00.000Z");
+  expect(bounds.end.toISOString()).toBe("2026-12-20T16:00:00.000Z");
+  expect(dateKeyInTimeZone(new Date("2026-12-20T16:30:00.000Z"), "Asia/Shanghai")).toBe(
+    "2026-12-21",
+  );
+  expect(dateKeyInTimeZone(new Date("2026-12-20T15:59:59.000Z"), "Asia/Shanghai")).toBe(
+    "2026-12-20",
+  );
+  if (process.env.APP_TIMEZONE === undefined) {
+    expect(resolveAppTimezone()).toBe("Asia/Shanghai");
+  }
+});
+
+test("day validation accepts a seven-day backfill and one-day clock skew", () => {
+  const now = new Date(Date.UTC(2026, 11, 20, 4, 0, 0));
+  const accepted = validateDayAndOffset({ day: "2026-12-20", utcOffsetMinutes: 480 }, now);
+  expect(accepted.expectedDay).toBe("2026-12-20");
+  expect(validateDayAndOffset({ day: "2026-12-13", utcOffsetMinutes: 480 }, now).day).toBe(
+    "2026-12-13",
+  );
+  expect(validateDayAndOffset({ day: "2026-12-21", utcOffsetMinutes: 480 }, now).day).toBe(
+    "2026-12-21",
+  );
+  for (const badDay of ["2026-12-12", "2026-12-22"]) {
+    expect(() => validateDayAndOffset({ day: badDay, utcOffsetMinutes: 480 }, now)).toThrow(
+      ApiError,
+    );
+    try {
+      validateDayAndOffset({ day: badDay, utcOffsetMinutes: 480 }, now);
+    } catch (error) {
+      const apiError = error as ApiError;
+      expect(apiError.status).toBe(409);
+      expect(apiError.code).toBe("DAY_OUT_OF_RANGE");
+      expect(apiError.extra?.serverTime).toBe(now.toISOString());
+    }
+  }
+  expect(() => validateDayAndOffset({ day: "2026-12-20", utcOffsetMinutes: 900 }, now)).toThrow(
+    ApiError,
+  );
+  expect(() => validateDayAndOffset({ day: "bad", utcOffsetMinutes: 480 }, now)).toThrow(ApiError);
+});
+
+test("util helpers generate ids and stable request hashes", () => {
+  expect(randomId("par")).toMatch(/^par_[0-9a-f]{32}$/);
+  expect(randomToken("qps")).toMatch(/^qps_[A-Za-z0-9_-]+$/);
+  expect(randomPairCode()).toMatch(/^\d{6}$/);
+  expect(sha256("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  expect(safeEqual("secret", "secret")).toBe(true);
+  expect(safeEqual("secret", "secreu")).toBe(false);
+  expect(canonicalJson({ b: 1, a: { d: 2, c: 3 } })).toBe('{"a":{"c":3,"d":2},"b":1}');
+  expect(canonicalJson({ a: 1, b: undefined })).toBe('{"a":1}');
+  expect(requestHash("post", "/api/family", { b: 1, a: 2 })).toBe(
+    requestHash("POST", "/api/family", { a: 2, b: 1 }),
+  );
+  expect(requestHash("POST", "/api/family", { a: 2 })).not.toBe(
+    requestHash("POST", "/api/family", { a: 3 }),
+  );
+});
