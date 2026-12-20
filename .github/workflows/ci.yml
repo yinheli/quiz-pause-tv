@@ -33,6 +33,11 @@ jobs:
         uses: crate-ci/typos@v1.53.0
         with:
           config: typos.toml
+      - name: Put typos on PATH for verify
+        run: |
+          mkdir -p "${HOME}/.local/bin"
+          install -m 0755 "${RUNNER_TEMP}/typos" "${HOME}/.local/bin/typos"
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
       - name: Run Oxc lint/format and repository checks
         run: bun bin/verify.ts --only repo
       - name: Check commit messages
@@ -111,6 +116,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
