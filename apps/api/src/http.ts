@@ -1,7 +1,10 @@
+import { and, eq } from "drizzle-orm";
 import type { Context } from "hono";
+
 import { getDatabaseUrl, type Queryable } from "./db";
 import { type ApiError, fail } from "./errors";
 import type { DeviceRow, ParentRow } from "./family";
+import { devices, idempotencyKeys, parentSessions, parents } from "./schema";
 import { canonicalJson, isRecord, safeEqual, sha256 } from "./util";
 
 export interface AppEnv {
@@ -92,38 +95,37 @@ export interface ParentAuth {
   tokenHash: string;
 }
 
+async function loadParentSession(
+  db: Queryable,
+  tokenHash: string,
+): Promise<{
+  parent: ParentRow;
+  sessionRevokedAt: Date | null;
+  sessionExpiresAt: Date;
+} | null> {
+  const rows = await db
+    .select({
+      parent: parents,
+      sessionRevokedAt: parentSessions.revokedAt,
+      sessionExpiresAt: parentSessions.expiresAt,
+    })
+    .from(parentSessions)
+    .innerJoin(parents, eq(parents.id, parentSessions.parentId))
+    .where(eq(parentSessions.tokenHash, tokenHash))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 export async function requireParent(c: AppContext, db: Queryable): Promise<ParentAuth> {
   const token = bearerToken(c);
   if (!token) fail(401, "UNAUTHORIZED", "请先登录");
   const tokenHash = sha256(token);
-  const rows = await db<
-    Array<
-      ParentRow & { session_revoked_at: Date | string | null; session_expires_at: Date | string }
-    >
-  >`
-    SELECT p.*, s.revoked_at AS session_revoked_at, s.expires_at AS session_expires_at
-    FROM parent_sessions s
-    JOIN parents p ON p.id = s.parent_id
-    WHERE s.token_hash = ${tokenHash}
-  `;
-  const row = rows[0];
+  const row = await loadParentSession(db, tokenHash);
   const now = getNow(c);
-  if (
-    !row ||
-    row.session_revoked_at !== null ||
-    new Date(row.session_expires_at).getTime() <= now.getTime()
-  ) {
+  if (!row || row.sessionRevokedAt !== null || row.sessionExpiresAt.getTime() <= now.getTime()) {
     fail(401, "UNAUTHORIZED", "登录已过期，请重新登录");
   }
-  return {
-    parent: {
-      id: row.id,
-      dev_user_id: row.dev_user_id,
-      display_name: row.display_name,
-      created_at: row.created_at,
-    },
-    tokenHash,
-  };
+  return { parent: row.parent, tokenHash };
 }
 
 export async function requireLogoutParent(
@@ -133,30 +135,12 @@ export async function requireLogoutParent(
   const token = bearerToken(c);
   if (!token) fail(401, "UNAUTHORIZED", "请先登录");
   const tokenHash = sha256(token);
-  const rows = await db<
-    Array<
-      ParentRow & {
-        session_revoked_at: Date | string | null;
-        session_expires_at: Date | string;
-      }
-    >
-  >`
-    SELECT p.*, s.revoked_at AS session_revoked_at, s.expires_at AS session_expires_at
-    FROM parent_sessions s
-    JOIN parents p ON p.id = s.parent_id
-    WHERE s.token_hash = ${tokenHash}
-  `;
-  const row = rows[0];
+  const row = await loadParentSession(db, tokenHash);
   if (!row) fail(401, "UNAUTHORIZED", "登录已过期，请重新登录");
   return {
-    parent: {
-      id: row.id,
-      dev_user_id: row.dev_user_id,
-      display_name: row.display_name,
-      created_at: row.created_at,
-    },
+    parent: row.parent,
     tokenHash,
-    revoked: row.session_revoked_at !== null,
+    revoked: row.sessionRevokedAt !== null,
   };
 }
 
@@ -164,13 +148,15 @@ export async function requireDevice(c: AppContext, db: Queryable, now: Date): Pr
   const token = bearerToken(c);
   if (!token) fail(401, "UNAUTHORIZED", "缺少设备凭证");
   const tokenHash = sha256(token);
-  const rows = await db<DeviceRow[]>`SELECT * FROM devices WHERE token_hash = ${tokenHash}`;
+  const rows = await db.select().from(devices).where(eq(devices.tokenHash, tokenHash)).limit(1);
   const device = rows[0];
   if (!device) fail(401, "UNAUTHORIZED", "设备凭证无效");
-  if (device.unbound_at !== null) fail(401, "DEVICE_UNBOUND", "电视已解绑，请重新绑定");
-  const updated = await db<DeviceRow[]>`
-    UPDATE devices SET last_seen_at = ${now} WHERE id = ${device.id} RETURNING *
-  `;
+  if (device.unboundAt !== null) fail(401, "DEVICE_UNBOUND", "电视已解绑，请重新绑定");
+  const updated = await db
+    .update(devices)
+    .set({ lastSeenAt: now })
+    .where(eq(devices.id, device.id))
+    .returning();
   return updated[0] ?? device;
 }
 
@@ -233,77 +219,76 @@ export async function runWithIdempotency(
   const path = c.req.path;
   const hash = sha256(`${method} ${path} ${canonicalJson(options.body ?? {})}`);
   const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const keyCondition = and(
+    eq(idempotencyKeys.identity, options.identity),
+    eq(idempotencyKeys.method, method),
+    eq(idempotencyKeys.path, path),
+    eq(idempotencyKeys.key, key),
+  );
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const inserted = await db<Array<{ key: string }>>`
-      INSERT INTO idempotency_keys
-        (identity, method, path, key, request_hash, created_at, expires_at)
-      VALUES
-        (${options.identity}, ${method}, ${path}, ${key}, ${hash}, ${now}, ${expiresAt})
-      ON CONFLICT (identity, method, path, key) DO NOTHING
-      RETURNING key
-    `;
+    const inserted = await db
+      .insert(idempotencyKeys)
+      .values({
+        identity: options.identity,
+        method,
+        path,
+        key,
+        requestHash: hash,
+        createdAt: now,
+        expiresAt,
+      })
+      .onConflictDoNothing({
+        target: [
+          idempotencyKeys.identity,
+          idempotencyKeys.method,
+          idempotencyKeys.path,
+          idempotencyKeys.key,
+        ],
+      })
+      .returning({ key: idempotencyKeys.key });
     if (inserted.length > 0) {
       try {
         const result = await handler();
-        await db`
-          UPDATE idempotency_keys
-          SET status_code = ${result.status},
-              response_body = ${result.body === null || result.body === undefined ? null : JSON.stringify(result.body)}::jsonb
-          WHERE identity = ${options.identity}
-            AND method = ${method}
-            AND path = ${path}
-            AND key = ${key}
-        `;
+        await db
+          .update(idempotencyKeys)
+          .set({
+            statusCode: result.status,
+            responseBody: result.body ?? null,
+          })
+          .where(keyCondition);
         return respondResult(c, result);
       } catch (error) {
-        await db`
-          DELETE FROM idempotency_keys
-          WHERE identity = ${options.identity}
-            AND method = ${method}
-            AND path = ${path}
-            AND key = ${key}
-        `;
+        await db.delete(idempotencyKeys).where(keyCondition);
         throw error;
       }
     }
 
-    const existing = await db<
-      Array<{
-        request_hash: string;
-        status_code: number | null;
-        response_body: unknown;
-        expires_at: Date | string;
-      }>
-    >`
-      SELECT request_hash, status_code, response_body, expires_at
-      FROM idempotency_keys
-      WHERE identity = ${options.identity}
-        AND method = ${method}
-        AND path = ${path}
-        AND key = ${key}
-    `;
+    const existing = await db
+      .select({
+        requestHash: idempotencyKeys.requestHash,
+        statusCode: idempotencyKeys.statusCode,
+        responseBody: idempotencyKeys.responseBody,
+        expiresAt: idempotencyKeys.expiresAt,
+      })
+      .from(idempotencyKeys)
+      .where(keyCondition)
+      .limit(1);
     const record = existing[0];
     if (!record) continue;
-    if (new Date(record.expires_at).getTime() <= now.getTime()) {
-      await db`
-        DELETE FROM idempotency_keys
-        WHERE identity = ${options.identity}
-          AND method = ${method}
-          AND path = ${path}
-          AND key = ${key}
-      `;
+    if (record.expiresAt.getTime() <= now.getTime()) {
+      await db.delete(idempotencyKeys).where(keyCondition);
       continue;
     }
-    if (record.status_code === null) {
+    if (record.statusCode === null) {
       fail(409, "CONFLICT", "相同幂等键的请求正在处理中，请稍后重试");
     }
-    if (record.request_hash !== hash) {
+    if (record.requestHash !== hash) {
       fail(409, "IDEMPOTENCY_CONFLICT", "相同幂等键的请求内容不一致");
     }
     return respondResult(c, {
-      status: record.status_code,
-      body: record.response_body,
+      status: record.statusCode,
+      body: record.responseBody,
     });
   }
   fail(409, "CONFLICT", "相同幂等键的请求正在处理中，请稍后重试");

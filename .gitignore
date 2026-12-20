@@ -5,6 +5,8 @@
 !.prototools
 !.moon/
 !.github/
+!.oxlintrc.json
+!.oxfmtrc.json
 
 # Local-only product docs and agent state.
 docs/
@@ -12,6 +14,8 @@ local/
 AGENTS.local.md
 .agents/
 .pi/
+.claude/
+.taste-skill/
 skills-lock.json
 
 # Local data directory.
@@ -24,6 +28,8 @@ build/
 .gradle/
 .kotlin/
 local.properties
+
+# Drizzle migrations in apps/api/drizzle/ are generated but tracked; do not ignore them.
 
 # Environment and secrets.
 .env*

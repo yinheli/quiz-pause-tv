@@ -4,9 +4,35 @@ import type {
   AdminManagedAppListResponse,
   AdminManagedAppUpdateRequest,
 } from "@quiz-pause/shared";
+import { PencilIcon, PlusIcon, SaveIcon, Trash2Icon, XIcon } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { adminApi } from "../api";
-import { Badge, EmptyState, ErrorBanner, formatDateTime, Loading, Notice } from "../components/ui";
+
+import { adminApi } from "@/api";
+import { EmptyState, ErrorBanner, formatDateTime, Loading, Notice } from "@/components/ui";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface AppFormState {
   packageName: string;
@@ -34,6 +60,7 @@ export function ManagedAppsPage() {
   const [formError, setFormError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminManagedAppDto | null>(null);
 
   useEffect(() => {
     const currentReload = reloadKey;
@@ -121,9 +148,6 @@ export function ManagedAppsPage() {
   }
 
   async function handleDelete(app: AdminManagedAppDto) {
-    if (!window.confirm(`确定删除受管应用「${app.displayName}」？所有家庭的 epoch 会递增。`)) {
-      return;
-    }
     setDeletingId(app.id);
     setError(null);
     try {
@@ -138,11 +162,13 @@ export function ManagedAppsPage() {
     }
   }
 
+  const SubmitIcon = editingId ? SaveIcon : PlusIcon;
+
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-bold text-ink">受管应用（内置默认列表）</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="text-2xl font-bold text-foreground">受管应用（内置默认列表）</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           运营后台维护内置受管视频应用目录；任何新增、修改或删除都会让所有家庭 epoch +1，
           电视下次拉取配置即更新。家庭自定义列表不受影响。
         </p>
@@ -151,125 +177,163 @@ export function ManagedAppsPage() {
       <ErrorBanner error={error} onRetry={() => setReloadKey((value) => value + 1)} />
       {notice ? <Notice>{notice}</Notice> : null}
 
-      <form onSubmit={handleSubmit} className="card space-y-4 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold">
+      <Card>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
             {editingId ? `编辑受管应用 ${editingId}` : "新增受管应用"}
-          </h2>
+          </CardTitle>
           {editingId ? (
-            <button type="button" className="btn btn-secondary" onClick={resetForm}>
-              取消编辑
-            </button>
+            <CardAction>
+              <Button type="button" variant="outline" size="sm" onClick={resetForm}>
+                <XIcon data-icon="inline-start" />
+                取消编辑
+              </Button>
+            </CardAction>
           ) : null}
-        </div>
-        <ErrorBanner error={formError} />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="lg:col-span-1">
-            <label className="field-label" htmlFor="app-package">
-              packageName（Android 包名）
-            </label>
-            <input
-              id="app-package"
-              className="field-input font-mono"
-              value={form.packageName}
-              onChange={(event) => setForm({ ...form, packageName: event.target.value })}
-              placeholder="com.example.video"
-              required
-            />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="app-display-name">
-              displayName
-            </label>
-            <input
-              id="app-display-name"
-              className="field-input"
-              value={form.displayName}
-              onChange={(event) => setForm({ ...form, displayName: event.target.value })}
-              placeholder="示例视频"
-              required
-            />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="app-sort-order">
-              sortOrder（整数，升序）
-            </label>
-            <input
-              id="app-sort-order"
-              className="field-input"
-              value={form.sortOrder}
-              onChange={(event) => setForm({ ...form, sortOrder: event.target.value })}
-              placeholder="0"
-            />
-          </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex items-center gap-2 pb-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                checked={form.enabled}
-                onChange={(event) => setForm({ ...form, enabled: event.target.checked })}
-              />
-              enabled（启用）
-            </label>
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? "保存中…" : editingId ? "保存修改" : "新增"}
-            </button>
-          </div>
-        </div>
-      </form>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <ErrorBanner error={formError} />
+            <FieldGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field>
+                <FieldLabel htmlFor="app-package">packageName（Android 包名）</FieldLabel>
+                <div className="font-mono">
+                  <Input
+                    id="app-package"
+                    value={form.packageName}
+                    onChange={(event) => setForm({ ...form, packageName: event.target.value })}
+                    placeholder="com.example.video"
+                    required
+                  />
+                </div>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="app-display-name">displayName</FieldLabel>
+                <Input
+                  id="app-display-name"
+                  value={form.displayName}
+                  onChange={(event) => setForm({ ...form, displayName: event.target.value })}
+                  placeholder="示例视频"
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="app-sort-order">sortOrder（整数，升序）</FieldLabel>
+                <Input
+                  id="app-sort-order"
+                  value={form.sortOrder}
+                  onChange={(event) => setForm({ ...form, sortOrder: event.target.value })}
+                  placeholder="0"
+                />
+              </Field>
+              <Field orientation="horizontal" className="items-end gap-2">
+                <Checkbox
+                  id="app-enabled"
+                  className="mb-0.5"
+                  checked={form.enabled}
+                  onCheckedChange={(checked) => setForm({ ...form, enabled: checked === true })}
+                />
+                <FieldLabel htmlFor="app-enabled" className="flex-1">
+                  enabled（启用）
+                </FieldLabel>
+                <Button type="submit" disabled={saving}>
+                  <SubmitIcon data-icon="inline-start" />
+                  {saving ? "保存中…" : editingId ? "保存修改" : "新增"}
+                </Button>
+              </Field>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
 
       {loading && !data ? (
         <Loading />
       ) : data && data.items.length === 0 ? (
         <EmptyState>还没有内置受管应用。</EmptyState>
       ) : data ? (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>排序</th>
-                <th>packageName</th>
-                <th>displayName</th>
-                <th>启用</th>
-                <th>更新时间</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((app) => (
-                <tr key={app.id}>
-                  <td className="whitespace-nowrap font-mono text-xs">{app.sortOrder}</td>
-                  <td className="whitespace-nowrap font-mono text-xs">{app.packageName}</td>
-                  <td className="whitespace-nowrap font-medium">{app.displayName}</td>
-                  <td>{app.enabled ? <Badge tone="leaf">启用</Badge> : <Badge>停用</Badge>}</td>
-                  <td className="whitespace-nowrap text-xs text-muted">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">排序</TableHead>
+              <TableHead scope="col">packageName</TableHead>
+              <TableHead scope="col">displayName</TableHead>
+              <TableHead scope="col">启用</TableHead>
+              <TableHead scope="col">更新时间</TableHead>
+              <TableHead scope="col">操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.items.map((app) => (
+              <TableRow key={app.id}>
+                <TableCell className="whitespace-nowrap">
+                  <span className="font-mono text-xs">{app.sortOrder}</span>
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <span className="font-mono text-xs">{app.packageName}</span>
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <span className="font-medium">{app.displayName}</span>
+                </TableCell>
+                <TableCell>
+                  {app.enabled ? (
+                    <Badge variant="success">启用</Badge>
+                  ) : (
+                    <Badge variant="secondary">停用</Badge>
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <span className="text-xs text-muted-foreground">
                     {formatDateTime(app.updatedAt)}
-                  </td>
-                  <td className="whitespace-nowrap">
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        className="btn-link text-sm"
-                        onClick={() => startEdit(app)}
-                      >
-                        编辑
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-link text-sm text-danger"
-                        disabled={deletingId === app.id}
-                        onClick={() => handleDelete(app)}
-                      >
-                        {deletingId === app.id ? "删除中…" : "删除"}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="link" size="sm" onClick={() => startEdit(app)}>
+                      <PencilIcon data-icon="inline-start" />
+                      编辑
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={deletingId === app.id}
+                      onClick={() => setDeleteTarget(app)}
+                    >
+                      <Trash2Icon data-icon="inline-start" />
+                      {deletingId === app.id ? "删除中…" : "删除"}
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       ) : null}
+
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确定删除受管应用「{deleteTarget?.displayName}」？</AlertDialogTitle>
+            <AlertDialogDescription>所有家庭的 epoch 会递增。</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (deleteTarget) void handleDelete(deleteTarget);
+              }}
+            >
+              删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

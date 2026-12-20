@@ -1,9 +1,9 @@
 import { createApp } from "./app";
-import { createSql } from "./db";
+import { createDatabase } from "./db";
 
 const port = Number(process.env.PORT ?? 8787);
-const sql = createSql();
-const app = createApp({ sql });
+const database = createDatabase();
+const app = createApp({ db: database.db });
 
 const server = Bun.serve({
   port,
@@ -17,7 +17,7 @@ async function shutdown(): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   server.stop(true);
-  await sql.end();
+  await database.end();
   process.exit(0);
 }
 

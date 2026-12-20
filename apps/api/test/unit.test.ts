@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+
 import { ApiError } from "../src/errors";
 import {
   addDays,
@@ -91,4 +92,25 @@ test("util helpers generate ids and stable request hashes", () => {
   expect(requestHash("POST", "/api/family", { a: 2 })).not.toBe(
     requestHash("POST", "/api/family", { a: 3 }),
   );
+});
+
+test("canonicalJson keeps key order, undefined filtering and JSON escaping stable", () => {
+  expect(canonicalJson(null)).toBe("null");
+  expect(canonicalJson(undefined)).toBe("null");
+  expect(canonicalJson(0)).toBe("0");
+  expect(canonicalJson(false)).toBe("false");
+  expect(canonicalJson('a"b\\c\n')).toBe('"a\\"b\\\\c\\n"');
+  expect(canonicalJson([])).toBe("[]");
+  expect(canonicalJson({})).toBe("{}");
+  expect(canonicalJson([1, undefined, 2, { z: 1, a: undefined, y: 2 }])).toBe(
+    '[1,null,2,{"y":2,"z":1}]',
+  );
+  expect(canonicalJson({ "2": 1, "10": 2, a: 3, A: 4, _: 5 })).toBe(
+    '{"10":2,"2":1,"A":4,"_":5,"a":3}',
+  );
+  expect(canonicalJson({ nested: { b: undefined, a: 1 }, list: [] })).toBe(
+    '{"list":[],"nested":{"a":1}}',
+  );
+  expect(canonicalJson({ a: null, b: false, c: 0 })).toBe('{"a":null,"b":false,"c":0}');
+  expect(canonicalJson({ a: "中文", b: [true, null] })).toBe('{"a":"中文","b":[true,null]}');
 });

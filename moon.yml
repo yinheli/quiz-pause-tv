@@ -8,54 +8,47 @@ taskOptions:
 tasks:
   lint:
     command: "bun run lint"
-    inputs: []
   format:
     command: "bun run format"
     options:
       runInCI: false
-    inputs: []
   check-commits:
     command: "bun bin/check-commits.ts"
-    inputs: []
   typos:
     command: "typos --hidden --config typos.toml"
-    inputs: []
   test-scripts:
-    command: "bun test bin/check-commits.test.ts"
-    inputs: []
+    command: "bun test bin/"
   quality:
     deps:
       - "lint"
       - "check-commits"
       - "typos"
       - "test-scripts"
+  verify:
+    command: "bun bin/verify.ts"
+  doctor:
+    command: "bun bin/doctor.ts"
   infra-up:
     command: "bun bin/infra.ts up"
     options:
       runInCI: false
-    inputs: []
   infra-down:
     command: "bun bin/infra.ts down"
     options:
       runInCI: false
-    inputs: []
   infra-stop:
     command: "bun bin/infra.ts stop"
     options:
       runInCI: false
-    inputs: []
   infra-status:
     command: "bun bin/infra.ts status"
     options:
       runInCI: false
-    inputs: []
   infra-reset:
     command: "bun bin/infra.ts reset"
     options:
       runInCI: false
-    inputs: []
   infra-logs:
     command: "bun bin/infra.ts logs"
     options:
       runInCI: false
-    inputs: []

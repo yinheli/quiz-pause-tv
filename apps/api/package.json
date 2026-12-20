@@ -3,19 +3,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit",
+    "check": "bun check --no-script",
     "test": "bun test",
     "build": "bun build src/index.ts --target bun --outdir dist",
     "dev": "bun --watch src/index.ts",
     "start": "bun run src/index.ts",
     "migrate": "bun run src/migrate.ts",
-    "seed": "bun run src/seed.ts"
+    "seed": "bun run src/seed.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check"
   },
   "dependencies": {
     "@quiz-pause/quiz-bank": "workspace:*",
     "@quiz-pause/rules": "workspace:*",
     "@quiz-pause/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
     "hono": "^5.0.3",
-    "postgres": "^4.3.0"
+    "postgres": "^4.3.0",
+    "safe-stable-stringify": "^3.0.1"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11"
   }
 }

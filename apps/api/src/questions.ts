@@ -1,7 +1,4 @@
 import type {
-  AgeTier,
-  OptionStyle,
-  QuestionLevel,
   QuizAudioDto,
   QuizOptionAdminDto,
   QuizOptionPublicDto,
@@ -9,21 +6,11 @@ import type {
   QuizQuestionPublicDto,
   QuizVisualDto,
 } from "@quiz-pause/shared";
+
+import { quizQuestions } from "./schema";
 import { isRecord } from "./util";
 
-export interface QuestionRow {
-  id: string;
-  tier: AgeTier;
-  level: QuestionLevel;
-  prompt: string;
-  option_style: OptionStyle;
-  options: unknown;
-  explain: string;
-  visual: unknown;
-  audio: unknown;
-  created_at: Date | string;
-  updated_at: Date | string;
-}
+export type QuestionRow = typeof quizQuestions.$inferSelect;
 
 function asOptions(value: unknown): QuizOptionAdminDto[] {
   if (!Array.isArray(value)) return [];
@@ -68,7 +55,7 @@ export function questionAdminDto(row: QuestionRow): QuizQuestionAdminDto {
     tier: row.tier,
     level: row.level,
     prompt: row.prompt,
-    optionStyle: row.option_style,
+    optionStyle: row.optionStyle,
     options: asOptions(row.options),
     explain: row.explain,
     ...(visual ? { visual } : {}),
@@ -88,7 +75,7 @@ export function questionPublicDto(row: QuestionRow): QuizQuestionPublicDto {
     tier: row.tier,
     level: row.level,
     prompt: row.prompt,
-    optionStyle: row.option_style,
+    optionStyle: row.optionStyle,
     options,
     ...(visual ? { visual } : {}),
     ...(audio ? { audio } : {}),

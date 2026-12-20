@@ -18,10 +18,11 @@
   --night: #252b55;
   --sticker: 0 6px 0 rgba(58, 42, 32, 0.16);
   --sticker-sm: 0 4px 0 rgba(58, 42, 32, 0.14);
-  --font-display: "Yuanti SC", "YouYuan", "幼圆", "HarmonyOS Sans SC", "PingFang SC",
-    "Microsoft YaHei", sans-serif;
-  --font-body: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui,
+  --font-display:
+    "Yuanti SC", "YouYuan", "幼圆", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei",
     sans-serif;
+  --font-body:
+    "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 
 *,
@@ -251,7 +252,9 @@ button {
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
 }
 
 .button.primary {
@@ -344,7 +347,9 @@ button {
   border: 3px solid var(--line);
   border-radius: 28px;
   background: var(--ink);
-  box-shadow: 0 10px 0 rgba(58, 42, 32, 0.18), 0 24px 50px rgba(58, 42, 32, 0.18);
+  box-shadow:
+    0 10px 0 rgba(58, 42, 32, 0.18),
+    0 24px 50px rgba(58, 42, 32, 0.18);
 }
 
 .tv-topbar {

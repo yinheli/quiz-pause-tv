@@ -1,0 +1,179 @@
+#!/usr/bin/env bun
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import {
+  databaseReachable,
+  databaseUrl,
+  parseJavaMajor,
+  resolveAndroidHome,
+  resolveJavaHome,
+} from "./verify";
+
+const ROOT = resolve(import.meta.dir, "..");
+
+type Level = "ok" | "warn" | "fail";
+
+export interface CheckResult {
+  name: string;
+  level: Level;
+  detail: string;
+  fix?: string;
+}
+
+export function commandOutput(command: string, args: string[]): string | null {
+  const result = spawnSync(command, args, { encoding: "utf8" });
+  if (result.error || result.status !== 0) return null;
+  return `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
+}
+
+function pinnedMoonVersion(): string | null {
+  const path = resolve(ROOT, ".prototools");
+  if (!existsSync(path)) return null;
+  const match = /^moon\s*=\s*"([^"]+)"/mu.exec(readFileSync(path, "utf8"));
+  return match?.[1] ?? null;
+}
+
+function javaCheck(): CheckResult {
+  const javaHome = resolveJavaHome();
+  const executable = javaHome ? join(javaHome, "bin/java") : "java";
+  const result = spawnSync(executable, ["-version"], { encoding: "utf8" });
+  if (result.error) {
+    return {
+      name: "java",
+      level: "fail",
+      detail: "java not found",
+      fix: "Install JDK 17 (for example via sdkman) and set JAVA_HOME",
+    };
+  }
+  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+  const major = parseJavaMajor(output);
+  if (major === 17) {
+    return {
+      name: "java",
+      level: "ok",
+      detail: `17${javaHome ? ` (${javaHome})` : ""}`,
+    };
+  }
+  return {
+    name: "java",
+    level: "fail",
+    detail: `found Java ${major ?? "unknown"}${javaHome ? ` at ${javaHome}` : ""}, need 17`,
+    fix: "Install JDK 17 (for example via sdkman) and set JAVA_HOME",
+  };
+}
+
+function androidCheck(): CheckResult {
+  const androidHome = resolveAndroidHome();
+  if (!androidHome) {
+    return {
+      name: "android sdk",
+      level: "fail",
+      detail: "ANDROID_HOME is not set and ~/Android/Sdk does not exist",
+      fix: 'Install the Android SDK and set ANDROID_HOME; run sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"',
+    };
+  }
+  if (!existsSync(androidHome)) {
+    return {
+      name: "android sdk",
+      level: "fail",
+      detail: `${androidHome} does not exist`,
+      fix: "Point ANDROID_HOME at an installed Android SDK",
+    };
+  }
+  const required = ["platforms/android-35", "build-tools/35.0.0", "platform-tools/adb"];
+  const missing = required.filter((entry) => !existsSync(join(androidHome, entry)));
+  if (missing.length > 0) {
+    return {
+      name: "android sdk",
+      level: "fail",
+      detail: `${androidHome} is missing ${missing.join(", ")}`,
+      fix: 'sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"',
+    };
+  }
+  return { name: "android sdk", level: "ok", detail: androidHome };
+}
+
+async function runChecks(): Promise<CheckResult[]> {
+  const results: CheckResult[] = [];
+
+  results.push({ name: "bun", level: "ok", detail: Bun.version });
+
+  const moonVersion = commandOutput("moon", ["--version"]);
+  const pinned = pinnedMoonVersion();
+  if (!moonVersion) {
+    results.push({
+      name: "moon",
+      level: "fail",
+      detail: "moon not found",
+      fix: `Install moon ${pinned ?? "2.6.8"} (pinned in .prototools)`,
+    });
+  } else if (pinned && !moonVersion.includes(pinned)) {
+    results.push({
+      name: "moon",
+      level: "fail",
+      detail: `${moonVersion}, expected ${pinned} from .prototools`,
+      fix: "Install the pinned moon version (for example with proto)",
+    });
+  } else {
+    results.push({ name: "moon", level: "ok", detail: moonVersion });
+  }
+
+  const gitVersion = commandOutput("git", ["--version"]);
+  results.push(
+    gitVersion
+      ? { name: "git", level: "ok", detail: gitVersion }
+      : { name: "git", level: "fail", detail: "git not found", fix: "Install git" },
+  );
+
+  const typosVersion = commandOutput("typos", ["--version"]);
+  results.push(
+    typosVersion
+      ? { name: "typos", level: "ok", detail: typosVersion }
+      : {
+          name: "typos",
+          level: "fail",
+          detail: "typos not found",
+          fix: "Install typos-cli (for example cargo install typos-cli)",
+        },
+  );
+
+  const composeVersion = commandOutput("docker", ["compose", "version"]);
+  results.push(
+    composeVersion
+      ? { name: "docker compose", level: "ok", detail: composeVersion }
+      : {
+          name: "docker compose",
+          level: "fail",
+          detail: "docker compose not found",
+          fix: "Install Docker Engine with the Compose v2 plugin",
+        },
+  );
+
+  if (await databaseReachable()) {
+    results.push({ name: "postgres", level: "ok", detail: databaseUrl() });
+  } else {
+    results.push({
+      name: "postgres",
+      level: "warn",
+      detail: `${databaseUrl()} is not reachable`,
+      fix: "Run moon run root:infra-up (verify starts it automatically when Docker is available)",
+    });
+  }
+
+  results.push(javaCheck());
+  results.push(androidCheck());
+  return results;
+}
+
+if (import.meta.main) {
+  const results = await runChecks();
+  for (const result of results) {
+    console.log(`[${result.level}] ${result.name}: ${result.detail}`);
+    if (result.fix) console.log(`       fix: ${result.fix}`);
+  }
+  if (results.some((result) => result.level === "fail")) {
+    process.exitCode = 1;
+  }
+}

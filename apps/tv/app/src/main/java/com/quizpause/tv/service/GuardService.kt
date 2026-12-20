@@ -65,17 +65,17 @@ import com.quizpause.tv.core.formatIsoUtc
 import com.quizpause.tv.core.formatLockCopy
 import com.quizpause.tv.core.floorMinutes
 import com.quizpause.tv.core.formatRestCopy
-import com.quizpause.tv.core.Json
-import com.quizpause.tv.core.asJsonList
-import com.quizpause.tv.core.asJsonMap
-import com.quizpause.tv.core.str
-import com.quizpause.tv.core.toPersistMap
+import com.quizpause.tv.core.EmptyJsonObject
+import com.quizpause.tv.core.encodeJson
+import com.quizpause.tv.core.jsonObjectOf
+import com.quizpause.tv.core.toPersistJson
 import com.quizpause.tv.core.leaveVideo
 import com.quizpause.tv.core.maxAllowedMinutes
 import com.quizpause.tv.core.modeName
 import com.quizpause.tv.core.parseIsoUtc
 import com.quizpause.tv.core.resetDay
 import java.util.TimeZone
+import kotlinx.serialization.json.JsonObject
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -265,10 +265,8 @@ class GuardService : Service() {
     private fun loadConfiguredManageds() {
         configuredManageds = ArrayList()
         runCatching {
-            val parsed = Json.parse(prefs.managedAppsJson).asJsonList().orEmpty()
-            for (item in parsed) {
-                val map = item.asJsonMap() ?: continue
-                map.str("packageName")?.takeIf { it.isNotBlank() }?.let { configuredManageds.add(it) }
+            for (app in prefs.loadManagedApps()) {
+                if (app.packageName.isNotBlank()) configuredManageds.add(app.packageName)
             }
         }
     }
@@ -466,14 +464,14 @@ class GuardService : Service() {
                 is EngineEvent.GateOpen -> {
                     if (engine.stats.gateTriggers > previousGateTriggers) {
                         activeGateId = newId("gate_")
-                        enqueueEvent("gate_open", linkedMapOf("gateId" to activeGateId))
+                        enqueueEvent("gate_open", jsonObjectOf("gateId" to activeGateId))
                     } else if (activeGateId == null) {
                         activeGateId = newId("gate_")
                     }
                     if (activeInVideo) syncOverlayToState()
                 }
                 is EngineEvent.Lock -> {
-                    enqueueEvent("lock", linkedMapOf("reason" to event.reason))
+                    enqueueEvent("lock", jsonObjectOf("reason" to event.reason))
                     activeGateId = null
                     cancelQuizFlow(keepGateId = false)
                     endSession()
@@ -482,17 +480,17 @@ class GuardService : Service() {
                 is EngineEvent.RestStart -> {
                     enqueueEvent(
                         "rest_start",
-                        linkedMapOf("minutesLabel" to event.minutesLabel, "restMinutes" to event.restMinutes),
+                        jsonObjectOf("minutesLabel" to event.minutesLabel, "restMinutes" to event.restMinutes),
                     )
                     if (activeInVideo) syncOverlayToState()
                 }
                 is EngineEvent.RestEnd -> {
-                    enqueueEvent("rest_end", emptyMap())
+                    enqueueEvent("rest_end", EmptyJsonObject)
                     if (activeInVideo) syncOverlayToState()
                 }
                 is EngineEvent.BypassExpired -> {
                     if (engine.locked && engine.lockReason == "bypass") {
-                        enqueueEvent("lock", linkedMapOf("reason" to "bypass"))
+                        enqueueEvent("lock", jsonObjectOf("reason" to "bypass"))
                         activeGateId = null
                         cancelQuizFlow(keepGateId = false)
                         endSession()
@@ -500,7 +498,7 @@ class GuardService : Service() {
                     if (activeInVideo) syncOverlayToState()
                 }
                 is EngineEvent.UnlockedByRules -> {
-                    enqueueEvent("unlocked_by_rules", emptyMap())
+                    enqueueEvent("unlocked_by_rules", EmptyJsonObject)
                     if (activeInVideo) syncOverlayToState()
                 }
                 is EngineEvent.Locked -> {
@@ -840,7 +838,7 @@ class GuardService : Service() {
             val gainMinutes = floorMinutes(local.gain)
             val remainingSeconds = floorMinutes(local.remaining * 60.0)
             if (recordEvent) {
-                val rewardData = linkedMapOf<String, Any?>(
+                val rewardData = jsonObjectOf(
                     "gainMinutes" to gainMinutes,
                     "truncated" to local.truncated,
                     "allowedMinutes" to floorMinutes(local.allowed),
@@ -849,7 +847,7 @@ class GuardService : Service() {
                 )
                 enqueueEvent(
                     "quiz_answer",
-                    linkedMapOf(
+                    jsonObjectOf(
                         "attemptId" to attemptId,
                         "gateId" to gateId,
                         "questionId" to question.id,
@@ -877,7 +875,7 @@ class GuardService : Service() {
             if (recordEvent) {
                 enqueueEvent(
                     "quiz_answer",
-                    linkedMapOf(
+                    jsonObjectOf(
                         "attemptId" to attemptId,
                         "gateId" to gateId,
                         "questionId" to question.id,
@@ -1025,7 +1023,7 @@ class GuardService : Service() {
 
     private fun enqueueGateSuspended() {
         val gateId = activeGateId
-        enqueueEvent("gate_suspended", linkedMapOf("gateId" to gateId))
+        enqueueEvent("gate_suspended", jsonObjectOf("gateId" to gateId))
     }
 
     private fun endSession() {
@@ -1074,7 +1072,7 @@ class GuardService : Service() {
         prefs.pendingParentMs = pendingParentMs.toLong()
     }
 
-    private fun enqueueEvent(type: String, data: Map<String, Any?>) {
+    private fun enqueueEvent(type: String, data: JsonObject) {
         val occurred = formatIsoUtc(clock.nowMs() + debugClockOffsetMs)
         val event = SyncEvent(newId("evt_"), type, occurred, data)
         eventQueue.add(QueuedEvent(currentDay, event))
@@ -1216,15 +1214,7 @@ class GuardService : Service() {
             val wasGuarded = prefs.guarded
             prefs.guarded = config.device.guarded
             prefs.suspendReason = config.device.suspendReason
-            prefs.managedAppsJson = Json.stringify(
-                config.managedApps.map {
-                    linkedMapOf(
-                        "packageName" to it.packageName,
-                        "displayName" to it.displayName,
-                        "source" to it.source,
-                    )
-                },
-            )
+            prefs.saveManagedApps(config.managedApps)
             configuredManageds = ArrayList(config.managedApps.map { it.packageName })
             if (!config.device.guarded && wasGuarded) {
                 cancelQuizFlow(keepGateId = false)
@@ -1311,7 +1301,7 @@ class GuardService : Service() {
                     processEngineEvents(events, beforeGate)
                     if (engine.locked && engine.lockReason == "bypass") {
                         if (events.none { it is EngineEvent.BypassExpired }) {
-                            enqueueEvent("lock", linkedMapOf("reason" to "bypass"))
+                            enqueueEvent("lock", jsonObjectOf("reason" to "bypass"))
                         }
                         activeGateId = null
                         endSession()
@@ -1319,7 +1309,7 @@ class GuardService : Service() {
                 } else {
                     val resolved = endBypassState(engine)
                     if (resolved?.locked == true) {
-                        enqueueEvent("lock", linkedMapOf("reason" to "bypass"))
+                        enqueueEvent("lock", jsonObjectOf("reason" to "bypass"))
                         activeGateId = null
                         endSession()
                     }
@@ -1509,7 +1499,7 @@ class GuardService : Service() {
                 deviceName = prefs.deviceName,
                 membershipPlan = prefs.membershipPlan,
                 membershipActive = prefs.membershipActive,
-                engine = engineStateFromPersist(engine.toPersistMap()) ?: engine,
+                engine = engineStateFromPersist(engine.toPersistJson()) ?: engine,
                 bypassActive = engine.bypass?.active == true,
                 bypassEndsAtMs = engine.bypass?.endsAt?.toLong() ?: 0L,
                 online = online,
@@ -1523,7 +1513,7 @@ class GuardService : Service() {
     private fun logState(reason: String) {
         val allowed = maxAllowedMinutes(engine)
         val remaining = displayRemainingMinutes(allowed, engine.watchedMin)
-        val map = linkedMapOf<String, Any?>(
+        val map = jsonObjectOf(
             "reason" to reason,
             "bound" to prefs.isBound,
             "online" to online,
@@ -1553,7 +1543,7 @@ class GuardService : Service() {
             "queueUsage" to usageQueue.size,
             "queueEvents" to eventQueue.size,
         )
-        Log.i(TAG, "STATE_JSON ${Json.stringify(map)}")
+        Log.i(TAG, "STATE_JSON ${encodeJson(map)}")
     }
 
     private fun handleDebugIntent(intent: Intent?) {

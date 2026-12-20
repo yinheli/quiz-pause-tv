@@ -1,5 +1,18 @@
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  InboxIcon,
+  RefreshCwIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
-import { ApiRequestError, errorDetailsList } from "../api";
+
+import { ApiRequestError, errorDetailsList } from "@/api";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   if (!error) return null;
@@ -12,67 +25,70 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
   const details = errorDetailsList(error);
   const code = error instanceof ApiRequestError ? error.code : null;
   return (
-    <div
-      role="alert"
-      className="rounded-lg border border-[#e3b7ac] bg-danger-soft px-4 py-3 text-sm text-danger"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="font-semibold">
-          {message}
-          {code ? (
-            <span className="ml-2 font-mono text-xs font-normal opacity-80">{code}</span>
-          ) : null}
-        </p>
-        {onRetry ? (
-          <button type="button" className="btn-link text-sm" onClick={onRetry}>
-            重试
-          </button>
+    <Alert variant="destructive">
+      <CircleAlertIcon />
+      <AlertTitle>
+        {message}
+        {code ? (
+          <span className="ml-2 font-mono text-xs font-normal opacity-80">{code}</span>
         ) : null}
-      </div>
+      </AlertTitle>
       {details.length > 0 ? (
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">
-          {details.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
+        <AlertDescription>
+          <ul className="flex list-disc flex-col gap-1 pl-4">
+            {details.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </AlertDescription>
       ) : null}
-    </div>
+      {onRetry ? (
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <RefreshCwIcon data-icon="inline-start" />
+            重试
+          </Button>
+        </AlertAction>
+      ) : null}
+    </Alert>
   );
 }
 
 export function Notice({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-[#cfe3d4] bg-leaf-soft px-4 py-3 text-sm text-leaf">
-      {children}
+    <Alert variant="success">
+      <CircleCheckIcon />
+      <AlertTitle>{children}</AlertTitle>
+    </Alert>
+  );
+}
+
+export function Loading({ label = "加载中…" }: { label?: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="flex w-full flex-col gap-3 py-6"
+    >
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <Skeleton className="h-8 w-1/3" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-8 w-1/2" />
     </div>
   );
 }
 
-export function Badge({
-  tone = "neutral",
-  children,
-}: {
-  tone?: "neutral" | "leaf" | "accent" | "danger";
-  children: ReactNode;
-}) {
-  const cls = {
-    neutral: "badge-neutral",
-    leaf: "badge-leaf",
-    accent: "badge-accent",
-    danger: "badge-danger",
-  }[tone];
-  return <span className={`badge ${cls}`}>{children}</span>;
-}
-
-export function Loading({ label = "加载中…" }: { label?: string }) {
-  return <p className="py-8 text-center text-sm text-muted">{label}</p>;
-}
-
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-line-strong px-4 py-10 text-center text-sm text-muted">
-      {children}
-    </div>
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <InboxIcon />
+        </EmptyMedia>
+        <EmptyTitle>{children}</EmptyTitle>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
@@ -89,29 +105,36 @@ export function Pagination({
 }) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+    <nav
+      aria-label="分页"
+      className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground"
+    >
       <span>
         共 {total} 条 · 第 {page} / {totalPages} 页
       </span>
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="button"
-          className="btn btn-secondary"
+          variant="outline"
+          size="sm"
           disabled={page <= 1}
           onClick={() => onChange(page - 1)}
         >
+          <ChevronLeftIcon data-icon="inline-start" />
           上一页
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="btn btn-secondary"
+          variant="outline"
+          size="sm"
           disabled={page >= totalPages}
           onClick={() => onChange(page + 1)}
         >
           下一页
-        </button>
+          <ChevronRightIcon data-icon="inline-end" />
+        </Button>
       </div>
-    </div>
+    </nav>
   );
 }
 

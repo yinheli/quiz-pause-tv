@@ -4,7 +4,9 @@ import type {
   RewardResultDto,
   RuleParams,
 } from "@quiz-pause/shared";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Hono } from "hono";
+
 import type { Db } from "../db";
 import { fail, validationFailed } from "../errors";
 import { effectiveRules, ensureLedger, loadFamilyById } from "../family";
@@ -15,30 +17,11 @@ import {
   type QuestionRow,
   questionPublicDto,
 } from "../questions";
+import { deviceDailyLedgers, quizAttempts, quizQuestions } from "../schema";
 import { canonicalJson, isNonEmptyString, isNonNegativeInt, sha256 } from "../util";
 import { validateDayAndOffset } from "../validation";
 
-interface AttemptRow {
-  seq: number;
-  device_id: string;
-  attempt_id: string;
-  family_id: string;
-  day: string;
-  gate_id: string;
-  question_id: string;
-  option_index: number;
-  correct: boolean;
-  wrong_streak_after: number | null;
-  easy_next: boolean | null;
-  source: string;
-  reward_gain_minutes: number | null;
-  reward_truncated: boolean | null;
-  reward_allowed_minutes: number | null;
-  reward_remaining_seconds: number | null;
-  reward_k_after: number | null;
-  request_hash: string | null;
-  response_json: unknown;
-}
+type AttemptRow = typeof quizAttempts.$inferSelect;
 
 function maxAllowed(rules: RuleParams, k: number): number {
   return Math.max(0, Math.min(rules.D + k * rules.B, rules.H));
@@ -51,20 +34,20 @@ function reconstructResponse(
   rules: RuleParams,
   serverTime: string,
 ): QuizAnswerResponse {
-  const correctIndex = question ? correctIndexForRow(question) : attempt.option_index;
+  const correctIndex = question ? correctIndexForRow(question) : attempt.optionIndex;
   const explain = question?.explain ?? "";
   let reward: RewardResultDto | null = null;
   if (
     attempt.correct &&
     familyMode === "challenge" &&
-    attempt.reward_gain_minutes !== null &&
-    attempt.reward_k_after !== null
+    attempt.rewardGainMinutes !== null &&
+    attempt.rewardKAfter !== null
   ) {
-    const kAfter = attempt.reward_k_after;
+    const kAfter = attempt.rewardKAfter;
     const kBefore = Math.max(0, kAfter - 1);
     const allowedBeforeMinutes = maxAllowed(rules, kBefore);
     const allowedAfterMinutes = maxAllowed(rules, kAfter);
-    const gainMinutes = attempt.reward_gain_minutes;
+    const gainMinutes = attempt.rewardGainMinutes;
     reward = {
       kBefore,
       kAfter,
@@ -72,14 +55,14 @@ function reconstructResponse(
       allowedAfterSeconds: allowedAfterMinutes * 60,
       gainMinutes,
       gainSeconds: gainMinutes * 60,
-      truncated: attempt.reward_truncated ?? gainMinutes < rules.B,
+      truncated: attempt.rewardTruncated ?? gainMinutes < rules.B,
       hardCapMinutes: rules.H,
-      remainingSeconds: attempt.reward_remaining_seconds ?? 0,
+      remainingSeconds: attempt.rewardRemainingSeconds ?? 0,
     };
   }
   return {
-    attemptId: attempt.attempt_id,
-    questionId: attempt.question_id,
+    attemptId: attempt.attemptId,
+    questionId: attempt.questionId,
     correct: attempt.correct,
     correctIndex,
     explain,
@@ -89,7 +72,7 @@ function reconstructResponse(
   };
 }
 
-export function registerQuizRoutes(app: Hono<AppEnv>, sql: Db): void {
+export function registerQuizRoutes(app: Hono<AppEnv>, db: Db): void {
   app.post("/api/quiz/next", async (c) => {
     const now = getNow(c);
     const body = await readJsonBody(c);
@@ -111,16 +94,16 @@ export function registerQuizRoutes(app: Hono<AppEnv>, sql: Db): void {
     }
     if (errors.length > 0) validationFailed("请求参数校验失败", errors);
     const validatedDay = validateDayAndOffset(body, now);
-    const device = await requireDevice(c, sql, now);
-    const family = await loadFamilyById(sql, device.family_id, now);
+    const device = await requireDevice(c, db, now);
+    const family = await loadFamilyById(db, device.familyId, now);
     if (!family) fail(401, "DEVICE_UNBOUND", "电视已解绑，请重新绑定");
     const requestedLevel: QuestionLevel = (body.level as QuestionLevel | undefined) ?? "normal";
     const otherLevel: QuestionLevel = requestedLevel === "normal" ? "easy" : "normal";
-    const rows = await sql<QuestionRow[]>`
-      SELECT * FROM quiz_questions
-      WHERE tier = ${family.age_tier}
-      ORDER BY id ASC
-    `;
+    const rows = await db
+      .select()
+      .from(quizQuestions)
+      .where(eq(quizQuestions.tier, family.ageTier))
+      .orderBy(asc(quizQuestions.id));
     if (rows.length === 0) {
       fail(404, "QUIZ_QUESTION_NOT_FOUND", "当前年龄档暂无可用题目");
     }
@@ -141,7 +124,7 @@ export function registerQuizRoutes(app: Hono<AppEnv>, sql: Db): void {
 
   app.post("/api/quiz/answer", async (c) => {
     const now = getNow(c);
-    const device = await requireDevice(c, sql, now);
+    const device = await requireDevice(c, db, now);
     const body = await readJsonBody(c);
     const errors: string[] = [];
     if (!isNonEmptyString(body.attemptId)) errors.push("attemptId 必须是非空字符串");
@@ -164,40 +147,39 @@ export function registerQuizRoutes(app: Hono<AppEnv>, sql: Db): void {
         gateId,
       }),
     );
-    const family = await loadFamilyById(sql, device.family_id, now);
+    const family = await loadFamilyById(db, device.familyId, now);
     if (!family) fail(401, "DEVICE_UNBOUND", "电视已解绑，请重新绑定");
     const rules = effectiveRules(family);
 
-    const responseBody = await sql.begin(async (tx) => {
-      await tx`SELECT pg_advisory_xact_lock(hashtext(${`${device.id}:${attemptId}`}))`;
-      const existingRows = await tx<AttemptRow[]>`
-        SELECT seq, device_id, attempt_id, family_id, day::text AS day, gate_id, question_id,
-               option_index, correct, wrong_streak_after, easy_next, source,
-               reward_gain_minutes, reward_truncated, reward_allowed_minutes,
-               reward_remaining_seconds, reward_k_after, request_hash, response_json
-        FROM quiz_attempts
-        WHERE device_id = ${device.id} AND attempt_id = ${attemptId}
-      `;
+    const responseBody = await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`${device.id}:${attemptId}`}))`);
+      const existingRows = await tx
+        .select()
+        .from(quizAttempts)
+        .where(and(eq(quizAttempts.deviceId, device.id), eq(quizAttempts.attemptId, attemptId)))
+        .limit(1);
       const existing = existingRows[0];
       if (existing) {
-        if (existing.request_hash !== null) {
-          if (existing.request_hash !== payloadHash) {
+        if (existing.requestHash !== null) {
+          if (existing.requestHash !== payloadHash) {
             fail(409, "IDEMPOTENCY_CONFLICT", "相同 attemptId 的作答内容不一致");
           }
         } else if (
-          existing.question_id !== questionId ||
-          existing.option_index !== optionIndex ||
-          existing.gate_id !== gateId ||
+          existing.questionId !== questionId ||
+          existing.optionIndex !== optionIndex ||
+          existing.gateId !== gateId ||
           existing.day !== day
         ) {
           fail(409, "IDEMPOTENCY_CONFLICT", "相同 attemptId 的作答内容不一致");
         }
-        if (existing.response_json !== null && existing.response_json !== undefined) {
-          return existing.response_json as QuizAnswerResponse;
+        if (existing.responseJson !== null && existing.responseJson !== undefined) {
+          return existing.responseJson;
         }
-        const questionRows = await tx<QuestionRow[]>`
-          SELECT * FROM quiz_questions WHERE id = ${existing.question_id}
-        `;
+        const questionRows = await tx
+          .select()
+          .from(quizQuestions)
+          .where(eq(quizQuestions.id, existing.questionId))
+          .limit(1);
         const response = reconstructResponse(
           existing,
           questionRows[0] ?? null,
@@ -205,17 +187,18 @@ export function registerQuizRoutes(app: Hono<AppEnv>, sql: Db): void {
           rules,
           now.toISOString(),
         );
-        await tx`
-          UPDATE quiz_attempts
-          SET request_hash = ${payloadHash}, response_json = ${JSON.stringify(response)}::jsonb
-          WHERE device_id = ${device.id} AND attempt_id = ${attemptId}
-        `;
+        await tx
+          .update(quizAttempts)
+          .set({ requestHash: payloadHash, responseJson: response })
+          .where(and(eq(quizAttempts.deviceId, device.id), eq(quizAttempts.attemptId, attemptId)));
         return response;
       }
 
-      const questionRows = await tx<QuestionRow[]>`
-        SELECT * FROM quiz_questions WHERE id = ${questionId}
-      `;
+      const questionRows = await tx
+        .select()
+        .from(quizQuestions)
+        .where(eq(quizQuestions.id, questionId))
+        .limit(1);
       const question = questionRows[0];
       if (!question) fail(404, "QUIZ_QUESTION_NOT_FOUND", "题目不存在");
       const options = optionsForRow(question);
@@ -227,26 +210,23 @@ export function registerQuizRoutes(app: Hono<AppEnv>, sql: Db): void {
       const correctIndex = correctIndexForRow(question);
       const correct = optionIndex === correctIndex;
       await ensureLedger(tx, device.id, day, now);
-      await tx`
-        SELECT 1 FROM device_daily_ledgers
-        WHERE device_id = ${device.id} AND day = ${day}::date
-        FOR UPDATE
-      `;
-      const ledgerRows = await tx<
-        Array<{
-          k: number;
-          watched_seconds: number;
-        }>
-      >`
-        SELECT k, watched_seconds FROM device_daily_ledgers
-        WHERE device_id = ${device.id} AND day = ${day}::date
-      `;
+      const ledgerRows = await tx
+        .select({ k: deviceDailyLedgers.k, watchedSeconds: deviceDailyLedgers.watchedSeconds })
+        .from(deviceDailyLedgers)
+        .where(and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)))
+        .for("update");
       const ledger = ledgerRows[0];
       if (!ledger) throw new Error("ledger missing");
-      const priorRows = await tx<Array<{ count: number }>>`
-        SELECT count(*)::int AS count FROM quiz_attempts
-        WHERE device_id = ${device.id} AND day = ${day}::date AND gate_id = ${gateId}
-      `;
+      const priorRows = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(quizAttempts)
+        .where(
+          and(
+            eq(quizAttempts.deviceId, device.id),
+            eq(quizAttempts.day, day),
+            eq(quizAttempts.gateId, gateId),
+          ),
+        );
       const isFirstForGate = (priorRows[0]?.count ?? 0) === 0;
 
       let reward: RewardResultDto | null = null;
@@ -265,7 +245,7 @@ export function registerQuizRoutes(app: Hono<AppEnv>, sql: Db): void {
           gainSeconds: gainMinutes * 60,
           truncated: gainMinutes < rules.B,
           hardCapMinutes: rules.H,
-          remainingSeconds: Math.max(0, allowedAfterMinutes * 60 - ledger.watched_seconds),
+          remainingSeconds: Math.max(0, allowedAfterMinutes * 60 - ledger.watchedSeconds),
         };
       }
 
@@ -279,30 +259,39 @@ export function registerQuizRoutes(app: Hono<AppEnv>, sql: Db): void {
         day,
         serverTime: now.toISOString(),
       };
-      await tx`
-        INSERT INTO quiz_attempts
-          (device_id, attempt_id, family_id, day, gate_id, question_id, option_index, correct,
-           wrong_streak_after, easy_next, source, reward_gain_minutes, reward_truncated,
-           reward_allowed_minutes, reward_remaining_seconds, reward_k_after, request_hash,
-           response_json, occurred_at, received_at)
-        VALUES
-          (${device.id}, ${attemptId}, ${family.id}, ${day}::date, ${gateId}, ${questionId},
-           ${optionIndex}, ${correct}, null, null, 'online',
-           ${reward ? reward.gainMinutes : null}, ${reward ? reward.truncated : null},
-           ${reward ? Math.round(reward.allowedAfterSeconds / 60) : null},
-           ${reward ? reward.remainingSeconds : null}, ${reward ? reward.kAfter : null},
-           ${payloadHash}, ${JSON.stringify(response)}::jsonb, ${now}, ${now})
-      `;
-      await tx`
-        UPDATE device_daily_ledgers
-        SET attempts = attempts + 1,
-            correct_answers = correct_answers + ${correct ? 1 : 0},
-            first_try_correct = first_try_correct + ${correct && isFirstForGate ? 1 : 0},
-            reward_minutes = reward_minutes + ${correct && reward ? reward.gainMinutes : 0},
-            k = ${reward ? reward.kAfter : ledger.k},
-            updated_at = ${now}
-        WHERE device_id = ${device.id} AND day = ${day}::date
-      `;
+      await tx.insert(quizAttempts).values({
+        deviceId: device.id,
+        attemptId,
+        familyId: family.id,
+        day,
+        gateId,
+        questionId,
+        optionIndex,
+        correct,
+        wrongStreakAfter: null,
+        easyNext: null,
+        source: "online",
+        rewardGainMinutes: reward ? reward.gainMinutes : null,
+        rewardTruncated: reward ? reward.truncated : null,
+        rewardAllowedMinutes: reward ? Math.round(reward.allowedAfterSeconds / 60) : null,
+        rewardRemainingSeconds: reward ? reward.remainingSeconds : null,
+        rewardKAfter: reward ? reward.kAfter : null,
+        requestHash: payloadHash,
+        responseJson: response,
+        occurredAt: now,
+        receivedAt: now,
+      });
+      await tx
+        .update(deviceDailyLedgers)
+        .set({
+          attempts: sql`${deviceDailyLedgers.attempts} + 1`,
+          correctAnswers: sql`${deviceDailyLedgers.correctAnswers} + ${correct ? 1 : 0}`,
+          firstTryCorrect: sql`${deviceDailyLedgers.firstTryCorrect} + ${correct && isFirstForGate ? 1 : 0}`,
+          rewardMinutes: sql`${deviceDailyLedgers.rewardMinutes} + ${correct && reward ? reward.gainMinutes : 0}`,
+          k: reward ? reward.kAfter : ledger.k,
+          updatedAt: now,
+        })
+        .where(and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)));
       return response;
     });
 

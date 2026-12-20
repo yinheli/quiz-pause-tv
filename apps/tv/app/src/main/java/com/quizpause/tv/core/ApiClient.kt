@@ -5,6 +5,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import kotlinx.serialization.json.JsonElement
 
 class ApiClient(
     baseUrlProvider: () -> String = { "http://10.0.2.2:8787" },
@@ -21,7 +22,7 @@ class ApiClient(
         appVersion: String,
         idempotencyKey: String = UUID.randomUUID().toString(),
     ): BindingTicket {
-        val body = linkedMapOf<String, Any?>(
+        val body = jsonObjectOf(
             "installationId" to installationId,
             "deviceName" to deviceName,
             "model" to model,
@@ -35,7 +36,7 @@ class ApiClient(
             token = null,
             idempotencyKey = idempotencyKey,
         )
-        return ModelParser.parseBindingTicket(response.asJsonMap() ?: emptyMap())
+        return ModelParser.parseBindingTicket(response.asJsonObject() ?: EmptyJsonObject)
     }
 
     fun pollBindingTicket(ticketId: String, pollToken: String): BindingPollResult {
@@ -44,7 +45,7 @@ class ApiClient(
             path = "/api/tv/binding-tickets/$ticketId",
             token = pollToken,
         )
-        return ModelParser.parseBindingPoll(response.asJsonMap() ?: emptyMap())
+        return ModelParser.parseBindingPoll(response.asJsonObject() ?: EmptyJsonObject)
     }
 
     fun refreshBindingTicket(ticketId: String, pollToken: String): BindingTicket {
@@ -52,9 +53,9 @@ class ApiClient(
             method = "POST",
             path = "/api/tv/binding-tickets/$ticketId/refresh",
             token = pollToken,
-            body = emptyMap<String, Any?>(),
+            body = EmptyJsonObject,
         )
-        return ModelParser.parseBindingTicket(response.asJsonMap() ?: emptyMap())
+        return ModelParser.parseBindingTicket(response.asJsonObject() ?: EmptyJsonObject)
     }
 
     fun getConfig(deviceToken: String): ConfigSnapshot {
@@ -63,7 +64,7 @@ class ApiClient(
             path = "/api/tv/config",
             token = deviceToken,
         )
-        return ModelParser.parseConfig(response.asJsonMap() ?: emptyMap())
+        return ModelParser.parseConfig(response.asJsonObject() ?: EmptyJsonObject)
     }
 
     fun sync(deviceToken: String, request: DeviceSyncRequest): DeviceSyncResponse {
@@ -71,10 +72,10 @@ class ApiClient(
             method = "POST",
             path = "/api/tv/sync",
             token = deviceToken,
-            body = request.toMap(),
+            body = AppJson.encodeToJsonElement(DeviceSyncRequest.serializer(), request),
             idempotencyKey = null,
         )
-        return ModelParser.parseSyncResponse(response.asJsonMap() ?: emptyMap())
+        return ModelParser.parseSyncResponse(response.asJsonObject() ?: EmptyJsonObject)
     }
 
     fun getNextQuestion(
@@ -84,7 +85,7 @@ class ApiClient(
         level: String,
         excludeQuestionIds: List<String>,
     ): QuizQuestion {
-        val body = linkedMapOf<String, Any?>(
+        val body = jsonObjectOf(
             "day" to day,
             "utcOffsetMinutes" to utcOffsetMinutes,
             "level" to level,
@@ -96,8 +97,8 @@ class ApiClient(
             token = deviceToken,
             body = body,
         )
-        val map = response.asJsonMap() ?: emptyMap()
-        return ModelParser.parseQuestion(map.map("question") ?: emptyMap())
+        val map = response.asJsonObject() ?: EmptyJsonObject
+        return ModelParser.parseQuestion(map.map("question") ?: EmptyJsonObject)
     }
 
     fun answerQuiz(
@@ -109,7 +110,7 @@ class ApiClient(
         utcOffsetMinutes: Int,
         gateId: String,
     ): QuizAnswerResult {
-        val body = linkedMapOf<String, Any?>(
+        val body = jsonObjectOf(
             "attemptId" to attemptId,
             "questionId" to questionId,
             "optionIndex" to optionIndex,
@@ -123,16 +124,16 @@ class ApiClient(
             token = deviceToken,
             body = body,
         )
-        return ModelParser.parseAnswerResult(response.asJsonMap() ?: emptyMap())
+        return ModelParser.parseAnswerResult(response.asJsonObject() ?: EmptyJsonObject)
     }
 
     private fun request(
         method: String,
         path: String,
         token: String? = null,
-        body: Any? = null,
+        body: JsonElement? = null,
         idempotencyKey: String? = null,
-    ): Any? {
+    ): JsonElement? {
         val connection = try {
             (URL(baseUrl() + path).openConnection() as HttpURLConnection)
         } catch (e: Exception) {
@@ -152,7 +153,7 @@ class ApiClient(
             if (idempotencyKey != null) connection.setRequestProperty("Idempotency-Key", idempotencyKey)
             if (method != "GET" && body != null) {
                 connection.doOutput = true
-                val payload = Json.stringify(body).toByteArray(Charsets.UTF_8)
+                val payload = encodeJson(body).toByteArray(Charsets.UTF_8)
                 connection.setFixedLengthStreamingMode(payload.size)
                 connection.outputStream.use { it.write(payload) }
             }
@@ -170,15 +171,15 @@ class ApiClient(
             connection.disconnect()
         }
 
-        val parsed = if (responseText.isBlank()) null else runCatching { Json.parse(responseText) }.getOrNull()
+        val parsed = if (responseText.isBlank()) null else runCatching { parseJson(responseText) }.getOrNull()
         if (status in 200..299) {
             return parsed
         }
-        val error = (parsed as? Map<*, *>)?.get("error") as? Map<*, *>
-        val code = (error?.get("code") as? String) ?: "HTTP_$status"
-        val message = (error?.get("message") as? String) ?: "请求失败（$status）"
-        val map = parsed.asJsonMap()
-        val serverTime = map?.str("serverTime") ?: headerServerTime
+        val root = parsed.asJsonObject()
+        val error = root?.map("error")
+        val code = error?.str("code") ?: "HTTP_$status"
+        val message = error?.str("message") ?: "请求失败（$status）"
+        val serverTime = root?.str("serverTime") ?: headerServerTime
         throw ApiException(code, message, status, serverTime)
     }
 }

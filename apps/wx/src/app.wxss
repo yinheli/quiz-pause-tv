@@ -25,7 +25,8 @@ page {
   background-image: radial-gradient(rgba(58, 42, 32, 0.055) 2rpx, transparent 2.5rpx);
   background-size: 34rpx 34rpx;
   color: var(--phone-ink);
-  font-family: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family:
+    "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   font-size: 28rpx;
   line-height: 1.5;
 }

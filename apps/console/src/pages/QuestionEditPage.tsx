@@ -6,11 +6,34 @@ import type {
   QuizQuestionAdminDto,
   UpdateQuestionRequest,
 } from "@quiz-pause/shared";
+import { ArrowLeftIcon, PlusIcon, SaveIcon, Trash2Icon, XIcon } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { adminApi } from "../api";
-import { AppLink } from "../components/AppLink";
-import { ErrorBanner, Loading } from "../components/ui";
-import { navigate } from "../router";
+
+import { adminApi } from "@/api";
+import { AppLink } from "@/components/AppLink";
+import { ErrorBanner, Loading } from "@/components/ui";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { navigate } from "@/router";
 
 const TIERS: Array<{ value: AgeTier; label: string; optionsHint: string }> = [
   { value: "3-5", label: "3–5 岁", optionsHint: "2–3 个选项" },
@@ -250,9 +273,10 @@ export function QuestionEditPage({ questionId }: { questionId: string | null }) 
   if (loading) return <Loading label="正在读取题目…" />;
   if (loadError) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <ErrorBanner error={loadError} />
-        <AppLink to="/questions" className="btn btn-secondary">
+        <AppLink to="/questions" className={buttonVariants({ variant: "outline" })}>
+          <ArrowLeftIcon data-icon="inline-start" />
           返回题库列表
         </AppLink>
       </div>
@@ -260,321 +284,343 @@ export function QuestionEditPage({ questionId }: { questionId: string | null }) 
   }
 
   const tierHint = TIERS.find((item) => item.value === draft.tier)?.optionsHint ?? "2–4 个选项";
+  const correctIndex = draft.options.findIndex((option) => option.correct);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-ink">
+          <h1 className="text-2xl font-bold text-foreground">
             {questionId ? `编辑题目 ${questionId}` : "新增题目"}
           </h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted-foreground">
             字段与题库 schema 一致；保存时由服务端校验图标键、选项数量与唯一正确答案。
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <AppLink to="/questions" className="btn btn-secondary">
+          <AppLink to="/questions" className={buttonVariants({ variant: "outline" })}>
+            <XIcon data-icon="inline-start" />
             取消
           </AppLink>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+          <Button type="submit" disabled={saving}>
+            <SaveIcon data-icon="inline-start" />
             {saving ? "保存中…" : "保存题目"}
-          </button>
+          </Button>
         </div>
       </div>
 
       <ErrorBanner error={saveError} />
 
-      <section className="card space-y-4 p-5">
-        <h2 className="text-base font-bold">基础信息</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="field-label" htmlFor="question-id">
-              题目 ID
-            </label>
-            <input
-              id="question-id"
-              className="field-input font-mono"
-              value={draft.id}
-              onChange={(event) => setDraft({ ...draft, id: event.target.value })}
-              placeholder="q35-1"
-              disabled={questionId !== null}
-              pattern="[a-z0-9][a-z0-9-]*"
-              required
-            />
-            <p className="mt-1 text-xs text-muted">小写字母、数字与连字符；编辑时不可修改。</p>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="question-tier">
-              年龄档
-            </label>
-            <select
-              id="question-tier"
-              className="field-input"
-              value={draft.tier}
-              onChange={(event) => setDraft({ ...draft, tier: event.target.value as AgeTier })}
-            >
-              {TIERS.map((tier) => (
-                <option key={tier.value} value={tier.value}>
-                  {tier.label}
-                </option>
-              ))}
-            </select>
-            <p className="mt-1 text-xs text-muted">当前年龄档要求：{tierHint}</p>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="question-level">
-              难度
-            </label>
-            <select
-              id="question-level"
-              className="field-input"
-              value={draft.level}
-              onChange={(event) =>
-                setDraft({ ...draft, level: event.target.value as QuestionLevel })
-              }
-            >
-              <option value="normal">normal</option>
-              <option value="easy">easy</option>
-            </select>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="question-style">
-              选项样式 optionStyle
-            </label>
-            <select
-              id="question-style"
-              className="field-input"
-              value={draft.optionStyle}
-              onChange={(event) =>
-                setDraft({ ...draft, optionStyle: event.target.value as OptionStyle })
-              }
-            >
-              <option value="icons">icons（每个选项必须有图标）</option>
-              <option value="numeric">numeric</option>
-              <option value="text">text</option>
-            </select>
-          </div>
-        </div>
+      <Card>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
+            基础信息
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="gap-4">
+            <FieldGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field data-disabled={questionId !== null}>
+                <FieldLabel htmlFor="question-id">题目 ID</FieldLabel>
+                <div className="font-mono">
+                  <Input
+                    id="question-id"
+                    value={draft.id}
+                    onChange={(event) => setDraft({ ...draft, id: event.target.value })}
+                    placeholder="q35-1"
+                    disabled={questionId !== null}
+                    pattern="[a-z0-9][a-z0-9-]*"
+                    required
+                  />
+                </div>
+                <FieldDescription>小写字母、数字与连字符；编辑时不可修改。</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="question-tier">年龄档</FieldLabel>
+                <Select
+                  value={draft.tier}
+                  onValueChange={(value) => setDraft({ ...draft, tier: value as AgeTier })}
+                >
+                  <SelectTrigger id="question-tier" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {TIERS.map((tier) => (
+                        <SelectItem key={tier.value} value={tier.value}>
+                          {tier.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <FieldDescription>当前年龄档要求：{tierHint}</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="question-level">难度</FieldLabel>
+                <Select
+                  value={draft.level}
+                  onValueChange={(value) => setDraft({ ...draft, level: value as QuestionLevel })}
+                >
+                  <SelectTrigger id="question-level" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="normal">normal</SelectItem>
+                      <SelectItem value="easy">easy</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="question-style">选项样式 optionStyle</FieldLabel>
+                <Select
+                  value={draft.optionStyle}
+                  onValueChange={(value) =>
+                    setDraft({ ...draft, optionStyle: value as OptionStyle })
+                  }
+                >
+                  <SelectTrigger id="question-style" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="icons">icons（每个选项必须有图标）</SelectItem>
+                      <SelectItem value="numeric">numeric</SelectItem>
+                      <SelectItem value="text">text</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </FieldGroup>
 
-        <div>
-          <label className="field-label" htmlFor="question-prompt">
-            题面 prompt
-          </label>
-          <textarea
-            id="question-prompt"
-            className="field-input"
-            rows={2}
-            value={draft.prompt}
-            onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
-            required
-          />
-        </div>
-        <div>
-          <label className="field-label" htmlFor="question-explain">
-            解释 explain（答错或答对后展示的短解释）
-          </label>
-          <textarea
-            id="question-explain"
-            className="field-input"
-            rows={2}
-            value={draft.explain}
-            onChange={(event) => setDraft({ ...draft, explain: event.target.value })}
-            required
-          />
-        </div>
-      </section>
+            <Field>
+              <FieldLabel htmlFor="question-prompt">题面 prompt</FieldLabel>
+              <Textarea
+                id="question-prompt"
+                rows={2}
+                value={draft.prompt}
+                onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
+                required
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="question-explain">
+                解释 explain（答错或答对后展示的短解释）
+              </FieldLabel>
+              <Textarea
+                id="question-explain"
+                rows={2}
+                value={draft.explain}
+                onChange={(event) => setDraft({ ...draft, explain: event.target.value })}
+                required
+              />
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
 
-      <section className="card space-y-3 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold">选项与正确答案</h2>
-            <p className="mt-1 text-xs text-muted">
-              恰好一个正确答案；icons 样式下每个选项都需要 icon。内置图标键：
-              {ICON_KEYS.join("、")}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={addOption}
-            disabled={draft.options.length >= 4}
+      <Card>
+        <CardHeader>
+          <CardTitle id="options-title" role="heading" aria-level={2}>
+            选项与正确答案
+          </CardTitle>
+          <CardDescription>
+            恰好一个正确答案；icons 样式下每个选项都需要 icon。内置图标键：
+            {ICON_KEYS.join("、")}
+          </CardDescription>
+          <CardAction>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={addOption}
+              disabled={draft.options.length >= 4}
+            >
+              <PlusIcon data-icon="inline-start" />
+              添加选项
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <datalist id="question-icon-keys">
+            {ICON_KEYS.map((key) => (
+              <option key={key} value={key} />
+            ))}
+          </datalist>
+
+          <RadioGroup
+            aria-labelledby="options-title"
+            value={String(correctIndex)}
+            onValueChange={(value) => selectCorrect(Number(value))}
+            className="gap-3"
           >
-            添加选项
-          </button>
-        </div>
-        <datalist id="question-icon-keys">
-          {ICON_KEYS.map((key) => (
-            <option key={key} value={key} />
-          ))}
-        </datalist>
+            {draft.options.map((option, index) => (
+              <div key={option.key} className="rounded-lg border border-border bg-background p-3">
+                <FieldGroup className="grid gap-3 sm:grid-cols-[auto_minmax(0,1.2fr)_minmax(0,0.8fr)_auto] sm:items-end">
+                  <Field orientation="horizontal" className="w-auto items-center gap-2">
+                    <RadioGroupItem value={String(index)} id={`option-correct-${index}`} />
+                    <FieldLabel htmlFor={`option-correct-${index}`}>正确答案</FieldLabel>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`option-label-${index}`}>选项文字 #{index}</FieldLabel>
+                    <Input
+                      id={`option-label-${index}`}
+                      value={option.label}
+                      onChange={(event) => updateOption(index, { label: event.target.value })}
+                      required
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`option-icon-${index}`}>图标键 icon（可选）</FieldLabel>
+                    <div className="font-mono">
+                      <Input
+                        id={`option-icon-${index}`}
+                        list="question-icon-keys"
+                        value={option.icon}
+                        onChange={(event) => updateOption(index, { icon: event.target.value })}
+                        placeholder="circleRed"
+                      />
+                    </div>
+                  </Field>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={() => removeOption(index)}
+                    disabled={draft.options.length <= 2}
+                  >
+                    <Trash2Icon data-icon="inline-start" />
+                    移除
+                  </Button>
+                </FieldGroup>
+              </div>
+            ))}
+          </RadioGroup>
+        </CardContent>
+      </Card>
 
-        <div className="space-y-3">
-          {draft.options.map((option, index) => (
-            <div
-              key={option.key}
-              className="grid gap-3 rounded-lg border border-line bg-paper p-3 sm:grid-cols-[auto_minmax(0,1.2fr)_minmax(0,0.8fr)_auto] sm:items-end"
-            >
-              <label className="flex items-center gap-2 pb-2 text-sm font-medium">
-                <input
-                  type="radio"
-                  name="correct-option"
-                  checked={option.correct}
-                  onChange={() => selectCorrect(index)}
-                />
-                正确答案
-              </label>
-              <div>
-                <label className="field-label" htmlFor={`option-label-${index}`}>
-                  选项文字 #{index}
-                </label>
-                <input
-                  id={`option-label-${index}`}
-                  className="field-input"
-                  value={option.label}
-                  onChange={(event) => updateOption(index, { label: event.target.value })}
-                  required
-                />
-              </div>
-              <div>
-                <label className="field-label" htmlFor={`option-icon-${index}`}>
-                  图标键 icon（可选）
-                </label>
-                <input
-                  id={`option-icon-${index}`}
-                  className="field-input font-mono"
-                  list="question-icon-keys"
-                  value={option.icon}
-                  onChange={(event) => updateOption(index, { icon: event.target.value })}
-                  placeholder="circleRed"
-                />
-              </div>
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={() => removeOption(index)}
-                disabled={draft.options.length <= 2}
+      <Card>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
+            插画 visual（可选）
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="grid gap-4 sm:grid-cols-3">
+            <Field>
+              <FieldLabel htmlFor="visual-type">类型</FieldLabel>
+              <Select
+                value={draft.visualType}
+                onValueChange={(value) =>
+                  setDraft({
+                    ...draft,
+                    visualType: value as QuestionDraft["visualType"],
+                  })
+                }
               >
-                移除
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
+                <SelectTrigger id="visual-type" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="none">不设置</SelectItem>
+                    <SelectItem value="items">items（单个图标重复 count 次）</SelectItem>
+                    <SelectItem value="groups">groups（按组展示）</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+            {draft.visualType !== "none" ? (
+              <>
+                <Field>
+                  <FieldLabel htmlFor="visual-icon">图标键 visual.icon</FieldLabel>
+                  <div className="font-mono">
+                    <Input
+                      id="visual-icon"
+                      list="question-icon-keys"
+                      value={draft.visualIcon}
+                      onChange={(event) => setDraft({ ...draft, visualIcon: event.target.value })}
+                      placeholder="apple"
+                    />
+                  </div>
+                </Field>
+                {draft.visualType === "items" ? (
+                  <Field>
+                    <FieldLabel htmlFor="visual-count">数量 count（1–10）</FieldLabel>
+                    <Input
+                      id="visual-count"
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={draft.visualCount}
+                      onChange={(event) => setDraft({ ...draft, visualCount: event.target.value })}
+                    />
+                  </Field>
+                ) : (
+                  <Field>
+                    <FieldLabel htmlFor="visual-groups">
+                      分组 groups（逗号或空格分隔，如 2, 3）
+                    </FieldLabel>
+                    <Input
+                      id="visual-groups"
+                      value={draft.visualGroups}
+                      onChange={(event) => setDraft({ ...draft, visualGroups: event.target.value })}
+                      placeholder="2, 3"
+                    />
+                  </Field>
+                )}
+              </>
+            ) : null}
+          </FieldGroup>
+        </CardContent>
+      </Card>
 
-      <section className="card space-y-4 p-5">
-        <h2 className="text-base font-bold">插画 visual（可选）</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="field-label" htmlFor="visual-type">
-              类型
-            </label>
-            <select
-              id="visual-type"
-              className="field-input"
-              value={draft.visualType}
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  visualType: event.target.value as QuestionDraft["visualType"],
-                })
-              }
-            >
-              <option value="none">不设置</option>
-              <option value="items">items（单个图标重复 count 次）</option>
-              <option value="groups">groups（按组展示）</option>
-            </select>
-          </div>
-          {draft.visualType !== "none" ? (
-            <>
-              <div>
-                <label className="field-label" htmlFor="visual-icon">
-                  图标键 visual.icon
-                </label>
-                <input
-                  id="visual-icon"
-                  className="field-input font-mono"
-                  list="question-icon-keys"
-                  value={draft.visualIcon}
-                  onChange={(event) => setDraft({ ...draft, visualIcon: event.target.value })}
-                  placeholder="apple"
+      <Card>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
+            音频引用 audio（可选）
+          </CardTitle>
+          <CardDescription>
+            填写相对资源路径；留空时客户端不显示“再听一遍 / 听题”按钮。
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="audio-prompt">读题音频 audio.prompt</FieldLabel>
+              <div className="font-mono">
+                <Input
+                  id="audio-prompt"
+                  value={draft.audioPrompt}
+                  onChange={(event) => setDraft({ ...draft, audioPrompt: event.target.value })}
+                  placeholder="audio/q35-1-prompt.mp3"
                 />
               </div>
-              {draft.visualType === "items" ? (
-                <div>
-                  <label className="field-label" htmlFor="visual-count">
-                    数量 count（1–10）
-                  </label>
-                  <input
-                    id="visual-count"
-                    type="number"
-                    min={1}
-                    max={10}
-                    className="field-input"
-                    value={draft.visualCount}
-                    onChange={(event) => setDraft({ ...draft, visualCount: event.target.value })}
-                  />
-                </div>
-              ) : (
-                <div>
-                  <label className="field-label" htmlFor="visual-groups">
-                    分组 groups（逗号或空格分隔，如 2, 3）
-                  </label>
-                  <input
-                    id="visual-groups"
-                    className="field-input"
-                    value={draft.visualGroups}
-                    onChange={(event) => setDraft({ ...draft, visualGroups: event.target.value })}
-                    placeholder="2, 3"
-                  />
-                </div>
-              )}
-            </>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="card space-y-4 p-5">
-        <div>
-          <h2 className="text-base font-bold">音频引用 audio（可选）</h2>
-          <p className="mt-1 text-xs text-muted">
-            填写相对资源路径；留空时客户端不显示“再听一遍 / 听题”按钮。
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="field-label" htmlFor="audio-prompt">
-              读题音频 audio.prompt
-            </label>
-            <input
-              id="audio-prompt"
-              className="field-input font-mono"
-              value={draft.audioPrompt}
-              onChange={(event) => setDraft({ ...draft, audioPrompt: event.target.value })}
-              placeholder="audio/q35-1-prompt.mp3"
-            />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="audio-explain">
-              解释音频 audio.explain
-            </label>
-            <input
-              id="audio-explain"
-              className="field-input font-mono"
-              value={draft.audioExplain}
-              onChange={(event) => setDraft({ ...draft, audioExplain: event.target.value })}
-              placeholder="audio/q35-1-explain.mp3"
-            />
-          </div>
-        </div>
-      </section>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="audio-explain">解释音频 audio.explain</FieldLabel>
+              <div className="font-mono">
+                <Input
+                  id="audio-explain"
+                  value={draft.audioExplain}
+                  onChange={(event) => setDraft({ ...draft, audioExplain: event.target.value })}
+                  placeholder="audio/q35-1-explain.mp3"
+                />
+              </div>
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
 
       <div className="flex justify-end gap-2">
-        <AppLink to="/questions" className="btn btn-secondary">
+        <AppLink to="/questions" className={buttonVariants({ variant: "outline" })}>
+          <XIcon data-icon="inline-start" />
           取消
         </AppLink>
-        <button type="submit" className="btn btn-primary" disabled={saving}>
+        <Button type="submit" disabled={saving}>
+          <SaveIcon data-icon="inline-start" />
           {saving ? "保存中…" : "保存题目"}
-        </button>
+        </Button>
       </div>
     </form>
   );

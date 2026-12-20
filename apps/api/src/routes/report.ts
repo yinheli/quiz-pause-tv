@@ -1,5 +1,7 @@
 import type { ReportDeviceDto, ReportQuizStatsDto, TodayReportResponse } from "@quiz-pause/shared";
+import { and, asc, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import type { Hono } from "hono";
+
 import type { Db } from "../db";
 import { fail, validationFailed } from "../errors";
 import {
@@ -12,6 +14,7 @@ import {
   type UnlockRow,
 } from "../family";
 import { type AppEnv, getNow, headerJson, requireParent } from "../http";
+import { deviceEvents, deviceUsage, quizAttempts, unlocks } from "../schema";
 import {
   dateKeyInTimeZone,
   dayBoundsUtc,
@@ -20,21 +23,12 @@ import {
   toIso,
 } from "../time";
 
-interface ReportAttemptRow {
-  gate_id: string;
-  correct: boolean;
-  reward_gain_minutes: number | null;
-  occurred_at: Date | string;
-  received_at: Date | string;
-  seq: number;
-}
-
 function ratio(numerator: number, denominator: number): number | null {
   return denominator > 0 ? numerator / denominator : null;
 }
 
 async function collectQuizStats(
-  sql: Db,
+  db: Db,
   deviceId: string,
   day: string,
 ): Promise<{
@@ -49,22 +43,32 @@ async function collectQuizStats(
     rewardMinutes: number;
   };
 }> {
-  const attempts = await sql<ReportAttemptRow[]>`
-    SELECT gate_id, correct, reward_gain_minutes, occurred_at, received_at, seq
-    FROM quiz_attempts
-    WHERE device_id = ${deviceId} AND day = ${day}::date
-    ORDER BY occurred_at ASC, received_at ASC, seq ASC
-  `;
-  const openGates = await sql<Array<{ gate_id: string }>>`
-    SELECT DISTINCT data->>'gateId' AS gate_id
-    FROM device_events
-    WHERE device_id = ${deviceId} AND day = ${day}::date
-      AND type = 'gate_open'
-      AND data->>'gateId' IS NOT NULL
-  `;
+  const attempts = await db
+    .select({
+      gateId: quizAttempts.gateId,
+      correct: quizAttempts.correct,
+      rewardGainMinutes: quizAttempts.rewardGainMinutes,
+      occurredAt: quizAttempts.occurredAt,
+      receivedAt: quizAttempts.receivedAt,
+      seq: quizAttempts.seq,
+    })
+    .from(quizAttempts)
+    .where(and(eq(quizAttempts.deviceId, deviceId), eq(quizAttempts.day, day)))
+    .orderBy(asc(quizAttempts.occurredAt), asc(quizAttempts.receivedAt), asc(quizAttempts.seq));
+  const openGates = await db
+    .selectDistinct({ gateId: sql<string | null>`${deviceEvents.data}->>'gateId'` })
+    .from(deviceEvents)
+    .where(
+      and(
+        eq(deviceEvents.deviceId, deviceId),
+        eq(deviceEvents.day, day),
+        eq(deviceEvents.type, "gate_open"),
+        sql`${deviceEvents.data}->>'gateId' is not null`,
+      ),
+    );
   const triggerSet = new Set<string>();
   for (const row of openGates) {
-    if (row.gate_id) triggerSet.add(row.gate_id);
+    if (row.gateId) triggerSet.add(row.gateId);
   }
   const attemptGates = new Set<string>();
   const gateFirstCorrect = new Map<string, boolean>();
@@ -73,16 +77,16 @@ async function collectQuizStats(
   let rewardsGranted = 0;
   let rewardMinutes = 0;
   for (const attempt of attempts) {
-    attemptGates.add(attempt.gate_id);
-    triggerSet.add(attempt.gate_id);
-    if (!gateFirstCorrect.has(attempt.gate_id)) {
-      gateFirstCorrect.set(attempt.gate_id, attempt.correct);
+    attemptGates.add(attempt.gateId);
+    triggerSet.add(attempt.gateId);
+    if (!gateFirstCorrect.has(attempt.gateId)) {
+      gateFirstCorrect.set(attempt.gateId, attempt.correct);
       if (attempt.correct) firstTryCorrect += 1;
     }
     if (attempt.correct) {
-      correctGates.add(attempt.gate_id);
-      rewardMinutes += attempt.reward_gain_minutes ?? 0;
-      if ((attempt.reward_gain_minutes ?? 0) > 0) rewardsGranted += 1;
+      correctGates.add(attempt.gateId);
+      rewardMinutes += attempt.rewardGainMinutes ?? 0;
+      if ((attempt.rewardGainMinutes ?? 0) > 0) rewardsGranted += 1;
     }
   }
   const gateTriggers = triggerSet.size;
@@ -119,64 +123,79 @@ function unlockRecord(row: UnlockRow) {
   return {
     unlockId: row.id,
     status: row.status,
-    startedAt: toIso(row.started_at),
-    endsAt: toIso(row.ends_at),
-    endedAt: row.ended_at ? toIso(row.ended_at) : null,
+    startedAt: toIso(row.startedAt),
+    endsAt: toIso(row.endsAt),
+    endedAt: row.endedAt ? toIso(row.endedAt) : null,
     minutes: row.minutes,
-    endedEarly: row.ended_early,
-    initiatorParentId: row.created_by_parent_id,
+    endedEarly: row.endedEarly,
+    initiatorParentId: row.createdByParentId,
   };
 }
 
 async function buildDeviceReport(
-  sql: Db,
+  db: Db,
   device: DeviceRow,
   day: string,
   now: Date,
   bounds: { start: Date; end: Date },
 ): Promise<ReportDeviceDto> {
-  const usageRows = await sql<Array<{ kind: "child" | "parent"; total: number }>>`
-    SELECT kind, COALESCE(SUM(seconds), 0)::int AS total
-    FROM device_usage
-    WHERE device_id = ${device.id} AND day = ${day}::date
-    GROUP BY kind
-  `;
+  const usageRows = await db
+    .select({
+      kind: deviceUsage.kind,
+      total: sql<number>`coalesce(sum(${deviceUsage.seconds}), 0)::int`,
+    })
+    .from(deviceUsage)
+    .where(and(eq(deviceUsage.deviceId, device.id), eq(deviceUsage.day, day)))
+    .groupBy(deviceUsage.kind);
   let guardedWatchSeconds = 0;
   let parentWatchSeconds = 0;
   for (const row of usageRows) {
     if (row.kind === "child") guardedWatchSeconds = row.total;
     if (row.kind === "parent") parentWatchSeconds = row.total;
   }
-  const sessionRows = await sql<Array<{ longest: number | null }>>`
+  const sessionRows = await db.execute<{ longest: number | null }>(sql`
     SELECT MAX(total)::int AS longest FROM (
-      SELECT SUM(seconds) AS total
-      FROM device_usage
-      WHERE device_id = ${device.id} AND day = ${day}::date AND kind = 'child'
-      GROUP BY COALESCE(session_id, 'usage:' || usage_id)
+      SELECT SUM(${deviceUsage.seconds}) AS total
+      FROM ${deviceUsage}
+      WHERE ${deviceUsage.deviceId} = ${device.id}
+        AND ${deviceUsage.day} = ${day}
+        AND ${deviceUsage.kind} = 'child'
+      GROUP BY COALESCE(${deviceUsage.sessionId}, 'usage:' || ${deviceUsage.usageId})
     ) AS sessions
-  `;
+  `);
   const longestChildSessionSeconds = sessionRows[0]?.longest ?? 0;
-  const quiz = await collectQuizStats(sql, device.id, day);
-  const eventCounts = await sql<Array<{ type: string; count: number }>>`
-    SELECT type, count(*)::int AS count
-    FROM device_events
-    WHERE device_id = ${device.id} AND day = ${day}::date
-      AND type IN ('rest_start', 'lock')
-    GROUP BY type
-  `;
+  const quiz = await collectQuizStats(db, device.id, day);
+  const eventCounts = await db
+    .select({
+      type: deviceEvents.type,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(deviceEvents)
+    .where(
+      and(
+        eq(deviceEvents.deviceId, device.id),
+        eq(deviceEvents.day, day),
+        inArray(deviceEvents.type, ["rest_start", "lock"]),
+      ),
+    )
+    .groupBy(deviceEvents.type);
   let restCount = 0;
   let lockEvents = 0;
   for (const row of eventCounts) {
     if (row.type === "rest_start") restCount = row.count;
     if (row.type === "lock") lockEvents = row.count;
   }
-  const unlockRows = await sql<UnlockRow[]>`
-    SELECT * FROM unlocks
-    WHERE device_id = ${device.id}
-      AND started_at < ${bounds.end}
-      AND ends_at > ${bounds.start}
-    ORDER BY started_at DESC
-  `;
+  const unlockRows = await db
+    .select()
+    .from(unlocks)
+    .where(
+      and(
+        eq(unlocks.deviceId, device.id),
+        lt(unlocks.startedAt, bounds.end),
+        gt(unlocks.endsAt, bounds.start),
+      ),
+    )
+    .orderBy(desc(unlocks.startedAt));
   return {
     deviceId: device.id,
     deviceName: device.name,
@@ -192,13 +211,13 @@ async function buildDeviceReport(
   };
 }
 
-export function registerReportRoutes(app: Hono<AppEnv>, sql: Db): void {
+export function registerReportRoutes(app: Hono<AppEnv>, db: Db): void {
   app.get("/api/family/report/today", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
-    const family = await loadFamilyByParent(sql, auth.parent.id, now);
+    const auth = await requireParent(c, db);
+    const family = await loadFamilyByParent(db, auth.parent.id, now);
     if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
-    if (!family.membership_active) {
+    if (!family.membershipActive) {
       fail(403, "MEMBERSHIP_REQUIRED", "今日报告是会员功能。", { feature: "report" });
     }
     const timeZone = resolveAppTimezone();
@@ -212,9 +231,9 @@ export function registerReportRoutes(app: Hono<AppEnv>, sql: Db): void {
     } else {
       day = dateKeyInTimeZone(now, timeZone);
     }
-    await expireAllUnlocks(sql, now);
+    await expireAllUnlocks(db, now);
     const bounds = dayBoundsUtc(day, timeZone);
-    const devices = await loadActiveDevices(sql, family.id);
+    const deviceRows = await loadActiveDevices(db, family.id);
     const deviceReports: ReportDeviceDto[] = [];
     const totalRaw = {
       gateTriggers: 0,
@@ -230,8 +249,8 @@ export function registerReportRoutes(app: Hono<AppEnv>, sql: Db): void {
     let totalRest = 0;
     let totalLocks = 0;
     let totalUnlocks = 0;
-    for (const device of devices) {
-      const report = await buildDeviceReport(sql, device, day, now, bounds);
+    for (const device of deviceRows) {
+      const report = await buildDeviceReport(db, device, day, now, bounds);
       deviceReports.push(report);
       totalGuarded += report.guardedWatchSeconds;
       totalParent += report.parentWatchSeconds;

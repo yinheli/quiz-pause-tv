@@ -29,14 +29,12 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Lint with Biome
-        run: bun run lint
       - name: Check spelling with typos
         uses: crate-ci/typos@v1.53.0
         with:
           config: typos.toml
-      - name: Test repository scripts
-        run: bun test bin/check-commits.test.ts
+      - name: Run Oxc lint/format and repository checks
+        run: bun bin/verify.ts --only repo
       - name: Check commit messages
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -75,18 +73,8 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Check shared
-        run: bun run --cwd packages/shared check
-      - name: Test shared
-        run: bun run --cwd packages/shared test
-      - name: Check rules
-        run: bun run --cwd packages/rules check
-      - name: Test rules
-        run: bun run --cwd packages/rules test
-      - name: Check quiz bank
-        run: bun run --cwd packages/quiz-bank check
-      - name: Test quiz bank
-        run: bun run --cwd packages/quiz-bank test
+      - name: Run shared checks
+        run: bun bin/verify.ts --only shared
 
   api:
     name: API
@@ -114,27 +102,8 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Check API
-        run: bun run --cwd apps/api check
-      - name: Migrate and seed database
-        run: |
-          bun run --cwd apps/api migrate
-          bun run --cwd apps/api seed
-      - name: Test API
-        run: bun run --cwd apps/api test
-      - name: Build API
-        run: bun run --cwd apps/api build
-      - name: Smoke test health endpoint
-        env:
-          PORT: "8787"
-        run: |
-          set -euo pipefail
-          bun run --cwd apps/api start > "${RUNNER_TEMP}/api.log" 2>&1 &
-          api_pid=$!
-          trap 'kill "${api_pid}" 2>/dev/null || true' EXIT
-          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/health | tee "${RUNNER_TEMP}/health.json"
-          grep -q '"ok":true' "${RUNNER_TEMP}/health.json"
-          grep -q '"db":true' "${RUNNER_TEMP}/health.json"
+      - name: Run API checks
+        run: bun bin/verify.ts --only api
 
   tv:
     name: TV app
@@ -158,9 +127,8 @@ jobs:
           "${sm}" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Build debug APK and run unit tests
-        working-directory: apps/tv
-        run: ./gradlew assembleDebug testDebugUnitTest --console=plain
+      - name: Run TV checks
+        run: bun bin/verify.ts --only tv
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
@@ -178,10 +146,8 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Check WX mini program
-        run: bun run --cwd apps/wx check
-      - name: Test WX mini program
-        run: bun run --cwd apps/wx test
+      - name: Run WX checks
+        run: bun bin/verify.ts --only wx
 
   site:
     name: Site
@@ -193,10 +159,8 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Check site
-        run: bun run --cwd apps/site check
-      - name: Build site
-        run: bun run --cwd apps/site build
+      - name: Run site checks
+        run: bun bin/verify.ts --only site
 
   console:
     name: Console
@@ -208,10 +172,8 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Check console
-        run: bun run --cwd apps/console check
-      - name: Build console
-        run: bun run --cwd apps/console build
+      - name: Run console checks
+        run: bun bin/verify.ts --only console
 
   ci:
     name: CI

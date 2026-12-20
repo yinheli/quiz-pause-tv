@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import {
   AGE_TIER_CHOICES,
   FACTORY_RULES,

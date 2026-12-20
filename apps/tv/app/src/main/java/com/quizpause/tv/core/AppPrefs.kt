@@ -2,12 +2,14 @@ package com.quizpause.tv.core
 
 import android.content.Context
 import java.util.UUID
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonObject
 
 data class QueuedUsage(
     val day: String,
     val usage: SyncUsage,
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "day" to day,
         "usageId" to usage.usageId,
         "kind" to usage.kind,
@@ -20,7 +22,7 @@ data class QueuedEvent(
     val day: String,
     val event: SyncEvent,
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "day" to day,
         "clientEventId" to event.clientEventId,
         "type" to event.type,
@@ -141,6 +143,14 @@ class AppPrefs(context: Context) {
             prefs.edit().putString("managed_apps", value).apply()
         }
 
+    fun saveManagedApps(apps: List<ManagedApp>) {
+        managedAppsJson = AppJson.encodeToString(ListSerializer(ManagedApp.serializer()), apps)
+    }
+
+    fun loadManagedApps(): List<ManagedApp> = runCatching {
+        AppJson.decodeFromString(ListSerializer(ManagedApp.serializer()), managedAppsJson)
+    }.getOrDefault(emptyList())
+
     var currentDay: String
         get() = prefs.getString("current_day", "") ?: ""
         set(value) {
@@ -178,33 +188,33 @@ class AppPrefs(context: Context) {
         }
 
     fun saveEngine(state: EngineState) {
-        prefs.edit().putString("engine_state", Json.stringify(state.toPersistMap())).apply()
+        prefs.edit().putString("engine_state", encodeJson(state.toPersistJson())).apply()
     }
 
     fun loadEngine(): EngineState? {
         val raw = prefs.getString("engine_state", null) ?: return null
         return runCatching {
-            engineStateFromPersist(Json.parse(raw).asJsonMap())
+            engineStateFromPersist(parseJson(raw).asJsonObject())
         }.getOrNull()
     }
 
     fun recentQuestionIds(tier: String): List<String> {
         val raw = prefs.getString("recent_questions_$tier", null) ?: return emptyList()
         return runCatching {
-            Json.parse(raw).asJsonList().orEmpty().mapNotNull { it as? String }
+            parseJson(raw).asJsonArray().orEmpty().mapNotNull { it.asStringOrNull() }
         }.getOrDefault(emptyList())
     }
 
     fun addRecentQuestionId(tier: String, id: String) {
         val next = (recentQuestionIds(tier) + id).takeLast(20)
-        prefs.edit().putString("recent_questions_$tier", Json.stringify(next)).apply()
+        prefs.edit().putString("recent_questions_$tier", encodeJson(jsonArrayOf(next))).apply()
     }
 
     fun loadQueuedUsage(): MutableList<QueuedUsage> {
         val raw = prefs.getString("queued_usage", null) ?: return ArrayList()
-        val list = runCatching { Json.parse(raw).asJsonList().orEmpty() }.getOrDefault(emptyList())
+        val list = runCatching { parseJson(raw).asJsonArray().orEmpty() }.getOrDefault(emptyList())
         return list.mapNotNull { item ->
-            val map = item.asJsonMap() ?: return@mapNotNull null
+            val map = item.asJsonObject() ?: return@mapNotNull null
             val usage = SyncUsage(
                 usageId = map.str("usageId") ?: return@mapNotNull null,
                 kind = map.str("kind") ?: "child",
@@ -216,15 +226,15 @@ class AppPrefs(context: Context) {
     }
 
     fun saveQueuedUsage(list: List<QueuedUsage>) {
-        prefs.edit().putString("queued_usage", Json.stringify(list.map { it.toMap() })).apply()
+        prefs.edit().putString("queued_usage", encodeJson(jsonArrayOf(list.map { it.toJsonObject() }))).apply()
     }
 
     fun loadQueuedEvents(): MutableList<QueuedEvent> {
         val raw = prefs.getString("queued_events", null) ?: return ArrayList()
-        val list = runCatching { Json.parse(raw).asJsonList().orEmpty() }.getOrDefault(emptyList())
+        val list = runCatching { parseJson(raw).asJsonArray().orEmpty() }.getOrDefault(emptyList())
         return list.mapNotNull { item ->
-            val map = item.asJsonMap() ?: return@mapNotNull null
-            val data = map.map("data") ?: emptyMap()
+            val map = item.asJsonObject() ?: return@mapNotNull null
+            val data = map.map("data") ?: EmptyJsonObject
             val event = SyncEvent(
                 clientEventId = map.str("clientEventId") ?: return@mapNotNull null,
                 type = map.str("type") ?: return@mapNotNull null,
@@ -236,7 +246,7 @@ class AppPrefs(context: Context) {
     }
 
     fun saveQueuedEvents(list: List<QueuedEvent>) {
-        prefs.edit().putString("queued_events", Json.stringify(list.map { it.toMap() })).apply()
+        prefs.edit().putString("queued_events", encodeJson(jsonArrayOf(list.map { it.toJsonObject() }))).apply()
     }
 
     fun clearDevice() {

@@ -4,6 +4,8 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 data class EngineStats(
     var gateTriggers: Int = 0,
@@ -24,7 +26,7 @@ data class EngineStats(
         lockEvents,
     )
 
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "gateTriggers" to gateTriggers,
         "answerAttempts" to answerAttempts,
         "correctAnswers" to correctAnswers,
@@ -43,7 +45,7 @@ data class UnlockLog(
     var endedEarly: Boolean = false,
     var initiator: String = "parent",
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "id" to id,
         "minutes" to clean(minutes),
         "startClock" to clean(startClock),
@@ -63,7 +65,7 @@ data class BypassSnapshot(
     var lockReason: String? = null,
     var wrongStreak: Int = 0,
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "watchedMin" to clean(watchedMin),
         "continuousMin" to clean(continuousMin),
         "k" to k,
@@ -82,7 +84,7 @@ data class BypassState(
     var minutes: Double,
     var logId: Int,
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "active" to active,
         "startedAt" to clean(startedAt),
         "endsAt" to clean(endsAt),
@@ -92,14 +94,14 @@ data class BypassState(
 }
 
 sealed class EngineEvent {
-    abstract fun toMap(): Map<String, Any?>
+    abstract fun toJsonObject(): JsonObject
 
     data object GateOpen : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "gate-open")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "gate-open")
     }
 
     data class Lock(val reason: String) : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "lock", "reason" to reason)
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "lock", "reason" to reason)
     }
 
     data class RestStart(
@@ -108,7 +110,7 @@ sealed class EngineEvent {
         val minutesLabel: Int,
         val restMinutes: Int,
     ) : EngineEvent() {
-        override fun toMap() = linkedMapOf(
+        override fun toJsonObject(): JsonObject = jsonObjectOf(
             "type" to "rest-start",
             "watchedMin" to clean(watchedMin),
             "continuousMin" to clean(continuousMin),
@@ -118,39 +120,39 @@ sealed class EngineEvent {
     }
 
     data object RestEnd : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "rest-end")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "rest-end")
     }
 
     data object BypassExpired : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "bypass-expired")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "bypass-expired")
     }
 
     data object Locked : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "locked")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "locked")
     }
 
     data object UnlockedByRules : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "unlocked-by-rules")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "unlocked-by-rules")
     }
 
     data object GateClosed : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "gate-closed")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "gate-closed")
     }
 
     data object GatePending : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "gate-pending")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "gate-pending")
     }
 
     data object GateSuspended : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "gate-suspended")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "gate-suspended")
     }
 
     data class BypassEnded(val locked: Boolean) : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "bypass-ended", "locked" to locked)
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "bypass-ended", "locked" to locked)
     }
 
     data object LeftVideo : EngineEvent() {
-        override fun toMap() = linkedMapOf<String, Any?>("type" to "left-video")
+        override fun toJsonObject(): JsonObject = jsonObjectOf("type" to "left-video")
     }
 }
 
@@ -322,7 +324,7 @@ fun advance(
 }
 
 data class AnswerWrongResult(val wrongStreak: Int, val easyNext: Boolean) {
-    fun toMap(): Map<String, Any?> = linkedMapOf("wrongStreak" to wrongStreak, "easyNext" to easyNext)
+    fun toJsonObject(): JsonObject = jsonObjectOf("wrongStreak" to wrongStreak, "easyNext" to easyNext)
 }
 
 data class AnswerCorrectResult(
@@ -331,7 +333,7 @@ data class AnswerCorrectResult(
     val remaining: Double,
     val allowed: Double,
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "gain" to clean(gain),
         "truncated" to truncated,
         "remaining" to clean(remaining),
@@ -340,11 +342,11 @@ data class AnswerCorrectResult(
 }
 
 data class RestChoiceResult(val type: String = "gate-suspended") {
-    fun toMap(): Map<String, Any?> = linkedMapOf("type" to type)
+    fun toJsonObject(): JsonObject = jsonObjectOf("type" to type)
 }
 
 data class LeaveVideoResult(val type: String = "left-video") {
-    fun toMap(): Map<String, Any?> = linkedMapOf("type" to type)
+    fun toJsonObject(): JsonObject = jsonObjectOf("type" to type)
 }
 
 fun answerWrong(state: EngineState): AnswerWrongResult? {
@@ -431,7 +433,7 @@ fun enterVideo(state: EngineState): List<EngineEvent> {
 }
 
 data class ResolveBypassResult(val type: String, val locked: Boolean) {
-    fun toMap(): Map<String, Any?> = linkedMapOf("type" to type, "locked" to locked)
+    fun toJsonObject(): JsonObject = jsonObjectOf("type" to type, "locked" to locked)
 }
 
 private fun resolveBypass(state: EngineState, early: Boolean): ResolveBypassResult? {
@@ -469,8 +471,8 @@ private fun resolveBypass(state: EngineState, early: Boolean): ResolveBypassResu
 }
 
 data class ActivateBypassResult(val log: UnlockLog, val extended: Boolean, val endsAt: Double) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
-        "log" to log.toMap(),
+    fun toJsonObject(): JsonObject = jsonObjectOf(
+        "log" to log.toJsonObject(),
         "extended" to extended,
         "endsAt" to clean(endsAt),
     )
@@ -533,9 +535,9 @@ fun activateBypass(
     return ActivateBypassResult(activeLog, true, existing.endsAt)
 }
 
-fun endBypass(state: EngineState): Map<String, Any?>? {
+fun endBypass(state: EngineState): JsonObject? {
     if (state.bypass?.active != true) return null
-    return resolveBypass(state, true)?.toMap()
+    return resolveBypass(state, true)?.toJsonObject()
 }
 
 fun endBypassState(state: EngineState): ResolveBypassResult? {
@@ -609,11 +611,11 @@ data class ApplyConfigResult(
     val validation: RuleValidationResult,
     val reason: String,
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "applied" to applied,
         "epoch" to epoch,
-        "events" to events.map { it.toMap() },
-        "validation" to validation.toMap(),
+        "events" to events.map { it.toJsonObject() },
+        "validation" to validation.toJsonObject(),
         "reason" to reason,
     )
 }
@@ -625,7 +627,7 @@ fun applyConfig(
     rules: RuleParams? = null,
     inVideo: Boolean = false,
 ): ApplyConfigResult {
-    val invalidValidation = validateRules((rules ?: state.rules).toMap())
+    val invalidValidation = validateRules((rules ?: state.rules).toJsonObject())
     if (!invalidValidation.ok) {
         return ApplyConfigResult(false, state.configEpoch, emptyList(), invalidValidation, "invalid")
     }
@@ -680,10 +682,10 @@ fun resetDay(state: EngineState, newClockMs: Double? = null) {
     if (newClockMs != null) state.clockMs = newClockMs
 }
 
-fun EngineState.stateView(): Map<String, Any?> = linkedMapOf(
+fun EngineState.stateView(): JsonObject = jsonObjectOf(
     "clockMs" to clean(clockMs),
     "mode" to mode,
-    "rules" to rules.toMap(),
+    "rules" to rules.toJsonObject(),
     "configEpoch" to configEpoch,
     "watchedMin" to clean(watchedMin),
     "continuousMin" to clean(continuousMin),
@@ -697,17 +699,17 @@ fun EngineState.stateView(): Map<String, Any?> = linkedMapOf(
     "restEndsAt" to restEndsAt?.let { clean(it) },
     "wrongStreak" to wrongStreak,
     "awaySince" to awaySince?.let { clean(it) },
-    "bypass" to bypass?.toMap(),
-    "snapshot" to snapshot?.toMap(),
-    "unlockLogs" to unlockLogs.map { it.toMap() },
-    "stats" to stats.toMap(),
+    "bypass" to bypass?.toJsonObject(),
+    "snapshot" to snapshot?.toJsonObject(),
+    "unlockLogs" to unlockLogs.map { it.toJsonObject() },
+    "stats" to stats.toJsonObject(),
     "nextUnlockId" to nextUnlockId,
 )
 
-fun EngineState.toPersistMap(): Map<String, Any?> = linkedMapOf(
+fun EngineState.toPersistJson(): JsonObject = jsonObjectOf(
     "clockMs" to clockMs,
     "mode" to mode,
-    "rules" to rules.toMap(),
+    "rules" to rules.toJsonObject(),
     "configEpoch" to configEpoch,
     "watchedMin" to watchedMin,
     "continuousMin" to continuousMin,
@@ -722,7 +724,7 @@ fun EngineState.toPersistMap(): Map<String, Any?> = linkedMapOf(
     "wrongStreak" to wrongStreak,
     "awaySince" to awaySince,
     "bypass" to bypass?.let {
-        linkedMapOf(
+        jsonObjectOf(
             "active" to it.active,
             "startedAt" to it.startedAt,
             "endsAt" to it.endsAt,
@@ -731,7 +733,7 @@ fun EngineState.toPersistMap(): Map<String, Any?> = linkedMapOf(
         )
     },
     "snapshot" to snapshot?.let {
-        linkedMapOf(
+        jsonObjectOf(
             "watchedMin" to it.watchedMin,
             "continuousMin" to it.continuousMin,
             "k" to it.k,
@@ -743,7 +745,7 @@ fun EngineState.toPersistMap(): Map<String, Any?> = linkedMapOf(
         )
     },
     "unlockLogs" to unlockLogs.map {
-        linkedMapOf(
+        jsonObjectOf(
             "id" to it.id,
             "minutes" to it.minutes,
             "startClock" to it.startClock,
@@ -752,11 +754,11 @@ fun EngineState.toPersistMap(): Map<String, Any?> = linkedMapOf(
             "initiator" to it.initiator,
         )
     },
-    "stats" to stats.toMap(),
+    "stats" to stats.toJsonObject(),
     "nextUnlockId" to nextUnlockId,
 )
 
-fun engineStateFromPersist(raw: Map<String, Any?>?): EngineState? {
+fun engineStateFromPersist(raw: JsonObject?): EngineState? {
     if (raw == null) return null
     val state = EngineState()
     state.clockMs = raw.num("clockMs") ?: 0.0
@@ -800,7 +802,7 @@ fun engineStateFromPersist(raw: Map<String, Any?>?): EngineState? {
     }
     val logs = raw.list("unlockLogs") ?: emptyList()
     state.unlockLogs = logs.mapNotNull { item ->
-        val map = item.asJsonMap() ?: return@mapNotNull null
+        val map = item.asJsonObject() ?: return@mapNotNull null
         UnlockLog(
             id = map.int("id") ?: 1,
             minutes = map.num("minutes") ?: 0.0,
@@ -828,42 +830,42 @@ fun engineStateFromPersist(raw: Map<String, Any?>?): EngineState? {
     return state
 }
 
-fun applyVectorAction(state: EngineState, action: Map<String, Any?>): Any? {
+fun applyVectorAction(state: EngineState, action: JsonObject): JsonElement? {
     return when (action.str("action")) {
         "advance" -> {
             val minutes = action.num("minutes") ?: 0.0
             val watching = action.bool("watching") ?: false
             val step = action.num("step") ?: STEP_MIN
-            advance(state, minutes, watching, step).map { it.toMap() }
+            jsonArrayOf(advance(state, minutes, watching, step).map { it.toJsonObject() })
         }
-        "answerCorrect" -> answerCorrect(state)?.toMap()
-        "answerWrong" -> answerWrong(state)?.toMap()
-        "chooseRest" -> chooseRest(state)?.toMap()
-        "leaveVideo" -> leaveVideo(state).toMap()
-        "enterVideo" -> enterVideo(state).map { it.toMap() }
+        "answerCorrect" -> answerCorrect(state)?.toJsonObject()
+        "answerWrong" -> answerWrong(state)?.toJsonObject()
+        "chooseRest" -> chooseRest(state)?.toJsonObject()
+        "leaveVideo" -> leaveVideo(state).toJsonObject()
+        "enterVideo" -> jsonArrayOf(enterVideo(state).map { it.toJsonObject() })
         "activateBypass" -> {
             val minutes = action.num("minutes") ?: 0.0
             val initiator = action.str("initiator") ?: "parent"
-            activateBypass(state, minutes, initiator).toMap()
+            activateBypass(state, minutes, initiator).toJsonObject()
         }
         "endBypass" -> endBypass(state)
-        "reevaluate" -> reevaluate(state, action.bool("inVideo") ?: false).map { it.toMap() }
+        "reevaluate" -> jsonArrayOf(reevaluate(state, action.bool("inVideo") ?: false).map { it.toJsonObject() })
         "applyConfig" -> {
             val epoch = action.int("epoch") ?: 0
             val mode = action.str("mode")
             val rules = action["rules"]?.let { parseRuleParams(it, state.rules) }
-            applyConfig(state, epoch, mode, rules, action.bool("inVideo") ?: false).toMap()
+            applyConfig(state, epoch, mode, rules, action.bool("inVideo") ?: false).toJsonObject()
         }
         "resetDay" -> {
             resetDay(state, action.num("clockMs"))
             null
         }
-        "validateRules" -> validateRules(action["rules"]).toMap()
+        "validateRules" -> validateRules(action["rules"]).toJsonObject()
         "lockState" -> {
             lockState(state, action.str("reason") ?: "hardcap")
             null
         }
-        else -> throw IllegalArgumentException("unknown vector action ${action["action"]}")
+        else -> throw IllegalArgumentException("unknown vector action ${action.str("action")}")
     }
 }
 

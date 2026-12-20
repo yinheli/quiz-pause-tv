@@ -1,4 +1,5 @@
 import type { LockReason, Mode, RuleParams } from "@quiz-pause/shared";
+
 import { clean } from "./engine";
 import type { EngineState, EngineStats, UnlockLog } from "./types";
 

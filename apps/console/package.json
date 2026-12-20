@@ -3,14 +3,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit",
+    "check": "bun check --no-script",
     "build": "vite build",
     "dev": "vite"
   },
   "dependencies": {
     "@quiz-pause/shared": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.94.0",
+    "radix-ui": "^1.9.1",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "shadcn": "^4.24.1",
+    "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.13",

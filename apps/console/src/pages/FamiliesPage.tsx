@@ -1,16 +1,24 @@
 import type { AdminFamilyListResponse } from "@quiz-pause/shared";
+import { EyeIcon, SearchIcon, XIcon } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { adminApi } from "../api";
-import { AppLink } from "../components/AppLink";
+
+import { adminApi } from "@/api";
+import { AppLink } from "@/components/AppLink";
+import { EmptyState, ErrorBanner, formatDateTime, Loading, Pagination } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
-  Badge,
-  EmptyState,
-  ErrorBanner,
-  formatDateTime,
-  Loading,
-  Pagination,
-} from "../components/ui";
-import { buildPath, navigate, useLocation } from "../router";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { buildPath, navigate, useLocation } from "@/router";
 
 const PAGE_SIZE = 20;
 
@@ -21,9 +29,9 @@ function membershipBadge(membership: {
 }) {
   if (membership.plan === "member" && membership.active) {
     return (
-      <div className="space-y-1">
-        <Badge tone="leaf">会员</Badge>
-        <div className="text-xs text-muted">
+      <div className="flex flex-col items-start gap-1">
+        <Badge variant="success">会员</Badge>
+        <div className="text-xs text-muted-foreground">
           {membership.expiresAt ? `至 ${formatDateTime(membership.expiresAt)}` : "永久"}
         </div>
       </div>
@@ -31,15 +39,15 @@ function membershipBadge(membership: {
   }
   if (membership.plan === "member") {
     return (
-      <div className="space-y-1">
-        <Badge tone="danger">会员已失效</Badge>
-        <div className="text-xs text-muted">
+      <div className="flex flex-col items-start gap-1">
+        <Badge variant="destructive">会员已失效</Badge>
+        <div className="text-xs text-muted-foreground">
           {membership.expiresAt ? `到期 ${formatDateTime(membership.expiresAt)}` : "未生效"}
         </div>
       </div>
     );
   }
-  return <Badge>免费</Badge>;
+  return <Badge variant="secondary">免费</Badge>;
 }
 
 export function FamiliesPage() {
@@ -85,38 +93,43 @@ export function FamiliesPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-bold text-ink">家庭</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="text-2xl font-bold text-foreground">家庭</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           只读查看家庭、规则与会员状态；进入详情可手工切换会员标记（用于测试开通与到期）。
         </p>
       </div>
 
       <ErrorBanner error={error} onRetry={() => setReloadKey((value) => value + 1)} />
 
-      <form onSubmit={handleSearch} className="card flex flex-wrap items-end gap-3 p-4">
-        <div className="min-w-56 flex-1">
-          <label className="field-label" htmlFor="family-query">
-            搜索孩子昵称 / 家长显示名 / 家庭 ID
-          </label>
-          <input
-            id="family-query"
-            className="field-input"
-            value={queryInput}
-            onChange={(event) => setQueryInput(event.target.value)}
-            placeholder="输入关键词"
-          />
-        </div>
-        <button type="submit" className="btn btn-primary">
-          搜索
-        </button>
-        {query ? (
-          <button type="button" className="btn btn-secondary" onClick={() => navigate("/families")}>
-            清除
-          </button>
-        ) : null}
-      </form>
+      <Card>
+        <CardContent>
+          <form onSubmit={handleSearch}>
+            <FieldGroup className="flex flex-row flex-wrap items-end gap-3">
+              <Field className="min-w-56 flex-1">
+                <FieldLabel htmlFor="family-query">搜索孩子昵称 / 家长显示名 / 家庭 ID</FieldLabel>
+                <Input
+                  id="family-query"
+                  value={queryInput}
+                  onChange={(event) => setQueryInput(event.target.value)}
+                  placeholder="输入关键词"
+                />
+              </Field>
+              <Button type="submit">
+                <SearchIcon data-icon="inline-start" />
+                搜索
+              </Button>
+              {query ? (
+                <Button type="button" variant="outline" onClick={() => navigate("/families")}>
+                  <XIcon data-icon="inline-start" />
+                  清除
+                </Button>
+              ) : null}
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
 
       {loading && !data ? (
         <Loading />
@@ -124,52 +137,59 @@ export function FamiliesPage() {
         <EmptyState>没有找到家庭。</EmptyState>
       ) : data ? (
         <>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>家庭 ID</th>
-                  <th>孩子</th>
-                  <th>年龄档</th>
-                  <th>会员</th>
-                  <th>设备</th>
-                  <th>epoch</th>
-                  <th>家长</th>
-                  <th>创建时间</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((family) => (
-                  <tr key={family.id}>
-                    <td className="whitespace-nowrap font-mono text-xs">{family.id}</td>
-                    <td className="whitespace-nowrap">{family.childNickname || "（未填写）"}</td>
-                    <td className="whitespace-nowrap">{family.ageTier}</td>
-                    <td>{membershipBadge(family.membership)}</td>
-                    <td className="whitespace-nowrap">
-                      {family.deviceCount} 台（在线 {family.onlineDeviceCount}）
-                    </td>
-                    <td className="whitespace-nowrap font-mono text-xs">{family.epoch}</td>
-                    <td className="whitespace-nowrap">
-                      <div>{family.parentDisplayName}</div>
-                      <div className="font-mono text-xs text-muted">{family.parentId}</div>
-                    </td>
-                    <td className="whitespace-nowrap text-xs text-muted">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">家庭 ID</TableHead>
+                <TableHead scope="col">孩子</TableHead>
+                <TableHead scope="col">年龄档</TableHead>
+                <TableHead scope="col">会员</TableHead>
+                <TableHead scope="col">设备</TableHead>
+                <TableHead scope="col">epoch</TableHead>
+                <TableHead scope="col">家长</TableHead>
+                <TableHead scope="col">创建时间</TableHead>
+                <TableHead scope="col">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.items.map((family) => (
+                <TableRow key={family.id}>
+                  <TableCell className="whitespace-nowrap">
+                    <span className="font-mono text-xs">{family.id}</span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {family.childNickname || "（未填写）"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">{family.ageTier}</TableCell>
+                  <TableCell>{membershipBadge(family.membership)}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {family.deviceCount} 台（在线 {family.onlineDeviceCount}）
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <span className="font-mono text-xs">{family.epoch}</span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <div>{family.parentDisplayName}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{family.parentId}</div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <span className="text-xs text-muted-foreground">
                       {formatDateTime(family.createdAt)}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <AppLink
-                        to={`/families/${encodeURIComponent(family.id)}`}
-                        className="btn-link text-sm"
-                      >
-                        查看
-                      </AppLink>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <AppLink
+                      to={`/families/${encodeURIComponent(family.id)}`}
+                      className={buttonVariants({ variant: "link", size: "sm" })}
+                    >
+                      <EyeIcon data-icon="inline-start" />
+                      查看
+                    </AppLink>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
           <Pagination
             page={data.page}
             pageSize={data.pageSize}

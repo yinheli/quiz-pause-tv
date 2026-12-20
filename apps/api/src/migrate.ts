@@ -1,48 +1,30 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createSql, type Db } from "./db";
 
-const MIGRATIONS_DIR = resolve(import.meta.dir, "../migrations");
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+
+import { createDatabase, type Db } from "./db";
+
+export const MIGRATIONS_DIR = resolve(import.meta.dir, "../drizzle");
+export const MIGRATIONS_SCHEMA = "public";
+export const MIGRATIONS_TABLE = "__drizzle_migrations";
 
 export async function runMigrations(
-  sql: Db,
-  migrationsDir: string = MIGRATIONS_DIR,
-): Promise<string[]> {
-  await sql`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      id text PRIMARY KEY,
-      applied_at timestamptz NOT NULL
-    )
-  `;
-  const files = readdirSync(migrationsDir)
-    .filter((name) => name.endsWith(".sql"))
-    .sort();
-  const appliedRows = await sql<Array<{ id: string }>>`SELECT id FROM schema_migrations`;
-  const applied = new Set(appliedRows.map((row) => row.id));
-  const newlyApplied: string[] = [];
-  for (const file of files) {
-    if (applied.has(file)) continue;
-    const statements = readFileSync(resolve(migrationsDir, file), "utf8");
-    await sql.begin(async (tx) => {
-      await tx.unsafe(statements);
-      await tx`
-        INSERT INTO schema_migrations (id, applied_at)
-        VALUES (${file}, now())
-      `;
-    });
-    newlyApplied.push(file);
-  }
-  return newlyApplied;
+  db: Db,
+  migrationsFolder: string = MIGRATIONS_DIR,
+): Promise<void> {
+  await migrate(db, {
+    migrationsFolder,
+    migrationsSchema: MIGRATIONS_SCHEMA,
+    migrationsTable: MIGRATIONS_TABLE,
+  });
 }
 
 if (import.meta.main) {
-  const sql = createSql();
+  const database = createDatabase();
   try {
-    const applied = await runMigrations(sql);
-    console.log(
-      applied.length > 0 ? `migrations applied: ${applied.join(", ")}` : "migrations up to date",
-    );
+    await runMigrations(database.db);
+    console.log("migrations applied");
   } finally {
-    await sql.end();
+    await database.end();
   }
 }

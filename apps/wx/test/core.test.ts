@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import {
   formatHourMinute,
   formatTodayStatusCopy,
@@ -24,6 +25,7 @@ import {
   validateRules as sharedValidateRules,
   validateUnlockDuration as sharedValidateUnlockDuration,
 } from "@quiz-pause/shared";
+
 import {
   APP_COPY,
   formatAgeTierLabel,

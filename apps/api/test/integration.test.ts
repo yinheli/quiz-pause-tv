@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+
 import type { Hono } from "hono";
+
 import { createApp } from "../src/app";
-import type { Db } from "../src/db";
+import type { Database } from "../src/db";
 import type { AppEnv } from "../src/http";
 import { ADMIN_TOKEN, api, prepareTestDatabase } from "./helpers";
 
-let sql: Db;
+let database: Database;
 let app: Hono<AppEnv>;
 let nowMs = Date.UTC(2026, 11, 20, 4, 0, 0);
 const day = "2026-12-20";
@@ -85,12 +87,12 @@ async function bindDevice(
 }
 
 beforeAll(async () => {
-  sql = await prepareTestDatabase();
-  app = createApp({ sql, clock: () => nowMs });
+  database = await prepareTestDatabase();
+  app = createApp({ db: database.db, clock: () => nowMs });
 });
 
 afterAll(async () => {
-  await sql.end();
+  await database.end();
 });
 
 test("main flow: login -> family -> bind -> sync -> quiz reward/truncation -> lock -> unlock -> report -> rules -> admin", async () => {

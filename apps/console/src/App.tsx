@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { adminApi, getToken, setToken, setUnauthorizedHandler } from "./api";
-import { Layout } from "./components/Layout";
-import { Loading } from "./components/ui";
-import { DevicesPage } from "./pages/DevicesPage";
-import { FamiliesPage } from "./pages/FamiliesPage";
-import { FamilyDetailPage } from "./pages/FamilyDetailPage";
-import { LoginPage } from "./pages/LoginPage";
-import { ManagedAppsPage } from "./pages/ManagedAppsPage";
-import { QuestionEditPage } from "./pages/QuestionEditPage";
-import { QuestionsPage } from "./pages/QuestionsPage";
-import { navigate, useLocation } from "./router";
+
+import { adminApi, getToken, setToken, setUnauthorizedHandler } from "@/api";
+import { Layout } from "@/components/Layout";
+import { Loading } from "@/components/ui";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DevicesPage } from "@/pages/DevicesPage";
+import { FamiliesPage } from "@/pages/FamiliesPage";
+import { FamilyDetailPage } from "@/pages/FamilyDetailPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { ManagedAppsPage } from "@/pages/ManagedAppsPage";
+import { QuestionEditPage } from "@/pages/QuestionEditPage";
+import { QuestionsPage } from "@/pages/QuestionsPage";
+import { navigate, useLocation } from "@/router";
 
 type AuthState = "checking" | "authed" | "guest";
 
@@ -24,10 +26,14 @@ function renderRoute(pathname: string) {
   if (pathname === "/devices" || pathname === "/devices/") return <DevicesPage />;
   if (pathname === "/managed-apps" || pathname === "/managed-apps/") return <ManagedAppsPage />;
   return (
-    <div className="card p-8 text-center">
-      <h1 className="text-lg font-bold">页面不存在</h1>
-      <p className="mt-2 text-sm text-muted">请从左侧导航选择要查看的内容。</p>
-    </div>
+    <Card className="mx-auto max-w-md text-center">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={1}>
+          页面不存在
+        </CardTitle>
+        <CardDescription>请从左侧导航选择要查看的内容。</CardDescription>
+      </CardHeader>
+    </Card>
   );
 }
 
@@ -73,8 +79,10 @@ export function App() {
 
   if (auth === "checking") {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loading label="正在验证管理员会话…" />
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <div className="w-full max-w-md">
+          <Loading label="正在验证管理员会话…" />
+        </div>
       </div>
     );
   }

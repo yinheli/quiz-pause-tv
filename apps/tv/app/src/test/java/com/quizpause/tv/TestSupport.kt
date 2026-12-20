@@ -1,10 +1,16 @@
 package com.quizpause.tv
 
-import com.quizpause.tv.core.Json
-import com.quizpause.tv.core.asJsonList
-import com.quizpause.tv.core.asJsonMap
+import com.quizpause.tv.core.asJsonArray
+import com.quizpause.tv.core.asJsonObject
+import com.quizpause.tv.core.parseJson
 import java.io.File
 import kotlin.math.abs
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 object TestSupport {
     fun repoRoot(): File {
@@ -20,54 +26,88 @@ object TestSupport {
         error("cannot locate repository root from ${System.getProperty("user.dir")}")
     }
 
-    fun readJson(relative: String): Any? =
-        Json.parse(File(repoRoot(), relative).readText(Charsets.UTF_8))
+    fun readJson(relative: String): JsonElement =
+        parseJson(File(repoRoot(), relative).readText(Charsets.UTF_8))
 
-    fun assertJsonClose(actual: Any?, expected: Any?, tolerance: Double, path: String = "$") {
-        if (expected is Number) {
-            if (actual !is Number) {
-                throw AssertionError("$path: expected number $expected, got $actual")
-            }
-            val diff = abs(actual.toDouble() - expected.toDouble())
-            if (diff > tolerance) {
-                throw AssertionError("$path: expected $expected, got $actual (diff=$diff > $tolerance)")
+    fun assertJsonClose(actual: JsonElement?, expected: JsonElement?, tolerance: Double, path: String = "$") {
+        val expectedElement = expected
+        val actualElement = actual
+        if (expectedElement == null || expectedElement is JsonNull) {
+            if (actualElement != null && actualElement !is JsonNull) {
+                throw AssertionError("$path: expected null, got $actualElement")
             }
             return
         }
-        if (expected == null) {
-            if (actual != null) throw AssertionError("$path: expected null, got $actual")
-            return
+        if (actualElement == null || actualElement is JsonNull) {
+            throw AssertionError("$path: expected $expectedElement, got null")
         }
-        if (expected is Boolean || expected is String) {
-            if (actual != expected) throw AssertionError("$path: expected $expected, got $actual")
-            return
-        }
-        if (expected is List<*>) {
-            if (actual !is List<*>) throw AssertionError("$path: expected array, got $actual")
-            if (actual.size != expected.size) {
-                throw AssertionError("$path: expected array size ${expected.size}, got ${actual.size}")
+        when (expectedElement) {
+            is JsonPrimitive -> {
+                if (expectedElement.isString) {
+                    if (actualElement !is JsonPrimitive || !actualElement.isString || actualElement.content != expectedElement.content) {
+                        throw AssertionError("$path: expected $expectedElement, got $actualElement")
+                    }
+                    return
+                }
+                val expectedBoolean = expectedElement.booleanOrNull
+                if (expectedBoolean != null) {
+                    val actualBoolean = (actualElement as? JsonPrimitive)
+                        ?.takeIf { !it.isString }
+                        ?.booleanOrNull
+                    if (actualBoolean != expectedBoolean) {
+                        throw AssertionError("$path: expected $expectedElement, got $actualElement")
+                    }
+                    return
+                }
+                val expectedNumber = expectedElement.content.toDoubleOrNull()
+                    ?: throw AssertionError("$path: expected primitive $expectedElement")
+                val actualNumber = (actualElement as? JsonPrimitive)
+                    ?.takeIf { !it.isString }
+                    ?.content
+                    ?.toDoubleOrNull()
+                    ?: throw AssertionError("$path: expected number $expectedNumber, got $actualElement")
+                val diff = abs(actualNumber - expectedNumber)
+                if (diff > tolerance) {
+                    throw AssertionError(
+                        "$path: expected $expectedNumber, got $actualNumber (diff=$diff > $tolerance)",
+                    )
+                }
             }
-            for (i in expected.indices) {
-                assertJsonClose(actual[i], expected[i], tolerance, "$path[$i]")
+            is JsonArray -> {
+                if (actualElement !is JsonArray) {
+                    throw AssertionError("$path: expected array, got $actualElement")
+                }
+                if (actualElement.size != expectedElement.size) {
+                    throw AssertionError(
+                        "$path: expected array size ${expectedElement.size}, got ${actualElement.size}",
+                    )
+                }
+                for (i in expectedElement.indices) {
+                    assertJsonClose(actualElement[i], expectedElement[i], tolerance, "$path[$i]")
+                }
             }
-            return
-        }
-        if (expected is Map<*, *>) {
-            if (actual !is Map<*, *>) throw AssertionError("$path: expected object, got $actual")
-            for ((key, value) in expected) {
-                if (!actual.containsKey(key)) throw AssertionError("$path.$key: missing key")
-                assertJsonClose(actual[key], value, tolerance, "$path.$key")
+            is JsonObject -> {
+                if (actualElement !is JsonObject) {
+                    throw AssertionError("$path: expected object, got $actualElement")
+                }
+                for ((key, value) in expectedElement) {
+                    if (!actualElement.containsKey(key)) {
+                        throw AssertionError("$path.$key: missing key")
+                    }
+                    assertJsonClose(actualElement[key], value, tolerance, "$path.$key")
+                }
             }
-            return
+            else -> {
+                if (actualElement != expectedElement) {
+                    throw AssertionError("$path: expected $expectedElement, got $actualElement")
+                }
+            }
         }
-        if (actual != expected) throw AssertionError("$path: expected $expected, got $actual")
     }
 
-    @Suppress("UNCHECKED_CAST")
-    fun mapOf(value: Any?): Map<String, Any?> =
-        value.asJsonMap() ?: error("expected object but got $value")
+    fun mapOf(value: JsonElement?): JsonObject =
+        value.asJsonObject() ?: error("expected object but got $value")
 
-    @Suppress("UNCHECKED_CAST")
-    fun listOf(value: Any?): List<Any?> =
-        value.asJsonList() ?: error("expected array but got $value")
+    fun listOf(value: JsonElement?): JsonArray =
+        value.asJsonArray() ?: error("expected array but got $value")
 }

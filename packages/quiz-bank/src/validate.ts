@@ -1,4 +1,5 @@
 import { AGE_TIERS, type AgeTier } from "@quiz-pause/shared";
+
 import {
   EXPECTED_TIER_COUNTS,
   type OptionStyle,

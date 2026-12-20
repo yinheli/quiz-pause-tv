@@ -1,10 +1,15 @@
 package com.quizpause.tv.core
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+
 const val EPS = 1e-6
 const val MINUTE_MS = 60_000.0
 const val STEP_MIN = 1.0 / 60.0
 const val MAX_ADVANCE_STEPS = 200_000
 
+@Serializable
 data class RuleParams(
     val D: Int = 20,
     val S: Int = 10,
@@ -13,7 +18,7 @@ data class RuleParams(
     val R: Int = 10,
     val T: Int = 5,
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "D" to D,
         "S" to S,
         "B" to B,
@@ -55,23 +60,23 @@ data class RuleValidationResult(
     val errors: List<String>,
     val warnings: List<String>,
 ) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
+    fun toJsonObject(): JsonObject = jsonObjectOf(
         "ok" to ok,
         "errors" to errors,
         "warnings" to warnings,
     )
 }
 
-fun validateRules(input: Any?): RuleValidationResult {
+fun validateRules(input: JsonElement?): RuleValidationResult {
     val errors = ArrayList<String>()
     val warnings = ArrayList<String>()
-    val rules = input as? Map<*, *>
+    val rules = input as? JsonObject
 
     for (field in RULE_FIELDS) {
         val value = rules?.get(field)
         val range = RULE_RANGES.getValue(field)
         val label = RULE_LABELS.getValue(field)
-        val number = (value as? Number)?.toDouble()
+        val number = value.asDoubleOrNull()
         if (number == null || number.isNaN() || number.isInfinite()) {
             errors.add("${label}需要一个数字")
             continue
@@ -85,10 +90,10 @@ fun validateRules(input: Any?): RuleValidationResult {
 
     if (errors.isNotEmpty()) return RuleValidationResult(false, errors, warnings)
 
-    val d = (rules?.get("D") as Number).toInt()
-    val s = (rules?.get("S") as Number).toInt()
-    val h = (rules?.get("H") as Number).toInt()
-    val r = (rules?.get("R") as Number).toInt()
+    val d = rules?.num("D")?.toInt() ?: 0
+    val s = rules?.num("S")?.toInt() ?: 0
+    val h = rules?.num("H")?.toInt() ?: 0
+    val r = rules?.num("R")?.toInt() ?: 0
     if (s > d) errors.add("单次连续观看上限不能大于每日基础额度")
     if (d > h) errors.add("每日基础额度不能大于每日绝对硬上限")
     if (d == h) warnings.add("硬上限等于基础额度，答题奖励将不会生效")
@@ -96,40 +101,40 @@ fun validateRules(input: Any?): RuleValidationResult {
     return RuleValidationResult(errors.isEmpty(), errors, warnings)
 }
 
-fun validateRules(rules: RuleParams): RuleValidationResult = validateRules(rules.toMap())
+fun validateRules(rules: RuleParams): RuleValidationResult = validateRules(rules.toJsonObject())
 
 fun mergeRuleParams(
     base: RuleParams = FACTORY_RULES,
     override: RuleParams? = null,
-    patch: Map<String, Any?>? = null,
+    patch: JsonObject? = null,
 ): RuleParams {
     var result = override ?: base
     if (patch != null) {
         result = RuleParams(
-            D = (patch["D"] as? Number)?.toInt() ?: result.D,
-            S = (patch["S"] as? Number)?.toInt() ?: result.S,
-            B = (patch["B"] as? Number)?.toInt() ?: result.B,
-            H = (patch["H"] as? Number)?.toInt() ?: result.H,
-            R = (patch["R"] as? Number)?.toInt() ?: result.R,
-            T = (patch["T"] as? Number)?.toInt() ?: result.T,
+            D = patch.int("D") ?: result.D,
+            S = patch.int("S") ?: result.S,
+            B = patch.int("B") ?: result.B,
+            H = patch.int("H") ?: result.H,
+            R = patch.int("R") ?: result.R,
+            T = patch.int("T") ?: result.T,
         )
     }
     return result
 }
 
-fun parseRuleParams(value: Any?, fallback: RuleParams = FACTORY_RULES): RuleParams {
-    val map = value as? Map<*, *> ?: return fallback
+fun parseRuleParams(value: JsonElement?, fallback: RuleParams = FACTORY_RULES): RuleParams {
+    val map = value as? JsonObject ?: return fallback
     return RuleParams(
-        D = (map["D"] as? Number)?.toInt() ?: fallback.D,
-        S = (map["S"] as? Number)?.toInt() ?: fallback.S,
-        B = (map["B"] as? Number)?.toInt() ?: fallback.B,
-        H = (map["H"] as? Number)?.toInt() ?: fallback.H,
-        R = (map["R"] as? Number)?.toInt() ?: fallback.R,
-        T = (map["T"] as? Number)?.toInt() ?: fallback.T,
+        D = map.int("D") ?: fallback.D,
+        S = map.int("S") ?: fallback.S,
+        B = map.int("B") ?: fallback.B,
+        H = map.int("H") ?: fallback.H,
+        R = map.int("R") ?: fallback.R,
+        T = map.int("T") ?: fallback.T,
     )
 }
 
-fun ruleParamsToMap(rules: RuleParams): Map<String, Any?> = rules.toMap()
+fun ruleParamsToJson(rules: RuleParams): JsonObject = rules.toJsonObject()
 
 fun clean(value: Double): Double = Math.round(value * 1_000_000.0) / 1_000_000.0
 

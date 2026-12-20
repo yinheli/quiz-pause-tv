@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
 import { QUESTIONS } from "./questions";
 import { QUESTION_ICON_KEYS } from "./types";
 import { validateQuestionBank } from "./validate";

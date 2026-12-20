@@ -25,8 +25,8 @@ class QuestionBank(private val questions: List<QuizQuestion>) {
 
     companion object {
         fun parse(jsonText: String): QuestionBank {
-            val list = Json.parse(jsonText).asJsonList().orEmpty().mapNotNull { item ->
-                val map = item.asJsonMap() ?: return@mapNotNull null
+            val list = parseJson(jsonText).asJsonArray().orEmpty().mapNotNull { item ->
+                val map = item.asJsonObject() ?: return@mapNotNull null
                 ModelParser.parseQuestion(map)
             }
             return QuestionBank(list)

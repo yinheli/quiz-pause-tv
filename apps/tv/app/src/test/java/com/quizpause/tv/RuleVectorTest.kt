@@ -20,8 +20,8 @@ class RuleVectorTest {
         var totalSteps = 0
         for (file in files) {
             val root = TestSupport.mapOf(TestSupport.readJson("packages/rules/vectors/$file"))
-            assertEquals("vector version $file", 1.0, (root["version"] as Number).toDouble(), 0.0)
-            val tolerance = (root["tolerance"] as Number).toDouble()
+            assertEquals("vector version $file", 1.0, root.num("version") ?: 0.0, 0.0)
+            val tolerance = root.num("tolerance") ?: 0.0
             val cases = TestSupport.listOf(root["cases"])
             assertTrue("$file should contain cases", cases.isNotEmpty())
             for (caseValue in cases) {

@@ -1,14 +1,11 @@
+import { and, eq, sql } from "drizzle-orm";
 import type { Hono } from "hono";
+
 import type { Db } from "../db";
 import { fail, validationFailed } from "../errors";
-import {
-  buildConfigSnapshot,
-  type DeviceRow,
-  effectiveRules,
-  ensureLedger,
-  loadFamilyById,
-} from "../family";
+import { buildConfigSnapshot, effectiveRules, ensureLedger, loadFamilyById } from "../family";
 import { type AppEnv, getNow, headerJson, readJsonBody, requireDevice } from "../http";
+import { deviceDailyLedgers, deviceEvents, deviceUsage, devices, quizAttempts } from "../schema";
 import { isNonEmptyString, isNonNegativeInt, isRecord } from "../util";
 import { isPlainObject, validateDayAndOffset } from "../validation";
 
@@ -254,18 +251,18 @@ function parseState(raw: unknown, errors: string[]): StateInput | null {
   };
 }
 
-export function registerTvRoutes(app: Hono<AppEnv>, sql: Db): void {
+export function registerTvRoutes(app: Hono<AppEnv>, db: Db): void {
   app.get("/api/tv/config", async (c) => {
     const now = getNow(c);
-    const device = await requireDevice(c, sql, now);
-    const family = await loadFamilyById(sql, device.family_id, now);
+    const device = await requireDevice(c, db, now);
+    const family = await loadFamilyById(db, device.familyId, now);
     if (!family) fail(401, "DEVICE_UNBOUND", "电视已解绑，请重新绑定");
-    return headerJson(c, await buildConfigSnapshot(sql, family, device, now));
+    return headerJson(c, await buildConfigSnapshot(db, family, device, now));
   });
 
   app.post("/api/tv/sync", async (c) => {
     const now = getNow(c);
-    const device = await requireDevice(c, sql, now);
+    const device = await requireDevice(c, db, now);
     const body = await readJsonBody(c);
     const validatedDay = validateDayAndOffset(body, now);
     const errors: string[] = [];
@@ -296,7 +293,7 @@ export function registerTvRoutes(app: Hono<AppEnv>, sql: Db): void {
 
     const appliedEpoch = body.appliedEpoch as number;
     const day = validatedDay.day;
-    const family = await loadFamilyById(sql, device.family_id, now);
+    const family = await loadFamilyById(db, device.familyId, now);
     if (!family) fail(401, "DEVICE_UNBOUND", "电视已解绑，请重新绑定");
     const familyRules = effectiveRules(family);
 
@@ -305,79 +302,112 @@ export function registerTvRoutes(app: Hono<AppEnv>, sql: Db): void {
     const acceptedEventIds: string[] = [];
     const duplicateEventIds: string[] = [];
 
-    await sql.begin(async (tx) => {
+    await db.transaction(async (tx) => {
       await ensureLedger(tx, device.id, day, now);
-      await tx`
-        UPDATE devices
-        SET applied_epoch = GREATEST(COALESCE(applied_epoch, 0), ${appliedEpoch})
-        WHERE id = ${device.id}
-      `;
+      await tx
+        .update(devices)
+        .set({
+          appliedEpoch: sql`greatest(coalesce(${devices.appliedEpoch}, 0), ${appliedEpoch})`,
+        })
+        .where(eq(devices.id, device.id));
       for (const usage of usages) {
-        const inserted = await tx<Array<{ usage_id: string }>>`
-          INSERT INTO device_usage (device_id, usage_id, day, kind, seconds, session_id, received_at)
-          VALUES (${device.id}, ${usage.usageId}, ${day}::date, ${usage.kind}, ${usage.seconds}, ${usage.sessionId}, ${now})
-          ON CONFLICT (device_id, usage_id) DO NOTHING
-          RETURNING usage_id
-        `;
+        const inserted = await tx
+          .insert(deviceUsage)
+          .values({
+            deviceId: device.id,
+            usageId: usage.usageId,
+            day,
+            kind: usage.kind,
+            seconds: usage.seconds,
+            sessionId: usage.sessionId,
+            receivedAt: now,
+          })
+          .onConflictDoNothing({ target: [deviceUsage.deviceId, deviceUsage.usageId] })
+          .returning({ usageId: deviceUsage.usageId });
         if (inserted.length === 0) {
           duplicateUsageIds.push(usage.usageId);
           continue;
         }
         acceptedUsageIds.push(usage.usageId);
         if (usage.kind === "child") {
-          await tx`
-            UPDATE device_daily_ledgers
-            SET watched_seconds = watched_seconds + ${usage.seconds}, updated_at = ${now}
-            WHERE device_id = ${device.id} AND day = ${day}::date
-          `;
+          await tx
+            .update(deviceDailyLedgers)
+            .set({
+              watchedSeconds: sql`${deviceDailyLedgers.watchedSeconds} + ${usage.seconds}`,
+              updatedAt: now,
+            })
+            .where(
+              and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)),
+            );
         } else {
-          await tx`
-            UPDATE device_daily_ledgers
-            SET parent_seconds = parent_seconds + ${usage.seconds}, updated_at = ${now}
-            WHERE device_id = ${device.id} AND day = ${day}::date
-          `;
+          await tx
+            .update(deviceDailyLedgers)
+            .set({
+              parentSeconds: sql`${deviceDailyLedgers.parentSeconds} + ${usage.seconds}`,
+              updatedAt: now,
+            })
+            .where(
+              and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)),
+            );
         }
       }
 
       for (const event of events) {
-        const inserted = await tx<Array<{ client_event_id: string }>>`
-          INSERT INTO device_events (device_id, client_event_id, day, type, occurred_at, data, received_at)
-          VALUES (
-            ${device.id}, ${event.clientEventId}, ${day}::date, ${event.type}, ${event.occurredAt},
-            ${JSON.stringify(event.data)}::jsonb, ${now}
-          )
-          ON CONFLICT (device_id, client_event_id) DO NOTHING
-          RETURNING client_event_id
-        `;
+        const inserted = await tx
+          .insert(deviceEvents)
+          .values({
+            deviceId: device.id,
+            clientEventId: event.clientEventId,
+            day,
+            type: event.type,
+            occurredAt: event.occurredAt,
+            data: event.data,
+            receivedAt: now,
+          })
+          .onConflictDoNothing({ target: [deviceEvents.deviceId, deviceEvents.clientEventId] })
+          .returning({ clientEventId: deviceEvents.clientEventId });
         if (inserted.length === 0) {
           duplicateEventIds.push(event.clientEventId);
           continue;
         }
         acceptedEventIds.push(event.clientEventId);
         if (event.type === "gate_open") {
-          await tx`
-            UPDATE device_daily_ledgers
-            SET gate_triggers = gate_triggers + 1, updated_at = ${now}
-            WHERE device_id = ${device.id} AND day = ${day}::date
-          `;
+          await tx
+            .update(deviceDailyLedgers)
+            .set({
+              gateTriggers: sql`${deviceDailyLedgers.gateTriggers} + 1`,
+              updatedAt: now,
+            })
+            .where(
+              and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)),
+            );
         } else if (event.type === "rest_start") {
-          await tx`
-            UPDATE device_daily_ledgers
-            SET reminder_count = reminder_count + 1, updated_at = ${now}
-            WHERE device_id = ${device.id} AND day = ${day}::date
-          `;
+          await tx
+            .update(deviceDailyLedgers)
+            .set({
+              reminderCount: sql`${deviceDailyLedgers.reminderCount} + 1`,
+              updatedAt: now,
+            })
+            .where(
+              and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)),
+            );
         } else if (event.type === "lock") {
-          await tx`
-            UPDATE device_daily_ledgers
-            SET lock_events = lock_events + 1, updated_at = ${now}
-            WHERE device_id = ${device.id} AND day = ${day}::date
-          `;
+          await tx
+            .update(deviceDailyLedgers)
+            .set({
+              lockEvents: sql`${deviceDailyLedgers.lockEvents} + 1`,
+              updatedAt: now,
+            })
+            .where(
+              and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)),
+            );
         } else if (event.type === "quiz_answer") {
           const attemptId = event.data.attemptId as string;
-          const existingAttempt = await tx<Array<{ attempt_id: string }>>`
-            SELECT attempt_id FROM quiz_attempts
-            WHERE device_id = ${device.id} AND attempt_id = ${attemptId}
-          `;
+          const existingAttempt = await tx
+            .select({ attemptId: quizAttempts.attemptId })
+            .from(quizAttempts)
+            .where(and(eq(quizAttempts.deviceId, device.id), eq(quizAttempts.attemptId, attemptId)))
+            .limit(1);
           if (existingAttempt.length > 0) continue;
           const gateId = event.data.gateId as string;
           const questionId = event.data.questionId as string;
@@ -388,60 +418,81 @@ export function registerTvRoutes(app: Hono<AppEnv>, sql: Db): void {
           const reward = event.quizReward;
           const allowedMinutes =
             reward !== null ? Math.min(reward.allowedMinutes, familyRules.H) : null;
-          const prior = await tx<Array<{ count: number }>>`
-            SELECT count(*)::int AS count FROM quiz_attempts
-            WHERE device_id = ${device.id} AND day = ${day}::date AND gate_id = ${gateId}
-          `;
+          const prior = await tx
+            .select({ count: sql<number>`count(*)::int` })
+            .from(quizAttempts)
+            .where(
+              and(
+                eq(quizAttempts.deviceId, device.id),
+                eq(quizAttempts.day, day),
+                eq(quizAttempts.gateId, gateId),
+              ),
+            );
           const isFirstForGate = (prior[0]?.count ?? 0) === 0;
-          await tx`
-            INSERT INTO quiz_attempts
-              (device_id, attempt_id, family_id, day, gate_id, question_id, option_index, correct,
-               wrong_streak_after, easy_next, source, reward_gain_minutes, reward_truncated,
-               reward_allowed_minutes, reward_remaining_seconds, reward_k_after, request_hash,
-               response_json, occurred_at, received_at)
-            VALUES
-              (${device.id}, ${attemptId}, ${family.id}, ${day}::date, ${gateId}, ${questionId},
-               ${optionIndex}, ${correct}, ${wrongStreakAfter}, ${easyNext}, 'event',
-               ${reward?.gainMinutes ?? null}, ${reward?.truncated ?? null}, ${allowedMinutes},
-               ${reward?.remainingSeconds ?? null}, ${reward?.kAfter ?? null}, null, null,
-               ${event.occurredAt}, ${now})
-          `;
-          await tx`
-            UPDATE device_daily_ledgers
-            SET attempts = attempts + 1,
-                correct_answers = correct_answers + ${correct ? 1 : 0},
-                first_try_correct = first_try_correct + ${correct && isFirstForGate ? 1 : 0},
-                reward_minutes = reward_minutes + ${correct && reward ? reward.gainMinutes : 0},
-                k = GREATEST(k, ${correct && reward ? reward.kAfter : 0}),
-                updated_at = ${now}
-            WHERE device_id = ${device.id} AND day = ${day}::date
-          `;
+          await tx.insert(quizAttempts).values({
+            deviceId: device.id,
+            attemptId,
+            familyId: family.id,
+            day,
+            gateId,
+            questionId,
+            optionIndex,
+            correct,
+            wrongStreakAfter,
+            easyNext,
+            source: "event",
+            rewardGainMinutes: reward?.gainMinutes ?? null,
+            rewardTruncated: reward?.truncated ?? null,
+            rewardAllowedMinutes: allowedMinutes,
+            rewardRemainingSeconds: reward?.remainingSeconds ?? null,
+            rewardKAfter: reward?.kAfter ?? null,
+            requestHash: null,
+            responseJson: null,
+            occurredAt: event.occurredAt,
+            receivedAt: now,
+          });
+          await tx
+            .update(deviceDailyLedgers)
+            .set({
+              attempts: sql`${deviceDailyLedgers.attempts} + 1`,
+              correctAnswers: sql`${deviceDailyLedgers.correctAnswers} + ${correct ? 1 : 0}`,
+              firstTryCorrect: sql`${deviceDailyLedgers.firstTryCorrect} + ${correct && isFirstForGate ? 1 : 0}`,
+              rewardMinutes: sql`${deviceDailyLedgers.rewardMinutes} + ${correct && reward ? reward.gainMinutes : 0}`,
+              k: sql`greatest(${deviceDailyLedgers.k}, ${correct && reward ? reward.kAfter : 0})`,
+              updatedAt: now,
+            })
+            .where(
+              and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)),
+            );
         }
       }
 
       if (state) {
-        await tx`
-          UPDATE device_daily_ledgers
-          SET continuous_seconds = ${state.continuousSeconds},
-              wrong_streak = ${state.wrongStreak},
-              gate_open = ${state.gateOpen},
-              gate_suspended = ${state.gateSuspended},
-              rest_active = ${state.restActive},
-              rest_ends_at = ${state.restEndsAt},
-              locked = ${state.locked},
-              lock_reason = ${state.lockReason},
-              updated_at = ${now}
-          WHERE device_id = ${device.id} AND day = ${day}::date
-        `;
+        await tx
+          .update(deviceDailyLedgers)
+          .set({
+            continuousSeconds: state.continuousSeconds,
+            wrongStreak: state.wrongStreak,
+            gateOpen: state.gateOpen,
+            gateSuspended: state.gateSuspended,
+            restActive: state.restActive,
+            restEndsAt: state.restEndsAt,
+            locked: state.locked,
+            lockReason: state.lockReason,
+            updatedAt: now,
+          })
+          .where(and(eq(deviceDailyLedgers.deviceId, device.id), eq(deviceDailyLedgers.day, day)));
       }
     });
 
-    const updatedDeviceRows = await sql<DeviceRow[]>`
-      SELECT * FROM devices WHERE id = ${device.id}
-    `;
+    const updatedDeviceRows = await db
+      .select()
+      .from(devices)
+      .where(eq(devices.id, device.id))
+      .limit(1);
     const updatedDevice = updatedDeviceRows[0] ?? device;
-    const refreshedFamily = (await loadFamilyById(sql, family.id, now)) ?? family;
-    const config = await buildConfigSnapshot(sql, refreshedFamily, updatedDevice, now, day);
+    const refreshedFamily = (await loadFamilyById(db, family.id, now)) ?? family;
+    const config = await buildConfigSnapshot(db, refreshedFamily, updatedDevice, now, day);
     return headerJson(c, {
       serverTime: now.toISOString(),
       day,

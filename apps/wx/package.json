@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit",
+    "check": "bun check --no-script",
     "test": "bun test",
     "verify:api": "bun run scripts/verify-api.ts"
   },

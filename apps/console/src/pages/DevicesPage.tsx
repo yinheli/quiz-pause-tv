@@ -1,17 +1,39 @@
 import type { AdminDeviceListResponse } from "@quiz-pause/shared";
+import { FilterIcon, XIcon } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { adminApi } from "../api";
-import { AppLink } from "../components/AppLink";
+
+import { adminApi } from "@/api";
+import { AppLink } from "@/components/AppLink";
 import {
-  Badge,
   EmptyState,
   ErrorBanner,
   formatDateTime,
   formatMinutes,
   Loading,
   Pagination,
-} from "../components/ui";
-import { buildPath, navigate, useLocation } from "../router";
+} from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { buildPath, navigate, useLocation } from "@/router";
 
 const PAGE_SIZE = 20;
 
@@ -72,53 +94,63 @@ export function DevicesPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-bold text-ink">设备</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="text-2xl font-bold text-foreground">设备</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           只读查看已绑定电视的在线状态、最后在线时间、受管状态与今日摘要。
         </p>
       </div>
 
       <ErrorBanner error={error} onRetry={() => setReloadKey((value) => value + 1)} />
 
-      <form onSubmit={handleFilter} className="card flex flex-wrap items-end gap-3 p-4">
-        <div className="min-w-56 flex-1">
-          <label className="field-label" htmlFor="device-family-filter">
-            家庭 ID（familyId）
-          </label>
-          <input
-            id="device-family-filter"
-            className="field-input font-mono"
-            value={familyInput}
-            onChange={(event) => setFamilyInput(event.target.value)}
-            placeholder="fam_..."
-          />
-        </div>
-        <div className="w-full sm:w-40">
-          <label className="field-label" htmlFor="device-online-filter">
-            在线状态
-          </label>
-          <select
-            id="device-online-filter"
-            className="field-input"
-            value={onlineInput}
-            onChange={(event) => setOnlineInput(event.target.value)}
-          >
-            <option value="">全部</option>
-            <option value="true">在线</option>
-            <option value="false">离线</option>
-          </select>
-        </div>
-        <button type="submit" className="btn btn-primary">
-          筛选
-        </button>
-        {familyId || online ? (
-          <button type="button" className="btn btn-secondary" onClick={() => navigate("/devices")}>
-            清除
-          </button>
-        ) : null}
-      </form>
+      <Card>
+        <CardContent>
+          <form onSubmit={handleFilter}>
+            <FieldGroup className="flex flex-row flex-wrap items-end gap-3">
+              <Field className="min-w-56 flex-1">
+                <FieldLabel htmlFor="device-family-filter">家庭 ID（familyId）</FieldLabel>
+                <div className="font-mono">
+                  <Input
+                    id="device-family-filter"
+                    value={familyInput}
+                    onChange={(event) => setFamilyInput(event.target.value)}
+                    placeholder="fam_..."
+                  />
+                </div>
+              </Field>
+              <Field className="w-full sm:w-40">
+                <FieldLabel htmlFor="device-online-filter">在线状态</FieldLabel>
+                <Select
+                  value={onlineInput || "all"}
+                  onValueChange={(value) => setOnlineInput(value === "all" ? "" : value)}
+                >
+                  <SelectTrigger id="device-online-filter" className="w-full">
+                    <SelectValue placeholder="全部" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="all">全部</SelectItem>
+                      <SelectItem value="true">在线</SelectItem>
+                      <SelectItem value="false">离线</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Button type="submit">
+                <FilterIcon data-icon="inline-start" />
+                筛选
+              </Button>
+              {familyId || online ? (
+                <Button type="button" variant="outline" onClick={() => navigate("/devices")}>
+                  <XIcon data-icon="inline-start" />
+                  清除
+                </Button>
+              ) : null}
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
 
       {loading && !data ? (
         <Loading />
@@ -126,97 +158,103 @@ export function DevicesPage() {
         <EmptyState>没有符合条件的设备。</EmptyState>
       ) : data ? (
         <>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>设备</th>
-                  <th>家庭</th>
-                  <th>在线 / 最后在线</th>
-                  <th>绑定时间</th>
-                  <th>受管状态</th>
-                  <th>今日</th>
-                  <th>家长授权</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((device) => (
-                  <tr key={device.id}>
-                    <td>
-                      <div className="font-medium">{device.name}</div>
-                      <div className="font-mono text-xs text-muted">{device.id}</div>
-                      <div className="mt-1 text-xs text-muted">
-                        {device.model || "型号未知"}
-                        {device.androidVersion ? ` · Android ${device.androidVersion}` : ""}
-                        {device.appVersion ? ` · App ${device.appVersion}` : ""}
-                      </div>
-                    </td>
-                    <td>
-                      <AppLink
-                        to={`/families/${encodeURIComponent(device.familyId)}`}
-                        className="btn-link text-sm"
-                      >
-                        {device.familyChildNickname || "（未填写昵称）"}
-                      </AppLink>
-                      <div className="font-mono text-xs text-muted">{device.familyId}</div>
-                    </td>
-                    <td className="whitespace-nowrap text-xs">
-                      <div>
-                        {device.online ? <Badge tone="leaf">在线</Badge> : <Badge>离线</Badge>}
-                      </div>
-                      <div className="mt-1 text-muted">{formatDateTime(device.lastSeenAt)}</div>
-                    </td>
-                    <td className="whitespace-nowrap text-xs text-muted">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">设备</TableHead>
+                <TableHead scope="col">家庭</TableHead>
+                <TableHead scope="col">在线 / 最后在线</TableHead>
+                <TableHead scope="col">绑定时间</TableHead>
+                <TableHead scope="col">受管状态</TableHead>
+                <TableHead scope="col">今日</TableHead>
+                <TableHead scope="col">家长授权</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.items.map((device) => (
+                <TableRow key={device.id}>
+                  <TableCell>
+                    <div className="font-medium">{device.name}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{device.id}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {device.model || "型号未知"}
+                      {device.androidVersion ? ` · Android ${device.androidVersion}` : ""}
+                      {device.appVersion ? ` · App ${device.appVersion}` : ""}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <AppLink
+                      to={`/families/${encodeURIComponent(device.familyId)}`}
+                      className={buttonVariants({ variant: "link", size: "sm" })}
+                    >
+                      {device.familyChildNickname || "（未填写昵称）"}
+                    </AppLink>
+                    <div className="font-mono text-xs text-muted-foreground">{device.familyId}</div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="text-xs">
+                      {device.online ? (
+                        <Badge variant="success">在线</Badge>
+                      ) : (
+                        <Badge variant="secondary">离线</Badge>
+                      )}
+                    </div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {formatDateTime(device.lastSeenAt)}
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <span className="text-xs text-muted-foreground">
                       {formatDateTime(device.boundAt)}
-                    </td>
-                    <td>
-                      <div className="flex flex-wrap gap-1">
-                        <Badge tone={device.guarded ? "leaf" : "danger"}>
-                          {device.guarded ? "受守护" : "未守护"}
-                        </Badge>
-                        {device.suspendReason ? (
-                          <Badge tone="danger">{device.suspendReason}</Badge>
-                        ) : null}
-                        <Badge>epoch {device.appliedEpoch ?? "—"}</Badge>
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge variant={device.guarded ? "success" : "destructive"}>
+                        {device.guarded ? "受守护" : "未守护"}
+                      </Badge>
+                      {device.suspendReason ? (
+                        <Badge variant="destructive">{device.suspendReason}</Badge>
+                      ) : null}
+                      <Badge variant="secondary">epoch {device.appliedEpoch ?? "—"}</Badge>
+                    </div>
+                  </TableCell>
+                  <TableCell className="min-w-52">
+                    {device.today ? (
+                      <div className="text-xs">
+                        <div>
+                          已看 {formatMinutes(device.today.watchedSeconds)} · 剩余{" "}
+                          {formatMinutes(device.today.remainingSeconds)} · 上限{" "}
+                          {formatMinutes(device.today.allowedSeconds)}
+                        </div>
+                        <div className="mt-1 text-muted-foreground">
+                          {device.today.locked ? "已锁定" : "未锁定"}
+                          {device.today.gateOpen ? " · 门禁打开" : ""}
+                          {device.today.restActive ? " · 休息中" : ""}
+                          {" · "}
+                          {device.today.day}
+                        </div>
                       </div>
-                    </td>
-                    <td className="min-w-52 text-xs">
-                      {device.today ? (
-                        <>
-                          <div>
-                            已看 {formatMinutes(device.today.watchedSeconds)} · 剩余{" "}
-                            {formatMinutes(device.today.remainingSeconds)} · 上限{" "}
-                            {formatMinutes(device.today.allowedSeconds)}
-                          </div>
-                          <div className="mt-1 text-muted">
-                            {device.today.locked ? "已锁定" : "未锁定"}
-                            {device.today.gateOpen ? " · 门禁打开" : ""}
-                            {device.today.restActive ? " · 休息中" : ""}
-                            {" · "}
-                            {device.today.day}
-                          </div>
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap text-xs">
-                      {device.activeUnlock ? (
-                        <>
-                          <Badge tone="accent">授权中</Badge>
-                          <div className="mt-1 text-muted">
-                            至 {formatDateTime(device.activeUnlock.endsAt)}
-                          </div>
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    ) : (
+                      <span className="text-xs">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {device.activeUnlock ? (
+                      <div className="text-xs">
+                        <Badge variant="accent">授权中</Badge>
+                        <div className="mt-1 text-muted-foreground">
+                          至 {formatDateTime(device.activeUnlock.endsAt)}
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-xs">—</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
           <Pagination
             page={data.page}
             pageSize={data.pageSize}

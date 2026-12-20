@@ -8,6 +8,7 @@ import {
   type RuleParams,
   validateRules,
 } from "@quiz-pause/shared";
+
 import type {
   ActivateBypassOptions,
   ActivateBypassResult,
@@ -35,7 +36,7 @@ export const RANGES = RULE_RANGES;
 export const MAX_ADVANCE_STEPS = 200000;
 
 export function clone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
+  return structuredClone(value);
 }
 
 export function clean(value: number): number {

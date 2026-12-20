@@ -33,7 +33,6 @@ import com.quizpause.tv.core.BindingPollResult
 import com.quizpause.tv.core.BindingTicket
 import com.quizpause.tv.core.ConfigSnapshot
 import com.quizpause.tv.core.EngineState
-import com.quizpause.tv.core.Json
 import com.quizpause.tv.core.MODE_CHALLENGE
 import com.quizpause.tv.core.MODE_GENTLE
 import com.quizpause.tv.core.ModelParser
@@ -803,15 +802,7 @@ class MainActivity : Activity() {
         prefs.guarded = config.device.guarded
         prefs.suspendReason = config.device.suspendReason
         if (config.device.name.isNotBlank()) prefs.deviceName = config.device.name
-        prefs.managedAppsJson = Json.stringify(
-            config.managedApps.map {
-                linkedMapOf(
-                    "packageName" to it.packageName,
-                    "displayName" to it.displayName,
-                    "source" to it.source,
-                )
-            },
-        )
+        prefs.saveManagedApps(config.managedApps)
         val now = System.currentTimeMillis()
         val engine = createState(
             clockMs = now.toDouble(),

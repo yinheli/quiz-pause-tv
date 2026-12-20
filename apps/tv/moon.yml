@@ -1,4 +1,3 @@
 tasks:
   check:
     command: "./gradlew assembleDebug testDebugUnitTest"
-    inputs: []

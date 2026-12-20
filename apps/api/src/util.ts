@@ -1,5 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+import safeStableStringify from "safe-stable-stringify";
+
+const stableStringify = safeStableStringify.configure({ deterministic: true });
+
 export function randomId(prefix: string): string {
   const id = crypto.randomUUID().replace(/-/g, "");
   return `${prefix}_${id}`;
@@ -27,17 +31,7 @@ export function safeEqual(a: string, b: string): boolean {
 }
 
 export function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value ?? null);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalJson(item)).join(",")}]`;
-  }
-  const record = value as Record<string, unknown>;
-  const keys = Object.keys(record)
-    .filter((key) => record[key] !== undefined)
-    .sort();
-  return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
+  return stableStringify(value) ?? "null";
 }
 
 export function requestHash(method: string, path: string, body: unknown): string {

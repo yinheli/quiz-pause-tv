@@ -9,7 +9,9 @@ import {
   type RuleParams,
   validateRules,
 } from "@quiz-pause/shared";
+import { and, asc, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import type { Handler, Hono } from "hono";
+
 import type { Db } from "../db";
 import { fail, validationFailed } from "../errors";
 import {
@@ -17,16 +19,13 @@ import {
   buildFamilyDto,
   buildManagedAppsDto,
   bumpFamilyEpoch,
-  type DeviceRow,
   deviceEffectList,
   expireAllUnlocks,
-  type FamilyRow,
   loadActiveDevices,
   loadActiveUnlock,
   loadFamilyByParent,
   rulesDto,
   storedRules,
-  type UnlockRow,
   unlockDto,
 } from "../family";
 import {
@@ -38,6 +37,7 @@ import {
   requireParent,
   runWithIdempotency,
 } from "../http";
+import { devices, families, familyManagedApps, unlocks } from "../schema";
 import { dateKeyInTimeZone, dayBoundsUtc, resolveAppTimezone, toDate } from "../time";
 import { isNonEmptyString, isRecord, randomId } from "../util";
 
@@ -69,10 +69,10 @@ function parseAgeTier(value: unknown, errors: string[]): AgeTier {
   return value as AgeTier;
 }
 
-export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
+export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db): void {
   app.post("/api/family", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
+    const auth = await requireParent(c, db);
     const body = await readJsonBody(c);
     const errors: string[] = [];
     const ageTier = parseAgeTier(body.ageTier, errors);
@@ -82,39 +82,48 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
     const key = readIdempotencyKey(c, true);
     return runWithIdempotency(
       c,
-      sql,
+      db,
       { identity: auth.parent.id, key, body, required: true },
       async () => {
-        const existing = await loadFamilyByParent(sql, auth.parent.id, now);
+        const existing = await loadFamilyByParent(db, auth.parent.id, now);
         if (existing) fail(409, "FAMILY_EXISTS", "每个家长账号只能创建一个家庭");
         const familyId = randomId("fam");
-        const inserted = await sql<FamilyRow[]>`
-          INSERT INTO families
-            (id, parent_id, child_nickname, age_tier, membership_plan, membership_active,
-             membership_expires_at, membership_updated_at, mode, stored_rules, epoch, created_at, updated_at)
-          VALUES
-            (${familyId}, ${auth.parent.id}, ${childNickname}, ${ageTier}, 'free', false, null,
-             ${now}, 'challenge', ${JSON.stringify(FACTORY_RULES)}::jsonb, 1, ${now}, ${now})
-          RETURNING *
-        `;
+        const inserted = await db
+          .insert(families)
+          .values({
+            id: familyId,
+            parentId: auth.parent.id,
+            childNickname,
+            ageTier,
+            membershipPlan: "free",
+            membershipActive: false,
+            membershipExpiresAt: null,
+            membershipUpdatedAt: now,
+            mode: "challenge",
+            storedRules: FACTORY_RULES,
+            epoch: 1,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning();
         const family = inserted[0];
         if (!family) throw new Error("family insert failed");
-        return { status: 201, body: await buildFamilyDto(sql, family, now) };
+        return { status: 201, body: await buildFamilyDto(db, family, now) };
       },
     );
   });
 
   app.get("/api/family", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
-    const family = await loadFamilyByParent(sql, auth.parent.id, now);
+    const auth = await requireParent(c, db);
+    const family = await loadFamilyByParent(db, auth.parent.id, now);
     if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
-    return headerJson(c, await buildFamilyDto(sql, family, now));
+    return headerJson(c, await buildFamilyDto(db, family, now));
   });
 
   const updateFamily: Handler<AppEnv> = async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
+    const auth = await requireParent(c, db);
     const body = await readJsonBody(c);
     const hasNickname = Object.hasOwn(body, "childNickname");
     const hasAgeTier = Object.hasOwn(body, "ageTier");
@@ -126,29 +135,30 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
     const key = readIdempotencyKey(c, true);
     return runWithIdempotency(
       c,
-      sql,
+      db,
       { identity: auth.parent.id, key, body, required: true },
       async () => {
-        const family = await loadFamilyByParent(sql, auth.parent.id, now);
+        const family = await loadFamilyByParent(db, auth.parent.id, now);
         if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
-        const nickname = nextNickname === undefined ? family.child_nickname : nextNickname;
-        const ageTier = nextAgeTier === undefined ? family.age_tier : nextAgeTier;
-        const nicknameChanged = nickname !== family.child_nickname;
-        const ageChanged = ageTier !== family.age_tier;
+        const nickname = nextNickname === undefined ? family.childNickname : nextNickname;
+        const ageTier = nextAgeTier === undefined ? family.ageTier : nextAgeTier;
+        const nicknameChanged = nickname !== family.childNickname;
+        const ageChanged = ageTier !== family.ageTier;
         let updated = family;
         if (nicknameChanged || ageChanged) {
-          const rows = await sql<FamilyRow[]>`
-            UPDATE families
-            SET child_nickname = ${nickname},
-                age_tier = ${ageTier},
-                epoch = epoch + ${ageChanged ? 1 : 0},
-                updated_at = ${now}
-            WHERE id = ${family.id}
-            RETURNING *
-          `;
+          const rows = await db
+            .update(families)
+            .set({
+              childNickname: nickname,
+              ageTier,
+              epoch: sql`${families.epoch} + ${ageChanged ? 1 : 0}`,
+              updatedAt: now,
+            })
+            .where(eq(families.id, family.id))
+            .returning();
           updated = rows[0] ?? family;
         }
-        return { status: 200, body: await buildFamilyDto(sql, updated, now) };
+        return { status: 200, body: await buildFamilyDto(db, updated, now) };
       },
     );
   };
@@ -157,15 +167,15 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
 
   app.get("/api/family/rules", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
-    const family = await loadFamilyByParent(sql, auth.parent.id, now);
+    const auth = await requireParent(c, db);
+    const family = await loadFamilyByParent(db, auth.parent.id, now);
     if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
     return headerJson(c, rulesDto(family));
   });
 
   app.put("/api/family/rules", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
+    const auth = await requireParent(c, db);
     const body = await readJsonBody(c);
     const hasMode = body.mode !== undefined;
     const hasRules = body.rules !== undefined;
@@ -182,14 +192,14 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
     const key = readIdempotencyKey(c, true);
     return runWithIdempotency(
       c,
-      sql,
+      db,
       { identity: auth.parent.id, key, body, required: true },
       async () => {
-        const family = await loadFamilyByParent(sql, auth.parent.id, now);
+        const family = await loadFamilyByParent(db, auth.parent.id, now);
         if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
         const targetMode = requestedMode ?? family.mode;
         let nextStored: RuleParams;
-        if (!family.membership_active) {
+        if (!family.membershipActive) {
           const preset = FREE_PRESETS[targetMode];
           if (hasRules) {
             const raw = body.rules;
@@ -241,24 +251,25 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
         const changed = targetMode !== family.mode || !sameRules(nextStored, currentStored);
         let updated = family;
         if (changed) {
-          const rows = await sql<FamilyRow[]>`
-            UPDATE families
-            SET mode = ${targetMode},
-                stored_rules = ${JSON.stringify(nextStored)}::jsonb,
-                epoch = epoch + 1,
-                updated_at = ${now}
-            WHERE id = ${family.id}
-            RETURNING *
-          `;
+          const rows = await db
+            .update(families)
+            .set({
+              mode: targetMode,
+              storedRules: nextStored,
+              epoch: sql`${families.epoch} + 1`,
+              updatedAt: now,
+            })
+            .where(eq(families.id, family.id))
+            .returning();
           updated = rows[0] ?? family;
         }
-        const devices = await loadActiveDevices(sql, family.id);
+        const deviceRows = await loadActiveDevices(db, family.id);
         return {
           status: 200,
           body: {
             rules: rulesDto(updated),
             epoch: updated.epoch,
-            devices: deviceEffectList(devices, now),
+            devices: deviceEffectList(deviceRows, now),
             serverTime: now.toISOString(),
           },
         };
@@ -268,15 +279,15 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
 
   app.get("/api/family/managed-apps", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
-    const family = await loadFamilyByParent(sql, auth.parent.id, now);
+    const auth = await requireParent(c, db);
+    const family = await loadFamilyByParent(db, auth.parent.id, now);
     if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
-    return headerJson(c, await buildManagedAppsDto(sql, family));
+    return headerJson(c, await buildManagedAppsDto(db, family));
   });
 
   app.put("/api/family/managed-apps", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
+    const auth = await requireParent(c, db);
     const body = await readJsonBody(c);
     const errors: string[] = [];
     const customInput = body.custom;
@@ -311,47 +322,54 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
     const key = readIdempotencyKey(c, true);
     return runWithIdempotency(
       c,
-      sql,
+      db,
       { identity: auth.parent.id, key, body, required: true },
       async () => {
-        const family = await loadFamilyByParent(sql, auth.parent.id, now);
+        const family = await loadFamilyByParent(db, auth.parent.id, now);
         if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
-        if (!family.membership_active) {
+        if (!family.membershipActive) {
           fail(403, "MEMBERSHIP_REQUIRED", "开通会员后可自定义受管应用。", {
             feature: "custom-apps",
           });
         }
-        const existingRows = await sql<Array<{ package_name: string; display_name: string }>>`
-          SELECT package_name, display_name FROM family_managed_apps
-          WHERE family_id = ${family.id}
-          ORDER BY sort_order ASC, package_name ASC
-        `;
+        const existingRows = await db
+          .select({
+            packageName: familyManagedApps.packageName,
+            displayName: familyManagedApps.displayName,
+          })
+          .from(familyManagedApps)
+          .where(eq(familyManagedApps.familyId, family.id))
+          .orderBy(asc(familyManagedApps.sortOrder), asc(familyManagedApps.packageName));
         const existing = existingRows.map((row) => ({
-          packageName: row.package_name,
-          displayName: row.display_name,
+          packageName: row.packageName,
+          displayName: row.displayName,
         }));
         const changed = JSON.stringify(existing) !== JSON.stringify(normalized);
         let updated = family;
         if (changed) {
-          updated = await sql.begin(async (tx) => {
-            await tx`DELETE FROM family_managed_apps WHERE family_id = ${family.id}`;
-            for (const [index, app] of normalized.entries()) {
-              await tx`
-                INSERT INTO family_managed_apps (family_id, package_name, display_name, sort_order)
-                VALUES (${family.id}, ${app.packageName}, ${app.displayName}, ${index})
-              `;
+          updated = await db.transaction(async (tx) => {
+            await tx.delete(familyManagedApps).where(eq(familyManagedApps.familyId, family.id));
+            if (normalized.length > 0) {
+              await tx.insert(familyManagedApps).values(
+                normalized.map((app, index) => ({
+                  familyId: family.id,
+                  packageName: app.packageName,
+                  displayName: app.displayName,
+                  sortOrder: index,
+                })),
+              );
             }
             return bumpFamilyEpoch(tx, family.id, now);
           });
         }
-        const devices = await loadActiveDevices(sql, family.id);
-        const managedApps = await buildManagedAppsDto(sql, updated);
+        const deviceRows = await loadActiveDevices(db, family.id);
+        const managedApps = await buildManagedAppsDto(db, updated);
         return {
           status: 200,
           body: {
             managedApps,
             epoch: updated.epoch,
-            devices: deviceEffectList(devices, now),
+            devices: deviceEffectList(deviceRows, now),
             serverTime: now.toISOString(),
           },
         };
@@ -361,43 +379,54 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
 
   app.get("/api/family/devices", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
-    const family = await loadFamilyByParent(sql, auth.parent.id, now);
+    const auth = await requireParent(c, db);
+    const family = await loadFamilyByParent(db, auth.parent.id, now);
     if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
-    await expireAllUnlocks(sql, now);
-    const devices = await loadActiveDevices(sql, family.id);
+    await expireAllUnlocks(db, now);
+    const deviceRows = await loadActiveDevices(db, family.id);
     const summaries = [];
-    for (const device of devices) {
-      summaries.push(await buildDeviceSummary(sql, device, family, devices, now));
+    for (const device of deviceRows) {
+      summaries.push(await buildDeviceSummary(db, device, family, deviceRows, now));
     }
     return headerJson(c, { devices: summaries, serverTime: now.toISOString() });
   });
 
   app.get("/api/family/devices/:deviceId", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
-    const family = await loadFamilyByParent(sql, auth.parent.id, now);
+    const auth = await requireParent(c, db);
+    const family = await loadFamilyByParent(db, auth.parent.id, now);
     if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
-    await expireAllUnlocks(sql, now);
-    const deviceRows = await sql<DeviceRow[]>`
-      SELECT * FROM devices
-      WHERE id = ${c.req.param("deviceId")} AND family_id = ${family.id} AND unbound_at IS NULL
-    `;
+    await expireAllUnlocks(db, now);
+    const deviceRows = await db
+      .select()
+      .from(devices)
+      .where(
+        and(
+          eq(devices.id, c.req.param("deviceId")),
+          eq(devices.familyId, family.id),
+          isNull(devices.unboundAt),
+        ),
+      )
+      .limit(1);
     const device = deviceRows[0];
     if (!device) fail(404, "NOT_FOUND", "设备不存在");
-    const devices = await loadActiveDevices(sql, family.id);
-    const summary = await buildDeviceSummary(sql, device, family, devices, now);
-    const activeUnlock = await loadActiveUnlock(sql, device.id, now);
+    const deviceList = await loadActiveDevices(db, family.id);
+    const summary = await buildDeviceSummary(db, device, family, deviceList, now);
+    const activeUnlock = await loadActiveUnlock(db, device.id, now);
     const timeZone = resolveAppTimezone();
     const todayKey = dateKeyInTimeZone(now, timeZone);
     const bounds = dayBoundsUtc(todayKey, timeZone);
-    const historyRows = await sql<UnlockRow[]>`
-      SELECT * FROM unlocks
-      WHERE device_id = ${device.id}
-        AND started_at < ${bounds.end}
-        AND ends_at > ${bounds.start}
-      ORDER BY started_at DESC
-    `;
+    const historyRows = await db
+      .select()
+      .from(unlocks)
+      .where(
+        and(
+          eq(unlocks.deviceId, device.id),
+          lt(unlocks.startedAt, bounds.end),
+          gt(unlocks.endsAt, bounds.start),
+        ),
+      )
+      .orderBy(desc(unlocks.startedAt));
     return headerJson(c, {
       device: summary,
       today: summary.today,
@@ -408,50 +437,53 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, sql: Db): void {
 
   app.delete("/api/family/devices/:deviceId", async (c) => {
     const now = getNow(c);
-    const auth = await requireParent(c, sql);
+    const auth = await requireParent(c, db);
     const key = readIdempotencyKey(c, true);
     return runWithIdempotency(
       c,
-      sql,
+      db,
       { identity: auth.parent.id, key, body: {}, required: true },
       async () => {
-        const family = await loadFamilyByParent(sql, auth.parent.id, now);
+        const family = await loadFamilyByParent(db, auth.parent.id, now);
         if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
-        const result = await sql.begin(async (tx) => {
+        const result = await db.transaction(async (tx) => {
           await expireAllUnlocks(tx, now);
-          const deviceRows = await tx<DeviceRow[]>`
-            SELECT * FROM devices
-            WHERE id = ${c.req.param("deviceId")} AND family_id = ${family.id} AND unbound_at IS NULL
-            FOR UPDATE
-          `;
+          const deviceRows = await tx
+            .select()
+            .from(devices)
+            .where(
+              and(
+                eq(devices.id, c.req.param("deviceId")),
+                eq(devices.familyId, family.id),
+                isNull(devices.unboundAt),
+              ),
+            )
+            .for("update");
           const device = deviceRows[0];
           if (!device) fail(404, "NOT_FOUND", "设备不存在");
-          const activeRows = await tx<UnlockRow[]>`
-            SELECT * FROM unlocks
-            WHERE device_id = ${device.id} AND status = 'active'
-            FOR UPDATE
-          `;
-          let revision = device.bypass_revision;
+          const activeRows = await tx
+            .select()
+            .from(unlocks)
+            .where(and(eq(unlocks.deviceId, device.id), eq(unlocks.status, "active")))
+            .for("update");
+          let revision = device.bypassRevision;
           for (const unlock of activeRows) {
-            const endsAt = toDate(unlock.ends_at);
+            const endsAt = toDate(unlock.endsAt);
             const endedEarly = now.getTime() < endsAt.getTime() - 1000;
-            await tx`
-              UPDATE unlocks
-              SET status = 'ended', ended_at = ${now}, ended_early = ${endedEarly}, updated_at = ${now}
-              WHERE id = ${unlock.id}
-            `;
+            await tx
+              .update(unlocks)
+              .set({ status: "ended", endedAt: now, endedEarly, updatedAt: now })
+              .where(eq(unlocks.id, unlock.id));
             revision += 1;
           }
-          await tx`
-            UPDATE devices
-            SET unbound_at = ${now}, bypass_revision = ${revision}
-            WHERE id = ${device.id}
-          `;
-          await tx`
-            UPDATE families
-            SET epoch = epoch + 1, updated_at = ${now}
-            WHERE id = ${family.id}
-          `;
+          await tx
+            .update(devices)
+            .set({ unboundAt: now, bypassRevision: revision })
+            .where(eq(devices.id, device.id));
+          await tx
+            .update(families)
+            .set({ epoch: sql`${families.epoch} + 1`, updatedAt: now })
+            .where(eq(families.id, family.id));
           return { deviceId: device.id, unboundAt: now.toISOString() };
         });
         return {

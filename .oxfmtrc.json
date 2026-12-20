@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "useTabs": false,
+  "tabWidth": 2,
+  "printWidth": 100,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "trailingComma": "all",
+  "semi": true,
+  "arrowParens": "always",
+  "bracketSameLine": false,
+  "bracketSpacing": true,
+  "endOfLine": "lf",
+  "insertFinalNewline": true,
+  "sortPackageJson": false,
+  "sortImports": true,
+  "sortTailwindcss": {
+    "stylesheet": "apps/console/src/styles.css",
+    "functions": ["cn", "clsx", "cva"]
+  },
+  "ignorePatterns": [
+    "**/node_modules",
+    "**/dist",
+    "**/build",
+    "**/.gradle",
+    "**/.kotlin",
+    "**/.moon/cache",
+    "**/.data",
+    "local",
+    "docs",
+    ".agents",
+    ".pi",
+    ".claude",
+    ".taste-skill",
+    "skills-lock.json",
+    "bun.lock",
+    "AGENTS.local.md"
+  ]
+}

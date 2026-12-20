@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import postgres from "postgres";
-import { createSql, type Db, DEFAULT_DATABASE_URL } from "../src/db";
+
+import { createDatabase, type Database, DEFAULT_DATABASE_URL } from "../src/db";
 import type { AppEnv } from "../src/http";
 import { runMigrations } from "../src/migrate";
 import { runSeed } from "../src/seed";
@@ -24,7 +25,7 @@ export function deriveTestDatabaseUrl(): {
   return { adminUrl: baseRaw, testUrl, testDbName };
 }
 
-export async function prepareTestDatabase(): Promise<Db> {
+export async function prepareTestDatabase(): Promise<Database> {
   const { adminUrl, testUrl, testDbName } = deriveTestDatabaseUrl();
   if (!/^[A-Za-z0-9_]+$/.test(testDbName)) {
     throw new Error(`unsafe test database name: ${testDbName}`);
@@ -40,12 +41,12 @@ export async function prepareTestDatabase(): Promise<Db> {
   } finally {
     await admin.end();
   }
-  const sql = createSql(testUrl);
-  await sql`DROP SCHEMA IF EXISTS public CASCADE`;
-  await sql`CREATE SCHEMA public`;
-  await runMigrations(sql);
-  await runSeed(sql);
-  return sql;
+  const database = createDatabase(testUrl);
+  await database.client`DROP SCHEMA IF EXISTS public CASCADE`;
+  await database.client`CREATE SCHEMA public`;
+  await runMigrations(database.db);
+  await runSeed(database.db);
+  return database;
 }
 
 export interface ApiResult<T = Record<string, unknown>> {

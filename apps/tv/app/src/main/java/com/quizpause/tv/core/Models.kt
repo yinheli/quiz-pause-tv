@@ -1,5 +1,8 @@
 package com.quizpause.tv.core
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
 class ApiException(
     val code: String,
     override val message: String,
@@ -7,6 +10,7 @@ class ApiException(
     val serverTime: String? = null,
 ) : Exception(message)
 
+@Serializable
 data class BindingTicket(
     val ticketId: String,
     val pairCode: String,
@@ -28,6 +32,7 @@ sealed class BindingPollResult {
     ) : BindingPollResult()
 }
 
+@Serializable
 data class MembershipDto(
     val plan: String,
     val active: Boolean,
@@ -35,6 +40,7 @@ data class MembershipDto(
     val updatedAt: String,
 )
 
+@Serializable
 data class FamilyInfo(
     val id: String,
     val childNickname: String?,
@@ -42,6 +48,7 @@ data class FamilyInfo(
     val membership: MembershipDto,
 )
 
+@Serializable
 data class DeviceIdentity(
     val id: String,
     val name: String,
@@ -50,12 +57,14 @@ data class DeviceIdentity(
     val boundAt: String,
 )
 
+@Serializable
 data class ManagedApp(
     val packageName: String,
     val displayName: String,
     val source: String,
 )
 
+@Serializable
 data class BypassSnapshotDto(
     val revision: Int,
     val active: Boolean,
@@ -66,6 +75,7 @@ data class BypassSnapshotDto(
     val grantedMinutes: Int?,
 )
 
+@Serializable
 data class TodaySummaryDto(
     val day: String,
     val watchedSeconds: Int,
@@ -82,6 +92,7 @@ data class TodaySummaryDto(
     val restEndsAt: String?,
 )
 
+@Serializable
 data class ConfigSnapshot(
     val serverTime: String,
     val epoch: Int,
@@ -95,12 +106,14 @@ data class ConfigSnapshot(
     val today: TodaySummaryDto?,
 )
 
+@Serializable
 data class QuizOption(
     val label: String,
     val icon: String?,
     val correct: Boolean?,
 )
 
+@Serializable
 data class VisualDto(
     val type: String,
     val icon: String,
@@ -108,11 +121,13 @@ data class VisualDto(
     val groups: List<Int>?,
 )
 
+@Serializable
 data class AudioDto(
     val prompt: String?,
     val explain: String?,
 )
 
+@Serializable
 data class QuizQuestion(
     val id: String,
     val tier: String,
@@ -128,6 +143,7 @@ data class QuizQuestion(
         get() = options.indexOfFirst { it.correct == true }.coerceAtLeast(0)
 }
 
+@Serializable
 data class RewardDto(
     val kBefore: Int,
     val kAfter: Int,
@@ -140,6 +156,7 @@ data class RewardDto(
     val remainingSeconds: Int,
 )
 
+@Serializable
 data class QuizAnswerResult(
     val attemptId: String,
     val questionId: String,
@@ -149,33 +166,23 @@ data class QuizAnswerResult(
     val reward: RewardDto?,
 )
 
+@Serializable
 data class SyncUsage(
     val usageId: String,
     val kind: String,
     val seconds: Int,
     val sessionId: String? = null,
-) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
-        "usageId" to usageId,
-        "kind" to kind,
-        "seconds" to seconds,
-    ).also { map -> if (sessionId != null) map["sessionId"] = sessionId }
-}
+)
 
+@Serializable
 data class SyncEvent(
     val clientEventId: String,
     val type: String,
     val occurredAt: String,
-    val data: Map<String, Any?>,
-) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
-        "clientEventId" to clientEventId,
-        "type" to type,
-        "occurredAt" to occurredAt,
-        "data" to data,
-    )
-}
+    val data: JsonObject,
+)
 
+@Serializable
 data class DeviceRuntimeStateInput(
     val continuousSeconds: Int,
     val wrongStreak: Int,
@@ -185,19 +192,9 @@ data class DeviceRuntimeStateInput(
     val restEndsAt: String?,
     val locked: Boolean,
     val lockReason: String?,
-) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
-        "continuousSeconds" to continuousSeconds,
-        "wrongStreak" to wrongStreak,
-        "gateOpen" to gateOpen,
-        "gateSuspended" to gateSuspended,
-        "restActive" to restActive,
-        "restEndsAt" to restEndsAt,
-        "locked" to locked,
-        "lockReason" to lockReason,
-    )
-}
+)
 
+@Serializable
 data class DeviceSyncRequest(
     val day: String,
     val utcOffsetMinutes: Int,
@@ -206,18 +203,9 @@ data class DeviceSyncRequest(
     val usage: List<SyncUsage>,
     val events: List<SyncEvent>,
     val state: DeviceRuntimeStateInput,
-) {
-    fun toMap(): Map<String, Any?> = linkedMapOf(
-        "day" to day,
-        "utcOffsetMinutes" to utcOffsetMinutes,
-        "batchId" to batchId,
-        "appliedEpoch" to appliedEpoch,
-        "usage" to usage.map { it.toMap() },
-        "events" to events.map { it.toMap() },
-        "state" to state.toMap(),
-    )
-}
+)
 
+@Serializable
 data class DeviceSyncResponse(
     val serverTime: String,
     val day: String,
@@ -229,7 +217,7 @@ data class DeviceSyncResponse(
 )
 
 object ModelParser {
-    fun parseBindingTicket(map: Map<String, Any?>): BindingTicket = BindingTicket(
+    fun parseBindingTicket(map: JsonObject): BindingTicket = BindingTicket(
         ticketId = map.str("ticketId").orEmpty(),
         pairCode = map.str("pairCode").orEmpty(),
         qrPayload = map.str("qrPayload").orEmpty(),
@@ -238,15 +226,15 @@ object ModelParser {
         ttlSeconds = map.int("ttlSeconds") ?: BindingCopy.ttlSeconds,
     )
 
-    fun parseBindingPoll(map: Map<String, Any?>): BindingPollResult {
-        return when (val status = map.str("status")) {
+    fun parseBindingPoll(map: JsonObject): BindingPollResult {
+        return when (map.str("status")) {
             "bound" -> BindingPollResult.Bound(
                 deviceId = map.str("deviceId").orEmpty(),
                 deviceToken = map.str("deviceToken").orEmpty(),
                 familyId = map.str("familyId").orEmpty(),
                 boundAt = map.str("boundAt").orEmpty(),
                 serverTime = map.str("serverTime").orEmpty(),
-                config = parseConfig(map.map("config") ?: emptyMap()),
+                config = parseConfig(map.map("config") ?: EmptyJsonObject),
             )
             else -> BindingPollResult.Pending(
                 expiresAt = map.str("expiresAt").orEmpty(),
@@ -255,13 +243,13 @@ object ModelParser {
         }
     }
 
-    fun parseConfig(map: Map<String, Any?>): ConfigSnapshot {
-        val deviceMap = map.map("device") ?: emptyMap()
-        val familyMap = map.map("family") ?: emptyMap()
-        val membershipMap = familyMap.map("membership") ?: emptyMap()
-        val bypassMap = map.map("bypass") ?: emptyMap()
+    fun parseConfig(map: JsonObject): ConfigSnapshot {
+        val deviceMap = map.map("device") ?: EmptyJsonObject
+        val familyMap = map.map("family") ?: EmptyJsonObject
+        val membershipMap = familyMap.map("membership") ?: EmptyJsonObject
+        val bypassMap = map.map("bypass") ?: EmptyJsonObject
         val apps = map.list("managedApps").orEmpty().mapNotNull { item ->
-            val appMap = item.asJsonMap() ?: return@mapNotNull null
+            val appMap = item.asJsonObject() ?: return@mapNotNull null
             ManagedApp(
                 packageName = appMap.str("packageName").orEmpty(),
                 displayName = appMap.str("displayName").orEmpty(),
@@ -324,23 +312,23 @@ object ModelParser {
         )
     }
 
-    fun parseSyncResponse(map: Map<String, Any?>): DeviceSyncResponse {
-        val accepted = map.map("accepted") ?: emptyMap()
-        val duplicates = map.map("duplicates") ?: emptyMap()
+    fun parseSyncResponse(map: JsonObject): DeviceSyncResponse {
+        val accepted = map.map("accepted") ?: EmptyJsonObject
+        val duplicates = map.map("duplicates") ?: EmptyJsonObject
         return DeviceSyncResponse(
             serverTime = map.str("serverTime").orEmpty(),
             day = map.str("day").orEmpty(),
-            acceptedUsageIds = accepted.list("usageIds").orEmpty().map { it.toString() },
-            acceptedEventIds = accepted.list("eventIds").orEmpty().map { it.toString() },
-            duplicateUsageIds = duplicates.list("usageIds").orEmpty().map { it.toString() },
-            duplicateEventIds = duplicates.list("eventIds").orEmpty().map { it.toString() },
-            config = parseConfig(map.map("config") ?: emptyMap()),
+            acceptedUsageIds = accepted.list("usageIds").orEmpty().map { it.asDisplayString() },
+            acceptedEventIds = accepted.list("eventIds").orEmpty().map { it.asDisplayString() },
+            duplicateUsageIds = duplicates.list("usageIds").orEmpty().map { it.asDisplayString() },
+            duplicateEventIds = duplicates.list("eventIds").orEmpty().map { it.asDisplayString() },
+            config = parseConfig(map.map("config") ?: EmptyJsonObject),
         )
     }
 
-    fun parseQuestion(map: Map<String, Any?>): QuizQuestion {
+    fun parseQuestion(map: JsonObject): QuizQuestion {
         val options = map.list("options").orEmpty().mapNotNull { item ->
-            val optionMap = item.asJsonMap() ?: return@mapNotNull null
+            val optionMap = item.asJsonObject() ?: return@mapNotNull null
             QuizOption(
                 label = optionMap.str("label").orEmpty(),
                 icon = optionMap.str("icon"),
@@ -353,7 +341,7 @@ object ModelParser {
                 type = it.str("type") ?: "items",
                 icon = it.str("icon").orEmpty(),
                 count = it.int("count"),
-                groups = it.list("groups").orEmpty().mapNotNull { value -> (value as? Number)?.toInt() },
+                groups = it.list("groups").orEmpty().mapNotNull { value -> value.asIntOrNull() },
             )
         }
         val audioMap = map.map("audio")
@@ -373,7 +361,7 @@ object ModelParser {
         )
     }
 
-    fun parseAnswerResult(map: Map<String, Any?>): QuizAnswerResult {
+    fun parseAnswerResult(map: JsonObject): QuizAnswerResult {
         val rewardMap = map.map("reward")
         val reward = rewardMap?.let {
             RewardDto(

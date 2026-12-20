@@ -1,13 +1,19 @@
 package com.quizpause.tv
 
+import com.quizpause.tv.core.AppJson
 import com.quizpause.tv.core.DeviceRuntimeStateInput
 import com.quizpause.tv.core.DeviceSyncRequest
 import com.quizpause.tv.core.ModelParser
 import com.quizpause.tv.core.SyncEvent
 import com.quizpause.tv.core.SyncUsage
+import com.quizpause.tv.core.asBooleanOrNull
+import com.quizpause.tv.core.asDisplayString
+import com.quizpause.tv.core.int
+import com.quizpause.tv.core.jsonObjectOf
+import com.quizpause.tv.core.str
+import kotlinx.serialization.json.JsonNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,7 +71,14 @@ class ModelsTest {
             batchId = "bat_1",
             appliedEpoch = 3,
             usage = listOf(SyncUsage("use_1", "child", 30, "ses_1")),
-            events = listOf(SyncEvent("evt_1", "gate_open", "2026-12-20T12:05:00.000Z", mapOf("gateId" to "gate_1"))),
+            events = listOf(
+                SyncEvent(
+                    "evt_1",
+                    "gate_open",
+                    "2026-12-20T12:05:00.000Z",
+                    jsonObjectOf("gateId" to "gate_1"),
+                ),
+            ),
             state = DeviceRuntimeStateInput(
                 continuousSeconds = 300,
                 wrongStreak = 0,
@@ -77,16 +90,36 @@ class ModelsTest {
                 lockReason = null,
             ),
         )
-        val body = request.toMap()
-        assertEquals("2026-12-20", body["day"])
-        assertEquals(480, body["utcOffsetMinutes"])
-        assertEquals(3, body["appliedEpoch"])
-        val usage = TestSupport.listOf(body["usage"]).first()
-        assertEquals("ses_1", TestSupport.mapOf(usage)["sessionId"])
-        val events = TestSupport.listOf(body["events"]).first()
-        assertEquals("gate_1", TestSupport.mapOf(TestSupport.mapOf(events)["data"])["gateId"])
+        val body = TestSupport.mapOf(AppJson.encodeToJsonElement(DeviceSyncRequest.serializer(), request))
+        assertEquals("2026-12-20", body.str("day"))
+        assertEquals(480, body.int("utcOffsetMinutes"))
+        assertEquals(3, body.int("appliedEpoch"))
+        val usage = TestSupport.mapOf(TestSupport.listOf(body["usage"]).first())
+        assertEquals("ses_1", usage.str("sessionId"))
+        val events = TestSupport.mapOf(TestSupport.listOf(body["events"]).first())
+        assertEquals("gate_1", TestSupport.mapOf(events["data"]).str("gateId"))
         val state = TestSupport.mapOf(body["state"])
-        assertNull(state["restEndsAt"])
-        assertFalse(state["locked"] as Boolean)
+        assertEquals(JsonNull, state["restEndsAt"])
+        assertEquals(JsonNull, state["lockReason"])
+        assertFalse(state["locked"].asBooleanOrNull() ?: true)
+        val parentRequest = DeviceSyncRequest(
+            day = "2026-12-20",
+            utcOffsetMinutes = 480,
+            batchId = "bat_2",
+            appliedEpoch = 3,
+            usage = listOf(SyncUsage("use_2", "parent", 15)),
+            events = emptyList(),
+            state = request.state,
+        )
+        val parentUsage = TestSupport.mapOf(
+            TestSupport.listOf(
+                TestSupport.mapOf(
+                    AppJson.encodeToJsonElement(DeviceSyncRequest.serializer(), parentRequest),
+                )["usage"],
+            ).first(),
+        )
+        assertFalse(parentUsage.containsKey("sessionId"))
+        assertEquals(15, parentUsage.int("seconds"))
+        assertEquals("15", parentUsage["seconds"].asDisplayString())
     }
 }

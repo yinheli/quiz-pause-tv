@@ -1,4 +1,5 @@
 import type { LockReason, Mode, RuleParams } from "@quiz-pause/shared";
+
 import {
   activateBypass,
   advance,

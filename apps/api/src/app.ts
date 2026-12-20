@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import { Hono } from "hono";
+
 import type { Db } from "./db";
 import { ApiError } from "./errors";
 import { type AppEnv, errorResponse, getNow, getRequestId, headerJson } from "./http";
@@ -13,12 +15,12 @@ import { registerUnlockRoutes } from "./routes/unlocks";
 import { randomId } from "./util";
 
 export interface CreateAppOptions {
-  sql: Db;
+  db: Db;
   clock?: () => number;
 }
 
 export function createApp(options: CreateAppOptions): Hono<AppEnv> {
-  const { sql } = options;
+  const { db } = options;
   const app = new Hono<AppEnv>();
 
   app.use("*", async (c, next) => {
@@ -43,7 +45,7 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
   app.get("/health", async (c) => {
     const now = getNow(c);
     try {
-      await sql`SELECT 1`;
+      await db.execute(sql`SELECT 1`);
       return headerJson(c, { ok: true, db: true, serverTime: now.toISOString() });
     } catch {
       return headerJson(
@@ -63,14 +65,14 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
     }
   });
 
-  registerAuthRoutes(app, sql);
-  registerFamilyRoutes(app, sql);
-  registerBindingRoutes(app, sql);
-  registerTvRoutes(app, sql);
-  registerQuizRoutes(app, sql);
-  registerUnlockRoutes(app, sql);
-  registerReportRoutes(app, sql);
-  registerAdminRoutes(app, sql);
+  registerAuthRoutes(app, db);
+  registerFamilyRoutes(app, db);
+  registerBindingRoutes(app, db);
+  registerTvRoutes(app, db);
+  registerQuizRoutes(app, db);
+  registerUnlockRoutes(app, db);
+  registerReportRoutes(app, db);
+  registerAdminRoutes(app, db);
 
   return app;
 }
