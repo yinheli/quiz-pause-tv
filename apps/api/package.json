@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "@quiz-pause/quiz-bank": "workspace:*",
-    "@quiz-pause/rules": "workspace:*",
     "@quiz-pause/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.3",

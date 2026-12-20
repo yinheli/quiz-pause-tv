@@ -9,7 +9,6 @@
   "scripts": {
     "lint": "oxlint --deny-warnings && oxfmt --check .",
     "format": "oxfmt --write .",
-    "typecheck": "bun check --no-script",
     "check:commits": "bun bin/check-commits.ts"
   },
   "devDependencies": {

@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -48,6 +48,12 @@ const EMPTY_FORM: AppFormState = {
   sortOrder: "0",
 };
 
+interface AppFormErrors {
+  packageName?: string;
+  displayName?: string;
+  sortOrder?: string;
+}
+
 export function ManagedAppsPage() {
   const [data, setData] = useState<AdminManagedAppListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,6 +64,7 @@ export function ManagedAppsPage() {
   const [form, setForm] = useState<AppFormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<unknown>(null);
+  const [fieldErrors, setFieldErrors] = useState<AppFormErrors>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminManagedAppDto | null>(null);
@@ -87,6 +94,7 @@ export function ManagedAppsPage() {
     setEditingId(null);
     setForm(EMPTY_FORM);
     setFormError(null);
+    setFieldErrors({});
   }
 
   function startEdit(app: AdminManagedAppDto) {
@@ -98,6 +106,7 @@ export function ManagedAppsPage() {
       sortOrder: String(app.sortOrder),
     });
     setFormError(null);
+    setFieldErrors({});
     setNotice(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -108,14 +117,12 @@ export function ManagedAppsPage() {
     setNotice(null);
     const packageName = form.packageName.trim();
     const displayName = form.displayName.trim();
-    if (!packageName || !displayName) {
-      setFormError(new Error("packageName 和 displayName 不能为空。"));
-      return;
-    }
-    if (!/^-?\d+$/.test(form.sortOrder.trim())) {
-      setFormError(new Error("sortOrder 必须是整数。"));
-      return;
-    }
+    const errors: AppFormErrors = {};
+    if (!packageName) errors.packageName = "packageName 不能为空。";
+    if (!displayName) errors.displayName = "displayName 不能为空。";
+    if (!/^-?\d+$/.test(form.sortOrder.trim())) errors.sortOrder = "sortOrder 必须是整数。";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
     const sortOrder = Number.parseInt(form.sortOrder.trim(), 10);
     setSaving(true);
     try {
@@ -195,36 +202,59 @@ export function ManagedAppsPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <ErrorBanner error={formError} />
             <FieldGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Field>
+              <Field data-invalid={Boolean(fieldErrors.packageName)}>
                 <FieldLabel htmlFor="app-package">packageName（Android 包名）</FieldLabel>
                 <div className="font-mono">
                   <Input
                     id="app-package"
                     value={form.packageName}
-                    onChange={(event) => setForm({ ...form, packageName: event.target.value })}
+                    onChange={(event) => {
+                      setForm({ ...form, packageName: event.target.value });
+                      if (fieldErrors.packageName) {
+                        setFieldErrors({ ...fieldErrors, packageName: undefined });
+                      }
+                    }}
                     placeholder="com.example.video"
-                    required
+                    aria-invalid={Boolean(fieldErrors.packageName)}
                   />
                 </div>
+                {fieldErrors.packageName ? (
+                  <FieldError>{fieldErrors.packageName}</FieldError>
+                ) : null}
               </Field>
-              <Field>
+              <Field data-invalid={Boolean(fieldErrors.displayName)}>
                 <FieldLabel htmlFor="app-display-name">displayName</FieldLabel>
                 <Input
                   id="app-display-name"
                   value={form.displayName}
-                  onChange={(event) => setForm({ ...form, displayName: event.target.value })}
+                  onChange={(event) => {
+                    setForm({ ...form, displayName: event.target.value });
+                    if (fieldErrors.displayName) {
+                      setFieldErrors({ ...fieldErrors, displayName: undefined });
+                    }
+                  }}
                   placeholder="示例视频"
-                  required
+                  aria-invalid={Boolean(fieldErrors.displayName)}
                 />
+                {fieldErrors.displayName ? (
+                  <FieldError>{fieldErrors.displayName}</FieldError>
+                ) : null}
               </Field>
-              <Field>
+              <Field data-invalid={Boolean(fieldErrors.sortOrder)}>
                 <FieldLabel htmlFor="app-sort-order">sortOrder（整数，升序）</FieldLabel>
                 <Input
                   id="app-sort-order"
                   value={form.sortOrder}
-                  onChange={(event) => setForm({ ...form, sortOrder: event.target.value })}
+                  onChange={(event) => {
+                    setForm({ ...form, sortOrder: event.target.value });
+                    if (fieldErrors.sortOrder) {
+                      setFieldErrors({ ...fieldErrors, sortOrder: undefined });
+                    }
+                  }}
                   placeholder="0"
+                  aria-invalid={Boolean(fieldErrors.sortOrder)}
                 />
+                {fieldErrors.sortOrder ? <FieldError>{fieldErrors.sortOrder}</FieldError> : null}
               </Field>
               <Field orientation="horizontal" className="items-end gap-2">
                 <Checkbox

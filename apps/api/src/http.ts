@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Context } from "hono";
 
-import { getDatabaseUrl, type Queryable } from "./db";
+import type { Queryable } from "./db";
 import { type ApiError, fail } from "./errors";
 import type { DeviceRow, ParentRow } from "./family";
 import { devices, idempotencyKeys, parentSessions, parents } from "./schema";
@@ -160,19 +160,10 @@ export async function requireDevice(c: AppContext, db: Queryable, now: Date): Pr
   return updated[0] ?? device;
 }
 
-function isLocalDatabase(): boolean {
-  try {
-    const host = new URL(getDatabaseUrl()).hostname;
-    return host === "127.0.0.1" || host === "localhost" || host === "::1";
-  } catch {
-    return false;
-  }
-}
-
 function adminToken(): string | null {
   const configured = process.env.CONSOLE_ADMIN_TOKEN;
   if (configured && configured.length > 0) return configured;
-  if ((process.env.NODE_ENV ?? "development") !== "production" || isLocalDatabase()) {
+  if ((process.env.NODE_ENV ?? "development") !== "production") {
     return "dev-console-admin-token";
   }
   return null;

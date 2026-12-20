@@ -42,8 +42,8 @@ function javaCheck(): CheckResult {
   if (result.error) {
     return {
       name: "java",
-      level: "fail",
-      detail: "java not found",
+      level: "warn",
+      detail: "java not found (only needed for the TV build)",
       fix: "Install JDK 17 (for example via sdkman) and set JAVA_HOME",
     };
   }
@@ -58,8 +58,8 @@ function javaCheck(): CheckResult {
   }
   return {
     name: "java",
-    level: "fail",
-    detail: `found Java ${major ?? "unknown"}${javaHome ? ` at ${javaHome}` : ""}, need 17`,
+    level: "warn",
+    detail: `found Java ${major ?? "unknown"}${javaHome ? ` at ${javaHome}` : ""}, need 17 for the TV build`,
     fix: "Install JDK 17 (for example via sdkman) and set JAVA_HOME",
   };
 }
@@ -69,16 +69,17 @@ function androidCheck(): CheckResult {
   if (!androidHome) {
     return {
       name: "android sdk",
-      level: "fail",
-      detail: "ANDROID_HOME is not set and ~/Android/Sdk does not exist",
+      level: "warn",
+      detail:
+        "ANDROID_HOME is not set and ~/Android/Sdk does not exist (only needed for the TV build)",
       fix: 'Install the Android SDK and set ANDROID_HOME; run sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"',
     };
   }
   if (!existsSync(androidHome)) {
     return {
       name: "android sdk",
-      level: "fail",
-      detail: `${androidHome} does not exist`,
+      level: "warn",
+      detail: `${androidHome} does not exist (only needed for the TV build)`,
       fix: "Point ANDROID_HOME at an installed Android SDK",
     };
   }
@@ -87,8 +88,8 @@ function androidCheck(): CheckResult {
   if (missing.length > 0) {
     return {
       name: "android sdk",
-      level: "fail",
-      detail: `${androidHome} is missing ${missing.join(", ")}`,
+      level: "warn",
+      detail: `${androidHome} is missing ${missing.join(", ")} (only needed for the TV build)`,
       fix: 'sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"',
     };
   }
@@ -98,7 +99,20 @@ function androidCheck(): CheckResult {
 async function runChecks(): Promise<CheckResult[]> {
   const results: CheckResult[] = [];
 
-  results.push({ name: "bun", level: "ok", detail: Bun.version });
+  const bunVersion = Bun.version;
+  const [bunMajor = 0, bunMinor = 0, bunPatch = 0] = bunVersion.split(".").map(Number);
+  const bunSupported =
+    bunMajor > 1 || (bunMajor === 1 && (bunMinor > 4 || (bunMinor === 4 && bunPatch >= 4)));
+  results.push(
+    bunSupported
+      ? { name: "bun", level: "ok", detail: bunVersion }
+      : {
+          name: "bun",
+          level: "fail",
+          detail: `${bunVersion}, need 1.4.4+`,
+          fix: "Upgrade Bun to 1.4.4 or newer",
+        },
+  );
 
   const moonVersion = commandOutput("moon", ["--version"]);
   const pinned = pinnedMoonVersion();

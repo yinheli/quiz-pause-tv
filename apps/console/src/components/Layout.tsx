@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import {
   AppWindowIcon,
   BookOpenIcon,
@@ -10,7 +11,6 @@ import type { ReactNode } from "react";
 import { AppLink } from "@/components/AppLink";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { to: "/questions", label: "题库管理", match: "/questions", icon: BookOpenIcon },

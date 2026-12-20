@@ -6,21 +6,23 @@ import { ErrorBanner } from "@/components/ui";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 export function LoginPage({ onAuthenticated }: { onAuthenticated: () => void }) {
   const [token, setTokenInput] = useState("");
   const [error, setError] = useState<unknown>(null);
+  const [tokenError, setTokenError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const candidate = token.trim();
     if (!candidate) {
-      setError(new Error("请输入管理员令牌。"));
+      setTokenError("请输入管理员令牌。");
       return;
     }
+    setTokenError(null);
     setChecking(true);
     setError(null);
     setToken(candidate);
@@ -53,20 +55,25 @@ export function LoginPage({ onAuthenticated }: { onAuthenticated: () => void }) 
           <CardContent>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <FieldGroup>
-                <Field>
+                <Field data-invalid={tokenError !== null}>
                   <FieldLabel htmlFor="admin-token">管理员令牌</FieldLabel>
                   <Input
                     id="admin-token"
                     type="password"
                     value={token}
-                    onChange={(event) => setTokenInput(event.target.value)}
+                    onChange={(event) => {
+                      setTokenInput(event.target.value);
+                      if (tokenError) setTokenError(null);
+                    }}
                     placeholder="输入 CONSOLE_ADMIN_TOKEN"
                     autoComplete="off"
                     disabled={checking}
+                    aria-invalid={tokenError !== null}
                   />
                   <FieldDescription>
                     令牌只保存在当前标签页的 sessionStorage 中，关闭标签页或退出登录即清除。
                   </FieldDescription>
+                  {tokenError ? <FieldError>{tokenError}</FieldError> : null}
                 </Field>
               </FieldGroup>
 

@@ -238,6 +238,7 @@ async function runGroup(group: Group): Promise<void> {
     case "api":
       await ensureDatabase();
       run("api check", "bun", ["run", "--cwd", "apps/api", "check"]);
+      run("api db:check", "bun", ["run", "--cwd", "apps/api", "db:check"]);
       run("api migrate", "bun", ["run", "--cwd", "apps/api", "migrate"]);
       run("api seed", "bun", ["run", "--cwd", "apps/api", "seed"]);
       run("api test", "bun", ["run", "--cwd", "apps/api", "test"]);

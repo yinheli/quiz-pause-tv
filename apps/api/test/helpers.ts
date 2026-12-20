@@ -106,3 +106,5 @@ export async function api<T = Record<string, unknown>>(
 }
 
 export const ADMIN_TOKEN = "dev-console-admin-token";
+
+process.env.CONSOLE_ADMIN_TOKEN = ADMIN_TOKEN;

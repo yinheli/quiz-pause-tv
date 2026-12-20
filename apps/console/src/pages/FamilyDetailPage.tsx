@@ -15,7 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -63,6 +63,7 @@ export function FamilyDetailPage({ familyId }: { familyId: string }) {
   const [expiresInput, setExpiresInput] = useState("");
   const [savingMembership, setSavingMembership] = useState(false);
   const [membershipError, setMembershipError] = useState<unknown>(null);
+  const [expiresError, setExpiresError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -91,18 +92,20 @@ export function FamilyDetailPage({ familyId }: { familyId: string }) {
 
   async function handleMembershipSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSavingMembership(true);
     setMembershipError(null);
     setNotice(null);
-    try {
-      let expiresAt: string | null = null;
-      if (plan === "member" && expiresInput) {
-        const parsed = new Date(expiresInput);
-        if (Number.isNaN(parsed.getTime())) {
-          throw new Error("有效期时间格式无效，请重新选择。");
-        }
-        expiresAt = parsed.toISOString();
+    let expiresAt: string | null = null;
+    if (plan === "member" && expiresInput) {
+      const parsed = new Date(expiresInput);
+      if (Number.isNaN(parsed.getTime())) {
+        setExpiresError("有效期时间格式无效，请重新选择。");
+        return;
       }
+      expiresAt = parsed.toISOString();
+    }
+    setExpiresError(null);
+    setSavingMembership(true);
+    try {
       const body: AdminUpdateMembershipRequest =
         plan === "free" ? { plan: "free", expiresAt: null } : { plan: "member", expiresAt };
       const response = await adminApi.updateMembership(familyId, body);
@@ -233,7 +236,7 @@ export function FamilyDetailPage({ familyId }: { familyId: string }) {
           <form onSubmit={handleMembershipSubmit} className="flex flex-col gap-4">
             <ErrorBanner error={membershipError} />
             {notice ? <Notice>{notice}</Notice> : null}
-            <FieldGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="membership-plan">方案</FieldLabel>
                 <Select value={plan} onValueChange={(value) => setPlan(value as "free" | "member")}>
@@ -248,7 +251,7 @@ export function FamilyDetailPage({ familyId }: { familyId: string }) {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field data-disabled={plan === "free"}>
+              <Field data-disabled={plan === "free"} data-invalid={expiresError !== null}>
                 <FieldLabel htmlFor="membership-expires">
                   有效期 expiresAt（仅 member 可填）
                 </FieldLabel>
@@ -256,18 +259,23 @@ export function FamilyDetailPage({ familyId }: { familyId: string }) {
                   id="membership-expires"
                   type="datetime-local"
                   value={expiresInput}
-                  onChange={(event) => setExpiresInput(event.target.value)}
+                  onChange={(event) => {
+                    setExpiresInput(event.target.value);
+                    if (expiresError) setExpiresError(null);
+                  }}
                   disabled={plan === "free"}
+                  aria-invalid={expiresError !== null}
                 />
                 <FieldDescription>留空 = 永久会员；按浏览器本地时间输入。</FieldDescription>
-              </Field>
-              <Field className="justify-end">
-                <Button type="submit" className="w-fit" disabled={savingMembership}>
-                  <SaveIcon data-icon="inline-start" />
-                  {savingMembership ? "保存中…" : "保存会员标记"}
-                </Button>
+                {expiresError ? <FieldError>{expiresError}</FieldError> : null}
               </Field>
             </FieldGroup>
+            <div className="flex justify-end">
+              <Button type="submit" disabled={savingMembership}>
+                <SaveIcon data-icon="inline-start" />
+                {savingMembership ? "保存中…" : "保存会员标记"}
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>

@@ -5,6 +5,8 @@ extend-exclude = [
   "AGENTS.local.md",
   ".agents",
   ".pi",
+  ".claude",
+  ".taste-skill",
   "skills-lock.json",
   "node_modules",
   "dist",

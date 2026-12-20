@@ -30,11 +30,6 @@
     font: inherit;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
-
   * {
     @apply border-border outline-ring/50;
   }
@@ -94,7 +89,7 @@
   --card-foreground: #2f241c;
   --popover: #ffffff;
   --popover-foreground: #2f241c;
-  --primary: #d95f37;
+  --primary: #b84a26;
   --primary-foreground: #fffaf4;
   --secondary: #f0eae0;
   --secondary-foreground: #2f241c;
@@ -102,24 +97,24 @@
   --muted-foreground: #75655a;
   --accent: #fde8dd;
   --accent-foreground: #a84520;
-  --destructive: #b3402e;
+  --destructive: #9c3424;
   --destructive-foreground: #fffaf4;
-  --success: #3f7d57;
+  --success: #2f6b46;
   --success-foreground: #fffaf4;
   --success-soft: #e2f0e5;
   --sun: #ffc857;
   --border: #e2d7c8;
   --input: #cbbba6;
   --ring: #a84520;
-  --chart-1: #d95f37;
-  --chart-2: #3f7d57;
+  --chart-1: #b84a26;
+  --chart-2: #2f6b46;
   --chart-3: #ffc857;
   --chart-4: #75655a;
   --chart-5: #a84520;
   --radius: 0.5rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #2f241c;
-  --sidebar-primary: #d95f37;
+  --sidebar-primary: #b84a26;
   --sidebar-primary-foreground: #fffaf4;
   --sidebar-accent: #fde8dd;
   --sidebar-accent-foreground: #a84520;
