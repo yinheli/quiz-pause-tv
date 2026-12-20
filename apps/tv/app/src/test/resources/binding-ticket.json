@@ -1,0 +1,8 @@
+{
+  "ticketId": "tkt_abc",
+  "pairCode": "048291",
+  "qrPayload": "quizpause://bind?ticketId=tkt_abc&pairCode=048291",
+  "pollToken": "qpb_poll",
+  "expiresAt": "2026-12-20T12:10:00.000Z",
+  "ttlSeconds": 600
+}

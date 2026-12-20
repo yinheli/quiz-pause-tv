@@ -1,0 +1,42 @@
+{
+  "serverTime": "2026-12-20T12:05:01.000Z",
+  "day": "2026-12-20",
+  "accepted": { "usageIds": ["use_1"], "eventIds": ["evt_1"] },
+  "duplicates": { "usageIds": ["use_old"], "eventIds": [] },
+  "config": {
+    "serverTime": "2026-12-20T12:05:01.000Z",
+    "epoch": 3,
+    "device": {
+      "id": "dev_1",
+      "name": "客厅电视",
+      "guarded": true,
+      "suspendReason": null,
+      "boundAt": "2026-12-20T12:04:00.000Z"
+    },
+    "family": {
+      "id": "fam_1",
+      "childNickname": null,
+      "ageTier": "6-8",
+      "membership": {
+        "plan": "free",
+        "active": false,
+        "expiresAt": null,
+        "updatedAt": "2026-12-20T12:00:00.000Z"
+      }
+    },
+    "mode": "challenge",
+    "rules": { "D": 20, "S": 10, "B": 10, "H": 30, "R": 10, "T": 5 },
+    "customRulesActive": false,
+    "managedApps": [],
+    "bypass": {
+      "revision": 0,
+      "active": false,
+      "unlockId": null,
+      "startedAt": null,
+      "endsAt": null,
+      "remainingSeconds": 0,
+      "grantedMinutes": null
+    },
+    "today": null
+  }
+}

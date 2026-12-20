@@ -1,0 +1,59 @@
+{
+  "serverTime": "2026-12-20T12:05:00.000Z",
+  "epoch": 3,
+  "device": {
+    "id": "dev_1",
+    "name": "客厅电视",
+    "guarded": true,
+    "suspendReason": null,
+    "boundAt": "2026-12-20T12:04:00.000Z"
+  },
+  "family": {
+    "id": "fam_1",
+    "childNickname": "果果",
+    "ageTier": "3-5",
+    "membership": {
+      "plan": "free",
+      "active": false,
+      "expiresAt": null,
+      "updatedAt": "2026-12-20T12:00:00.000Z"
+    }
+  },
+  "mode": "challenge",
+  "rules": { "D": 20, "S": 10, "B": 10, "H": 30, "R": 10, "T": 5 },
+  "customRulesActive": false,
+  "managedApps": [
+    { "packageName": "com.example.video", "displayName": "示例视频", "source": "builtin" }
+  ],
+  "bypass": {
+    "revision": 2,
+    "active": true,
+    "unlockId": "unl_1",
+    "startedAt": "2026-12-20T12:02:00.000Z",
+    "endsAt": "2026-12-20T12:32:00.000Z",
+    "remainingSeconds": 1620,
+    "grantedMinutes": 30
+  },
+  "today": {
+    "day": "2026-12-20",
+    "watchedSeconds": 1200,
+    "parentSeconds": 300,
+    "allowedSeconds": 1200,
+    "remainingSeconds": 0,
+    "continuousSeconds": 300,
+    "k": 0,
+    "locked": false,
+    "lockReason": null,
+    "gateOpen": false,
+    "gateSuspended": false,
+    "restActive": false,
+    "restEndsAt": null,
+    "gateTriggers": 2,
+    "attempts": 3,
+    "correctAnswers": 2,
+    "firstTryCorrect": 1,
+    "rewardMinutes": 10,
+    "reminderCount": 0,
+    "lockEvents": 1
+  }
+}

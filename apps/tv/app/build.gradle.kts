@@ -38,3 +38,7 @@ dependencies {
     implementation(kotlin("stdlib"))
     testImplementation("junit:junit:4.13.2")
 }
+
+tasks.withType<Test>().configureEach {
+    workingDir = rootProject.projectDir.parentFile
+}
