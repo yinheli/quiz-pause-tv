@@ -3,3 +3,9 @@ tasks:
     command: "bun run check"
   build:
     command: "bun run build"
+  dev:
+    command: "bun run dev"
+    options:
+      cache: false
+      persistent: true
+      runInCI: false

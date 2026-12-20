@@ -134,7 +134,7 @@ bun run --cwd apps/api seed          # SEED_DEMO=1 adds a demo family
 moon run root:db-reset               # local-only fast reset: schema + migrate + seed (destructive)
 moon run api:dev                      # http://localhost:8789 on 0.0.0.0 for LAN testing, GET /health
 bun run --cwd apps/console dev       # Vite on 5173, proxies /api to 127.0.0.1:8789
-bun run --cwd apps/site dev
+moon run site:dev                    # Vite dev server on 5173
 bun run --cwd apps/wx verify:api     # optional API field-alignment check
 ```
 
@@ -157,7 +157,7 @@ Project tasks (run the affected ones for the code you change):
 ```bash
 moon run shared:check   moon run rules:check   moon run rules:test
 moon run quiz-bank:check
-moon run site:check     moon run site:build
+moon run site:check     moon run site:build    moon run site:dev
 moon run api:check      moon run api:test      moon run api:build       moon run api:dev
 moon run console:check  moon run console:build
 moon run wx:check       moon run wx:test
