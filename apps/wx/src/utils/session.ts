@@ -1,4 +1,5 @@
 import type { FamilyDto, LoginResponse, ParentDto, RuleDeviceEffectDto } from "../core/types";
+import { API_BASE } from "./api-base.generated";
 
 export interface SessionState {
   token: string;
@@ -22,7 +23,6 @@ const SESSION_KEY = "qp_session";
 const DEV_USER_KEY = "qp_dev_user_id";
 const DRAFT_KEY = "qp_create_family_draft";
 const PENDING_SYNC_KEY = "qp_pending_sync";
-const DEFAULT_API_BASE = "http://localhost:8789";
 
 let sessionCache: SessionState | null | undefined;
 
@@ -134,7 +134,7 @@ export function getDevUserId(): string {
 }
 
 export function getApiBase(): string {
-  return DEFAULT_API_BASE;
+  return API_BASE;
 }
 
 export function loadFamilyDraft(): FamilyDraft {

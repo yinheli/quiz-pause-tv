@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "bun check --no-script",
-    "test": "bun test",
-    "verify:api": "bun run scripts/verify-api.ts"
+    "gen:api-base": "bun run scripts/gen-api-base.ts",
+    "check": "bun run gen:api-base && bun check --no-script",
+    "test": "bun run gen:api-base && bun test",
+    "verify:api": "bun run gen:api-base && bun run scripts/verify-api.ts"
   },
   "devDependencies": {
     "@quiz-pause/shared": "workspace:*",

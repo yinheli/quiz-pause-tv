@@ -1,4 +1,6 @@
-const BASE = (process.env.WX_VERIFY_API_BASE ?? "http://127.0.0.1:8789").replace(/\/+$/, "");
+import { API_BASE } from "../src/utils/api-base.generated";
+
+const BASE = (process.env.WX_VERIFY_API_BASE ?? API_BASE).replace(/\/+$/, "");
 const ADMIN_TOKEN = process.env.CONSOLE_ADMIN_TOKEN ?? "dev-console-admin-token";
 const OFFSET = 480;
 
