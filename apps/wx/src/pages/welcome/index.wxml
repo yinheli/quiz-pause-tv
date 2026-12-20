@@ -71,7 +71,7 @@
         class="input"
         maxlength="200"
         value="{{apiBase}}"
-        placeholder="http://localhost:8787"
+        placeholder="http://localhost:8789"
         placeholder-class="input-placeholder"
         bindinput="onApiBaseInput"
       />

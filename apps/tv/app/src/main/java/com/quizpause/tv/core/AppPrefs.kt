@@ -277,7 +277,7 @@ class AppPrefs(context: Context) {
     }
 
     companion object {
-        const val DEFAULT_SERVER_BASE_URL = "http://10.0.2.2:8787"
+        const val DEFAULT_SERVER_BASE_URL = "http://10.0.2.2:8789"
 
         fun normalizeBaseUrl(raw: String): String {
             var value = raw.trim()

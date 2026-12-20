@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 
+import { QUESTIONS } from "@quiz-pause/quiz-bank";
 import type { Hono } from "hono";
 
 import { createApp } from "../src/app";
 import type { Database } from "../src/db";
 import type { AppEnv } from "../src/http";
+import { resetDatabase } from "../src/reset";
 import { ADMIN_TOKEN, api, prepareTestDatabase } from "./helpers";
 
 let database: Database;
@@ -1477,4 +1479,22 @@ test("admin writes require idempotency keys and validation", async () => {
   const report = await api(app, "GET", "/api/family/report/today", { token });
   expect(report.status).toBe(403);
   expect((report.body.error as { details: { feature: string } }).details.feature).toBe("report");
+});
+
+test("resetDatabase recreates the schema and reseeds with an optional demo family", async () => {
+  await database.client`DELETE FROM quiz_questions`;
+  const emptied = await database.client<
+    Array<{ count: string }>
+  >`SELECT count(*) FROM quiz_questions`;
+  expect(Number(emptied[0]?.count)).toBe(0);
+
+  await resetDatabase(database, { demo: true });
+  const restored = await database.client<
+    Array<{ count: string }>
+  >`SELECT count(*) FROM quiz_questions`;
+  expect(Number(restored[0]?.count)).toBe(QUESTIONS.length);
+  const demoParents = await database.client<Array<{ count: string }>>`
+    SELECT count(*) FROM parents WHERE dev_user_id = 'dev-parent-demo'
+  `;
+  expect(Number(demoParents[0]?.count)).toBe(1);
 });

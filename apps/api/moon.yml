@@ -5,3 +5,11 @@ tasks:
     command: "bun run test"
   build:
     command: "bun run build"
+  dev:
+    command: "bun run dev"
+    deps:
+      - "root:infra-up"
+    options:
+      cache: false
+      persistent: true
+      runInCI: false

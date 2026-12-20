@@ -23,7 +23,7 @@ const DEV_USER_KEY = "qp_dev_user_id";
 const API_BASE_KEY = "qp_api_base";
 const DRAFT_KEY = "qp_create_family_draft";
 const PENDING_SYNC_KEY = "qp_pending_sync";
-const DEFAULT_API_BASE = "http://localhost:8787";
+const DEFAULT_API_BASE = "http://localhost:8789";
 
 let sessionCache: SessionState | null | undefined;
 let flashMessage = "";

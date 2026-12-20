@@ -8,7 +8,7 @@ import java.util.UUID
 import kotlinx.serialization.json.JsonElement
 
 class ApiClient(
-    baseUrlProvider: () -> String = { "http://10.0.2.2:8787" },
+    baseUrlProvider: () -> String = { "http://10.0.2.2:8789" },
 ) {
     private val baseUrlProvider = baseUrlProvider
 

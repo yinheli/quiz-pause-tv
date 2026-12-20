@@ -11,7 +11,8 @@
     "migrate": "bun run src/migrate.ts",
     "seed": "bun run src/seed.ts",
     "db:generate": "drizzle-kit generate",
-    "db:check": "drizzle-kit check"
+    "db:check": "drizzle-kit check",
+    "db:reset": "bun run src/reset.ts"
   },
   "dependencies": {
     "@quiz-pause/quiz-bank": "workspace:*",

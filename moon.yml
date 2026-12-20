@@ -48,6 +48,12 @@ tasks:
     command: "bun bin/infra.ts reset"
     options:
       runInCI: false
+  db-reset:
+    command: "bun run --cwd apps/api db:reset"
+    deps:
+      - "root:infra-up"
+    options:
+      runInCI: false
   infra-logs:
     command: "bun bin/infra.ts logs"
     options:

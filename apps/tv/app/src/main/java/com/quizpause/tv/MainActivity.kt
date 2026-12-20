@@ -1111,7 +1111,7 @@ class MainActivity : Activity() {
         }
         center.addView(card, FrameLayout.LayoutParams(UiKit.dp(this@MainActivity, 760f), -2, Gravity.CENTER))
         card.addView(UiKit.text(this, "服务器地址", 34f, TvColors.ink, 900))
-        card.addView(UiKit.text(this, "默认模拟器地址 http://10.0.2.2:8787；真机联调可改成电脑在局域网中的地址。", 20f, TvColors.muted, 600, lineSpacingMultiplier = 1.45f).apply {
+        card.addView(UiKit.text(this, "默认模拟器地址 http://10.0.2.2:8789；真机联调可改成电脑在局域网中的地址。", 20f, TvColors.muted, 600, lineSpacingMultiplier = 1.45f).apply {
             setPadding(0, UiKit.dp(this@MainActivity, 8f), 0, UiKit.dp(this@MainActivity, 16f))
         })
         val edit = UiKit.editText(this, AppPrefs.DEFAULT_SERVER_BASE_URL, prefs.serverBaseUrl).apply {

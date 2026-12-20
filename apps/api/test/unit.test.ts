@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { ApiError } from "../src/errors";
+import { assertLocalDatabaseUrl } from "../src/reset";
 import {
   addDays,
   dateKeyInTimeZone,
@@ -92,6 +93,22 @@ test("util helpers generate ids and stable request hashes", () => {
   expect(requestHash("POST", "/api/family", { a: 2 })).not.toBe(
     requestHash("POST", "/api/family", { a: 3 }),
   );
+});
+
+test("database reset only targets loopback hosts", () => {
+  expect(() =>
+    assertLocalDatabaseUrl("postgres://quizpause:quizpause_local@127.0.0.1:5439/quizpause"),
+  ).not.toThrow();
+  expect(() =>
+    assertLocalDatabaseUrl("postgres://quizpause:quizpause_local@localhost:5439/quizpause"),
+  ).not.toThrow();
+  expect(() =>
+    assertLocalDatabaseUrl("postgres://quizpause:quizpause_local@[::1]:5439/quizpause"),
+  ).not.toThrow();
+  expect(() =>
+    assertLocalDatabaseUrl("postgres://quizpause:quizpause_local@db.example.com:5432/quizpause"),
+  ).toThrow(/non-local/u);
+  expect(() => assertLocalDatabaseUrl("not a database url")).toThrow(/Invalid DATABASE_URL/u);
 });
 
 test("canonicalJson keeps key order, undefined filtering and JSON escaping stable", () => {

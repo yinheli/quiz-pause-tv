@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-const PORT = Number(process.env.PORT ?? 8787);
+const PORT = Number(process.env.PORT ?? 8789);
 const questions = JSON.parse(
   readFileSync(new URL("../app/src/main/assets/questions.json", import.meta.url), "utf8"),
 ) as Array<{

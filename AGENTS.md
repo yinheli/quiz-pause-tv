@@ -78,7 +78,9 @@ Module boundaries are one-way:
   with `bun run --cwd apps/api db:check`; apply with `bun run --cwd apps/api migrate` and seed
   with `bun run --cwd apps/api seed` (`SEED_DEMO=1` adds a demo family). The current baseline
   replaced the old hand-written migrations and there is no production deployment yet, so old
-  local dev databases need `moon run root:infra-reset` (destructive) before rebuilding.
+  local dev databases can be rebuilt with `moon run root:db-reset` (drops/recreates the local
+  `public` schema, then migrates and seeds; much faster than `moon run root:infra-reset`, which
+  deletes the data directory). Both are destructive for local data.
 - The TV build needs JDK 17 and Android SDK platform 35, build-tools 35.0.0, and platform-tools.
   `bin/verify.ts` picks up `JAVA_HOME`, a sdkman Java 17 install, and `ANDROID_HOME` or
   `~/Android/Sdk` automatically.
@@ -103,6 +105,7 @@ moon run root:infra-logs    # follow PostgreSQL logs
 moon run root:infra-stop    # stop the container, keep data
 moon run root:infra-down    # remove the container and network, keep data
 moon run root:infra-reset   # delete local data directory and recreate (destructive)
+moon run root:db-reset      # drop/recreate local schema, migrate and seed (destructive, fast)
 ```
 
 Verification subsets (same entry point CI uses):
@@ -128,14 +131,16 @@ bun install
 moon run root:infra-up
 bun run --cwd apps/api migrate
 bun run --cwd apps/api seed          # SEED_DEMO=1 adds a demo family
-bun run --cwd apps/api dev           # http://localhost:8787, health check GET /health
-bun run --cwd apps/console dev       # Vite on 5173, proxies /api to 127.0.0.1:8787
+moon run root:db-reset               # local-only fast reset: schema + migrate + seed (destructive)
+moon run api:dev                      # http://localhost:8789 on 0.0.0.0 for LAN testing, GET /health
+bun run --cwd apps/console dev       # Vite on 5173, proxies /api to 127.0.0.1:8789
 bun run --cwd apps/site dev
 bun run --cwd apps/wx verify:api     # optional API field-alignment check
 ```
 
-Copy `apps/api/.env.example` to `apps/api/.env` to override local port, database URL, or admin
-token; the local example admin token is `dev-console-admin-token`.
+Copy `apps/api/.env.example` to `apps/api/.env` to override local port, host (`HOST`, default
+`0.0.0.0` for LAN testing; set `127.0.0.1` for local-only), database URL, or admin token; the
+local example admin token is `dev-console-admin-token`.
 
 Database migrations:
 
@@ -144,6 +149,7 @@ bun run --cwd apps/api db:generate   # drizzle-kit generate after schema edits
 bun run --cwd apps/api db:check      # drizzle-kit check
 bun run --cwd apps/api migrate       # apply migrations (drizzle migrator)
 bun run --cwd apps/api seed          # seed questions and managed apps
+bun run --cwd apps/api db:reset      # local-only schema drop + migrate + seed (destructive)
 ```
 
 Project tasks (run the affected ones for the code you change):
@@ -152,7 +158,7 @@ Project tasks (run the affected ones for the code you change):
 moon run shared:check   moon run rules:check   moon run rules:test
 moon run quiz-bank:check
 moon run site:check     moon run site:build
-moon run api:check      moon run api:test      moon run api:build
+moon run api:check      moon run api:test      moon run api:build       moon run api:dev
 moon run console:check  moon run console:build
 moon run wx:check       moon run wx:test
 moon run tv:check
@@ -244,7 +250,8 @@ You must get explicit user approval before:
 - merging to `main`, or pushing directly to `main` unless the user asked for a direct change in
   the current conversation;
 - deploying, publishing images, or changing production configuration or secrets;
-- running destructive local operations such as `root:infra-reset` or deleting data;
+- running destructive local operations such as `root:infra-reset`, `root:db-reset`, or deleting
+  data;
 - using admin merge bypasses or bypassing required checks;
 - force pushing `main`, release branches, or tags (never do this).
 

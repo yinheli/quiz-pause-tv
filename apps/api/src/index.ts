@@ -1,16 +1,27 @@
+import { networkInterfaces } from "node:os";
+
 import { createApp } from "./app";
 import { createDatabase } from "./db";
 
-const port = Number(process.env.PORT ?? 8787);
+const port = Number(process.env.PORT ?? 8789);
+const host = process.env.HOST?.trim() || "0.0.0.0";
 const database = createDatabase();
 const app = createApp({ db: database.db });
 
 const server = Bun.serve({
+  hostname: host,
   port,
   fetch: app.fetch,
 });
 
-console.log(`quiz-pause api listening on http://localhost:${server.port}`);
+console.log(`quiz-pause api listening on http://localhost:${server.port} (bind ${host})`);
+if (host === "0.0.0.0" || host === "::") {
+  for (const info of Object.values(networkInterfaces()).flatMap((items) => items ?? [])) {
+    if (info.family === "IPv4" && !info.internal) {
+      console.log(`quiz-pause api on LAN: http://${info.address}:${server.port}`);
+    }
+  }
+}
 
 let shuttingDown = false;
 async function shutdown(): Promise<void> {

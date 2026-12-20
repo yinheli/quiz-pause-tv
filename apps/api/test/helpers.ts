@@ -3,8 +3,7 @@ import postgres from "postgres";
 
 import { createDatabase, type Database, DEFAULT_DATABASE_URL } from "../src/db";
 import type { AppEnv } from "../src/http";
-import { runMigrations } from "../src/migrate";
-import { runSeed } from "../src/seed";
+import { resetDatabase } from "../src/reset";
 
 export function deriveTestDatabaseUrl(): {
   adminUrl: string;
@@ -42,10 +41,7 @@ export async function prepareTestDatabase(): Promise<Database> {
     await admin.end();
   }
   const database = createDatabase(testUrl);
-  await database.client`DROP SCHEMA IF EXISTS public CASCADE`;
-  await database.client`CREATE SCHEMA public`;
-  await runMigrations(database.db);
-  await runSeed(database.db);
+  await resetDatabase(database);
   return database;
 }
 
