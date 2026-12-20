@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.nav-wrap {
+  width: 100%;
+}
+
+.nav {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 50;
+  box-sizing: border-box;
+  background: var(--phone-bg);
+}
+
+.nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  box-sizing: border-box;
+  padding-left: 32rpx;
+}
+
+.nav-logo {
+  flex: none;
+  width: 64rpx;
+  height: 64rpx;
+  filter: drop-shadow(0 4rpx 0 rgba(58, 42, 32, 0.12));
+}
+
+.nav-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--phone-ink);
+  font-size: 34rpx;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 1rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,6 +1,7 @@
 {
-  "navigationBarTitleText": "答题续看",
   "usingComponents": {
-    "qp-feedback": "/components/feedback/index"
-  }
+    "qp-feedback": "/components/feedback/index",
+    "qp-nav": "/components/nav/index"
+  },
+  "navigationStyle": "custom"
 }

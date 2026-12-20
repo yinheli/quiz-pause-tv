@@ -25,7 +25,6 @@ import {
   pendingSyncForFamily,
   rememberPendingSync,
   saveFamily,
-  takeFlash,
   updateSessionProfile,
 } from "../../utils/session";
 
@@ -97,11 +96,6 @@ interface HomeData {
   homeCopy: typeof APP_COPY.home;
   unlockCopy: typeof APP_COPY.unlock;
   rulesCopy: typeof APP_COPY.rules;
-  unboundTitle: string;
-  unboundLead: string;
-  unboundSteps: ReadonlyArray<string>;
-  unboundButton: string;
-  unboundNote: string;
   defaultRulesTitle: string;
   viewRules: string;
   durationChoices: ReadonlyArray<number>;
@@ -178,11 +172,6 @@ Page({
     homeCopy: APP_COPY.home,
     unlockCopy: APP_COPY.unlock,
     rulesCopy: APP_COPY.rules,
-    unboundTitle: APP_COPY.home.unboundTitle,
-    unboundLead: APP_COPY.home.unboundLead,
-    unboundSteps: APP_COPY.home.unboundSteps,
-    unboundButton: APP_COPY.home.unboundButton,
-    unboundNote: APP_COPY.home.unboundNote,
     defaultRulesTitle: APP_COPY.home.defaultRulesTitle,
     viewRules: APP_COPY.home.viewRules,
     durationChoices: [15, 30, 60],
@@ -191,6 +180,7 @@ Page({
   toastTimer: null as ReturnType<typeof setTimeout> | null,
   refreshTimer: null as ReturnType<typeof setInterval> | null,
   refreshing: false,
+  redirectedToBind: false,
   currentFamily: null as FamilyDto | null,
   currentDevice: null as DeviceSummaryDto | null,
   currentActiveUnlock: null as UnlockRecordDto | null,
@@ -305,9 +295,15 @@ Page({
       if (family.devices.length === 0) {
         this.currentDevice = null;
         this.currentActiveUnlock = null;
-        this.applyUnboundView(family);
-        const message = takeFlash();
-        if (message) this.showToast(message);
+        if (this.redirectedToBind) {
+          wx.reLaunch({ url: "/pages/me/index" });
+          return;
+        }
+        this.redirectedToBind = true;
+        wx.navigateTo({
+          url: "/pages/bind/index",
+          fail: () => wx.reLaunch({ url: "/pages/me/index" }),
+        });
         return;
       }
       const selected =
@@ -327,8 +323,6 @@ Page({
       this.currentDevice = selected;
       this.currentActiveUnlock = activeUnlock;
       this.applyBoundView(family, selected, activeUnlock, history);
-      const message = takeFlash();
-      if (message) this.showToast(message);
     } catch (error) {
       const message = errorText(error);
       if (message) this.showToast(message);
@@ -336,46 +330,6 @@ Page({
       this.refreshing = false;
       this.setData({ loading: false, loaded: true });
     }
-  },
-
-  applyUnboundView(family: FamilyDto) {
-    const mode = family.mode;
-    const rules = family.rules;
-    const status = deriveTodayStatus({
-      today: null,
-      mode,
-      rules,
-      activeUnlock: null,
-      nowMs: serverNowMs(),
-      offsetMinutes: localOffsetMinutes(),
-    });
-    this.setData({
-      hasDevices: false,
-      hasMultipleDevices: false,
-      devices: [],
-      selectedDeviceId: "",
-      deviceName: "",
-      deviceStatusLabel: "",
-      deviceStatusDot: "offline",
-      deviceLastSeenLabel: "",
-      deviceOnline: false,
-      deviceModeName: formatModeName(mode),
-      today: status,
-      mode,
-      modeName: formatModeName(mode),
-      modeTag: "",
-      modeSummary: formatRuleSummary(mode, rules),
-      modeDescription: formatRuleDescription(mode, rules),
-      memberActive: family.membership.active,
-      ageTierLabel: formatAgeTierLabel(family.ageTier),
-      stats: [],
-      recentUnlockLine: APP_COPY.home.recentUnlockEmpty,
-      parentAuthLine: "",
-      activeUnlock: null,
-      offlineBanner: "",
-      pendingBanner: "",
-      suspendedBanner: "",
-    });
   },
 
   applyBoundView(
@@ -468,10 +422,6 @@ Page({
         const response = await api.updateRules({ mode });
         rememberPendingSync(family.id, response.epoch, response.devices);
         await this.refresh(false);
-        const offline =
-          response.devices.length > 0 && response.devices.every((effect) => !effect.online);
-        const label = `${APP_COPY.rules.modeSwitchPrefix}${formatModeName(mode)}`;
-        this.showToast(offline ? APP_COPY.rules.savedOfflineToast : label);
       } catch (error) {
         this.showToast(errorText(error));
       } finally {
@@ -557,17 +507,12 @@ Page({
     this.patchUnlockModal({ submitting: true, error: "" });
     void (async () => {
       try {
-        const response =
-          mode === "extend" && active
-            ? await api.extendUnlock(device.id, active.id, { minutes })
-            : await api.createUnlock(device.id, { minutes });
-        const endsLabel = formatClockFromIso(response.unlock.endsAt, localOffsetMinutes());
-        const prefix =
-          mode === "extend"
-            ? APP_COPY.unlock.extendedToastPrefix
-            : APP_COPY.unlock.createdToastPrefix;
+        if (mode === "extend" && active) {
+          await api.extendUnlock(device.id, active.id, { minutes });
+        } else {
+          await api.createUnlock(device.id, { minutes });
+        }
         this.setData({ unlockModal: null });
-        this.showToast(`${prefix} ${endsLabel}`);
         await this.refresh(false);
       } catch (error) {
         const code = apiErrorCode(error);
@@ -616,10 +561,8 @@ Page({
     this.setData({ ending: true });
     void (async () => {
       try {
-        const response = await api.endUnlock(device.id, active.id);
-        const locked = Boolean(response.device.today?.locked);
+        await api.endUnlock(device.id, active.id);
         this.setData({ endUnlockModal: false });
-        this.showToast(locked ? APP_COPY.unlock.endLockedToast : APP_COPY.unlock.endRestoredToast);
         await this.refresh(false);
       } catch (error) {
         this.setData({ endUnlockModal: false });
@@ -641,9 +584,5 @@ Page({
 
   onGoRules() {
     wx.reLaunch({ url: "/pages/rules/index" });
-  },
-
-  onGoBind() {
-    wx.navigateTo({ url: "/pages/bind/index" });
   },
 });

@@ -1,13 +1,12 @@
 import { APP_COPY } from "../../core/copy";
-import { errorText } from "../../core/errors";
+import { ApiError, apiErrorCode, errorText } from "../../core/errors";
+import type { LoginResponse } from "../../core/types";
 import { api } from "../../utils/api";
 import {
-  getApiBase,
   getDevUserId,
   isLoggedIn,
+  openLandingForFamily,
   saveLogin,
-  setApiBase,
-  setDevUserId,
   updateSessionProfile,
 } from "../../utils/session";
 
@@ -17,13 +16,10 @@ interface WelcomeData {
   toast: string;
   copy: typeof APP_COPY.welcome;
   privacyNote: string;
-  devLoginNote: string;
-  devSettingsTitle: string;
-  devUserIdLabel: string;
-  apiBaseLabel: string;
-  showDev: boolean;
-  devUserId: string;
-  apiBase: string;
+}
+
+function shouldFallbackToDevLogin(error: unknown): boolean {
+  return !(error instanceof ApiError) || apiErrorCode(error) === "WX_NOT_CONFIGURED";
 }
 
 Page({
@@ -33,31 +29,16 @@ Page({
     toast: "",
     copy: APP_COPY.welcome,
     privacyNote: APP_COPY.privacyNote,
-    devLoginNote: APP_COPY.devLoginNote,
-    devSettingsTitle: APP_COPY.devSettingsTitle,
-    devUserIdLabel: APP_COPY.devUserIdLabel,
-    apiBaseLabel: APP_COPY.apiBaseLabel,
-    showDev: false,
-    devUserId: "",
-    apiBase: "",
   } as WelcomeData,
 
   toastTimer: null as ReturnType<typeof setTimeout> | null,
   resuming: false,
-
-  onLoad() {
-    this.setData({
-      devUserId: getDevUserId(),
-      apiBase: getApiBase(),
-    });
-  },
+  autoResumed: false,
 
   onShow() {
-    this.setData({
-      devUserId: getDevUserId(),
-      apiBase: getApiBase(),
-    });
+    if (this.autoResumed) return;
     if (isLoggedIn()) {
+      this.autoResumed = true;
       void this.resumeSession();
     }
   },
@@ -83,12 +64,9 @@ Page({
     try {
       const me = await api.me();
       updateSessionProfile(me.parent, me.family);
-      if (me.family) {
-        wx.reLaunch({ url: "/pages/home/index" });
-      } else {
-        wx.reLaunch({ url: "/pages/create-family/index" });
-      }
+      openLandingForFamily(me.family);
     } catch (error) {
+      this.autoResumed = false;
       this.showToast(errorText(error));
     } finally {
       this.resuming = false;
@@ -96,42 +74,41 @@ Page({
     }
   },
 
-  onToggleDev() {
-    this.setData({ showDev: !this.data.showDev });
-  },
-
-  onDevUserInput(event: WechatMiniprogram.Input) {
-    this.setData({ devUserId: event.detail.value });
-  },
-
-  onApiBaseInput(event: WechatMiniprogram.Input) {
-    this.setData({ apiBase: event.detail.value });
-  },
-
-  onSaveDev() {
-    setDevUserId(this.data.devUserId);
-    setApiBase(this.data.apiBase);
-    this.setData({
-      devUserId: getDevUserId(),
-      apiBase: getApiBase(),
+  wxLoginCode(): Promise<string> {
+    return new Promise((resolve, reject) => {
+      wx.login({
+        success: (res) => {
+          if (res.code) {
+            resolve(res.code);
+          } else {
+            reject(new Error(res.errMsg || "wx.login 未返回 code"));
+          }
+        },
+        fail: (res) => reject(new Error(res.errMsg || "wx.login 调用失败")),
+      });
     });
-    this.showToast("开发设置已保存");
+  },
+
+  async performLogin(): Promise<LoginResponse> {
+    try {
+      const code = await this.wxLoginCode();
+      return await api.wxLogin(code);
+    } catch (error) {
+      if (shouldFallbackToDevLogin(error)) {
+        return api.devLogin(getDevUserId());
+      }
+      throw error;
+    }
   },
 
   async onLogin() {
     if (this.data.loading) return;
-    setDevUserId(this.data.devUserId);
-    setApiBase(this.data.apiBase);
-    const devUserId = getDevUserId();
     this.setData({ loading: true, loadingText: "登录中…" });
     try {
-      const response = await api.devLogin(devUserId);
+      const response = await this.performLogin();
       saveLogin(response);
-      if (response.family) {
-        wx.reLaunch({ url: "/pages/home/index" });
-      } else {
-        wx.reLaunch({ url: "/pages/create-family/index" });
-      }
+      this.autoResumed = true;
+      openLandingForFamily(response.family);
     } catch (error) {
       this.showToast(errorText(error));
     } finally {

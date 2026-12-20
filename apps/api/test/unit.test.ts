@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 
 import { ApiError } from "../src/errors";
 import { assertLocalDatabaseUrl } from "../src/reset";
@@ -21,6 +21,7 @@ import {
   sha256,
 } from "../src/util";
 import { validateDayAndOffset } from "../src/validation";
+import { createWxGateway } from "../src/wx";
 
 test("time helpers handle day keys and timezone boundaries", () => {
   expect(isValidDayString("2026-12-20")).toBe(true);
@@ -130,4 +131,99 @@ test("canonicalJson keeps key order, undefined filtering and JSON escaping stabl
   );
   expect(canonicalJson({ a: null, b: false, c: 0 })).toBe('{"a":null,"b":false,"c":0}');
   expect(canonicalJson({ a: "中文", b: [true, null] })).toBe('{"a":"中文","b":[true,null]}');
+});
+
+const realFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+function jsonResponse(payload: unknown): Response {
+  return new Response(JSON.stringify(payload), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+test("wx gateway fails clearly when appid or secret is missing", async () => {
+  const gateway = createWxGateway({});
+  try {
+    await gateway.codeToSession("code-1");
+    expect.unreachable();
+  } catch (error) {
+    const apiError = error as ApiError;
+    expect(apiError.status).toBe(503);
+    expect(apiError.code).toBe("WX_NOT_CONFIGURED");
+  }
+});
+
+test("wx gateway maps code2session results and errors", async () => {
+  const gateway = createWxGateway({ WX_APPID: "wx-app", WX_APPSECRET: "wx-secret" });
+  let requestedUrl = "";
+  const stubFetch = (payload: unknown) =>
+    ((input: unknown) => {
+      requestedUrl = String(input);
+      return Promise.resolve(jsonResponse(payload));
+    }) as unknown as typeof fetch;
+
+  globalThis.fetch = stubFetch({ errcode: 40029, errmsg: "invalid code" });
+  try {
+    await gateway.codeToSession("code-2");
+    expect.unreachable();
+  } catch (error) {
+    const apiError = error as ApiError;
+    expect(apiError.status).toBe(401);
+    expect(apiError.code).toBe("WX_CODE_INVALID");
+  }
+
+  globalThis.fetch = stubFetch({ errcode: 45011, errmsg: "freq limit" });
+  try {
+    await gateway.codeToSession("code-3");
+    expect.unreachable();
+  } catch (error) {
+    const apiError = error as ApiError;
+    expect(apiError.status).toBe(429);
+    expect(apiError.code).toBe("RATE_LIMITED");
+  }
+
+  globalThis.fetch = stubFetch({ errcode: 500, errmsg: "busy" });
+  try {
+    await gateway.codeToSession("code-4");
+    expect.unreachable();
+  } catch (error) {
+    const apiError = error as ApiError;
+    expect(apiError.status).toBe(502);
+    expect(apiError.code).toBe("WX_UPSTREAM_ERROR");
+    expect(apiError.details).toEqual({ errcode: 500, errmsg: "busy" });
+  }
+
+  globalThis.fetch = stubFetch({ session_key: "k" });
+  try {
+    await gateway.codeToSession("code-5");
+    expect.unreachable();
+  } catch (error) {
+    const apiError = error as ApiError;
+    expect(apiError.status).toBe(502);
+    expect(apiError.code).toBe("WX_UPSTREAM_ERROR");
+  }
+
+  globalThis.fetch = stubFetch({ openid: "openid-1" });
+  const session = await gateway.codeToSession("code-6");
+  expect(session).toEqual({ openid: "openid-1" });
+  expect(requestedUrl).toContain("https://api.weixin.qq.com/sns/jscode2session");
+  expect(requestedUrl).toContain("appid=wx-app");
+  expect(requestedUrl).toContain("secret=wx-secret");
+  expect(requestedUrl).toContain("js_code=code-6");
+  expect(requestedUrl).toContain("grant_type=authorization_code");
+
+  globalThis.fetch = (() => Promise.reject(new Error("network down"))) as unknown as typeof fetch;
+  try {
+    await gateway.codeToSession("code-7");
+    expect.unreachable();
+  } catch (error) {
+    const apiError = error as ApiError;
+    expect(apiError.status).toBe(502);
+    expect(apiError.code).toBe("WX_UPSTREAM_ERROR");
+  }
 });

@@ -13,10 +13,13 @@ import { registerReportRoutes } from "./routes/report";
 import { registerTvRoutes } from "./routes/tv";
 import { registerUnlockRoutes } from "./routes/unlocks";
 import { randomId } from "./util";
+import { createWxGateway, type WxGateway } from "./wx";
 
 export interface CreateAppOptions {
   db: Db;
   clock?: () => number;
+  wx?: WxGateway;
+  allowDevLogin?: boolean;
 }
 
 export function createApp(options: CreateAppOptions): Hono<AppEnv> {
@@ -65,7 +68,11 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
     }
   });
 
-  registerAuthRoutes(app, db);
+  registerAuthRoutes(app, db, {
+    wx: options.wx ?? createWxGateway(),
+    allowDevLogin:
+      options.allowDevLogin ?? (process.env.NODE_ENV ?? "development") !== "production",
+  });
   registerFamilyRoutes(app, db);
   registerBindingRoutes(app, db);
   registerTvRoutes(app, db);

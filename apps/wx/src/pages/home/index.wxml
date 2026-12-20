@@ -1,4 +1,5 @@
-<view class="page with-tabbar">
+<qp-nav />
+<view class="page {{hasDevices ? 'with-tabbar' : ''}}">
   <block wx:if="{{hasDevices}}">
     <view wx:if="{{hasMultipleDevices}}" class="device-switch-row">
       <view
@@ -140,46 +141,10 @@
     </view>
   </block>
 
-  <block wx:else>
-    <view class="card unbound-card">
-      <view class="bind-illust">
-        <view class="bind-tv">TV</view>
-        <view class="bind-qr"></view>
-        <view class="bind-sprout">
-          <view class="sprout">
-            <view class="leaf leaf-left"></view>
-            <view class="leaf leaf-right"></view>
-            <view class="leaf leaf-bud"></view>
-            <view class="stem"></view>
-          </view>
-        </view>
-      </view>
-      <text class="card-title big">{{unboundTitle}}</text>
-      <text class="card-text">{{unboundLead}}</text>
-      <view class="mini-steps">
-        <view wx:for="{{unboundSteps}}" wx:key="*this" class="mini-step">
-          <text>{{item}}</text>
-        </view>
-      </view>
-      <button class="btn primary big" bindtap="onGoBind">{{unboundButton}}</button>
-      <text class="note">{{unboundNote}}</text>
-    </view>
-
-    <view class="card">
-      <view class="card-head">
-        <text class="card-title">{{defaultRulesTitle}}</text>
-        <text class="tag">{{modeName}}</text>
-      </view>
-      <text class="summary-sentence">{{modeSummary}}</text>
-      <text class="summary-detail">{{modeDescription}}</text>
-      <button class="link-btn mode-link" bindtap="onGoRules">{{viewRules}} ›</button>
-    </view>
-  </block>
-
   <view style="height: 24rpx;"></view>
 </view>
 
-<qp-tabbar active="home" />
+<qp-tabbar wx:if="{{hasDevices}}" active="home" />
 
 <view wx:if="{{unlockModal}}" class="mask" bindtap="onCloseUnlock">
   <view class="sheet" catchtap="noop">

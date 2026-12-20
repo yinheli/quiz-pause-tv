@@ -37,6 +37,9 @@ export type ApiErrorCode =
   | "IDEMPOTENCY_CONFLICT"
   | "ADMIN_UNAUTHORIZED"
   | "RATE_LIMITED"
+  | "WX_NOT_CONFIGURED"
+  | "WX_CODE_INVALID"
+  | "WX_UPSTREAM_ERROR"
   | "INTERNAL_ERROR"
   | "SERVICE_UNAVAILABLE";
 
@@ -201,7 +204,11 @@ export interface DevLoginRequest {
   displayName?: string;
 }
 
-export interface DevLoginResponse {
+export interface WxLoginRequest {
+  code: string;
+}
+
+export interface LoginResponse {
   token: string;
   tokenType: "Bearer";
   expiresAt: string;

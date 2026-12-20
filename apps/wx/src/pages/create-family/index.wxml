@@ -15,23 +15,23 @@
       bindinput="onNicknameInput"
     />
 
-    <view class="field-label">
-      <text>{{copy.ageLabel}}</text>
-      <text class="required">{{copy.ageRequired}}</text>
-    </view>
+    <view class="field-label">{{copy.ageLabel}}</view>
     <view class="age-cards">
-      <button
+      <view
         wx:for="{{ageChoices}}"
         wx:key="tier"
         class="age-card {{item.selected ? 'is-selected' : ''}}"
+        hover-class="age-card-hover"
+        hover-stay-time="60"
         data-tier="{{item.tier}}"
         bindtap="onPickAge"
+        aria-role="button"
       >
         <view class="age-card-inner">
           <text class="age-name">{{item.title}}</text>
           <text class="age-desc">{{item.description}}</text>
         </view>
-      </button>
+      </view>
     </view>
   </view>
 

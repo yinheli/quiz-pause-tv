@@ -199,9 +199,6 @@ Page({
       try {
         await api.deleteDevice(modal.deviceId);
         this.setData({ unbindModal: null });
-        this.showToast(
-          `${APP_COPY.me.unbindToastPrefix}${modal.deviceName}${APP_COPY.me.unbindToastSuffix}`,
-        );
         const me = await api.me();
         updateSessionProfile(me.parent, me.family);
         if (me.family) {

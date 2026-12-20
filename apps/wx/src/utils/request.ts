@@ -53,7 +53,8 @@ export function request<T>(path: string, options: RequestOptions = {}): Promise<
   if (
     WRITE_METHODS.includes(method) &&
     !options.skipIdempotency &&
-    path !== "/api/auth/dev-login"
+    path !== "/api/auth/dev-login" &&
+    path !== "/api/auth/wx-login"
   ) {
     header["Idempotency-Key"] = createIdempotencyKey();
   }

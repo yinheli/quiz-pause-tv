@@ -332,10 +332,6 @@ Page({
         this.family = updatedFamily;
         saveFamily(updatedFamily);
         this.applyView();
-        const offline =
-          response.devices.length > 0 && response.devices.every((effect) => !effect.online);
-        const label = `${APP_COPY.rules.modeSwitchPrefix}${formatModeName(mode)}`;
-        this.showToast(offline ? APP_COPY.rules.savedOfflineToast : label);
       } catch (error) {
         this.showToast(errorText(error));
       } finally {
@@ -349,7 +345,6 @@ Page({
     if (!isAgeTier(tier) || tier === this.data.ageTier || this.data.ageBusy) return;
     const family = this.family;
     if (!family) return;
-    const offline = family.devices.length > 0 && family.devices.every((device) => !device.online);
     this.setData({ ageBusy: true });
     void (async () => {
       try {
@@ -357,7 +352,6 @@ Page({
         this.family = updated;
         saveFamily(updated);
         this.applyView();
-        this.showToast(offline ? APP_COPY.rules.ageSaveOfflineToast : APP_COPY.rules.ageSavedToast);
       } catch (error) {
         this.showToast(errorText(error));
       } finally {
@@ -393,11 +387,8 @@ Page({
         };
         this.family = updatedFamily;
         saveFamily(updatedFamily);
-        const offline =
-          response.devices.length > 0 && response.devices.every((effect) => !effect.online);
         this.setData({ saving: false });
         this.applyView();
-        this.showToast(offline ? APP_COPY.rules.savedOfflineToast : APP_COPY.rules.savedToast);
       } catch (error) {
         this.setData({ saving: false });
         this.applyView();

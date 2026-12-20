@@ -5,8 +5,10 @@ import type { Hono } from "hono";
 
 import { createApp } from "../src/app";
 import type { Database } from "../src/db";
+import { fail } from "../src/errors";
 import type { AppEnv } from "../src/http";
 import { resetDatabase } from "../src/reset";
+import type { WxGateway } from "../src/wx";
 import { ADMIN_TOKEN, api, prepareTestDatabase } from "./helpers";
 
 let database: Database;
@@ -17,6 +19,17 @@ const offset = 480;
 
 function advance(ms: number): void {
   nowMs += ms;
+}
+
+function stubWxGateway(mapping: Record<string, string>): WxGateway {
+  return {
+    async codeToSession(code: string) {
+      if (code === "invalid-code") fail(401, "WX_CODE_INVALID", "微信登录凭证无效，请重试");
+      const openid = mapping[code];
+      if (!openid) fail(502, "WX_UPSTREAM_ERROR", "微信服务暂时不可用");
+      return { openid };
+    },
+  };
 }
 
 function state(overrides: Record<string, unknown> = {}) {
@@ -1497,4 +1510,89 @@ test("resetDatabase recreates the schema and reseeds with an optional demo famil
     SELECT count(*) FROM parents WHERE dev_user_id = 'dev-parent-demo'
   `;
   expect(Number(demoParents[0]?.count)).toBe(1);
+});
+
+test("wx-login exchanges code for a persistent parent session", async () => {
+  const wxApp = createApp({
+    db: database.db,
+    clock: () => nowMs,
+    wx: stubWxGateway({ "code-first": "openid-a", "code-again": "openid-a" }),
+  });
+  const first = await api(wxApp, "POST", "/api/auth/wx-login", {
+    key: null,
+    body: { code: "code-first" },
+  });
+  expect(first.status).toBe(200);
+  const firstToken = first.body.token as string;
+  expect(firstToken.startsWith("qps_")).toBe(true);
+  expect(first.body.tokenType).toBe("Bearer");
+  expect(first.body.family).toBeNull();
+  const firstParent = first.body.parent as { id: string; displayName: string };
+  expect(firstParent.displayName).toBe("家长");
+  expect(firstParent.id.startsWith("par_")).toBe(true);
+
+  const me = await api(wxApp, "GET", "/api/me", { token: firstToken });
+  expect(me.status).toBe(200);
+  expect((me.body.parent as { id: string }).id).toBe(firstParent.id);
+
+  const again = await api(wxApp, "POST", "/api/auth/wx-login", {
+    key: null,
+    body: { code: "code-again" },
+  });
+  expect(again.status).toBe(200);
+  expect((again.body.parent as { id: string }).id).toBe(firstParent.id);
+  expect((again.body.token as string) !== firstToken).toBe(true);
+});
+
+test("wx-login validates code and maps upstream failures", async () => {
+  const wxApp = createApp({
+    db: database.db,
+    clock: () => nowMs,
+    wx: stubWxGateway({}),
+  });
+  const missing = await api(wxApp, "POST", "/api/auth/wx-login", { key: null, body: {} });
+  expect(missing.status).toBe(422);
+  expect((missing.body.error as { code: string }).code).toBe("VALIDATION_FAILED");
+
+  const empty = await api(wxApp, "POST", "/api/auth/wx-login", { key: null, body: { code: "" } });
+  expect(empty.status).toBe(422);
+  expect((empty.body.error as { code: string }).code).toBe("VALIDATION_FAILED");
+
+  const invalid = await api(wxApp, "POST", "/api/auth/wx-login", {
+    key: null,
+    body: { code: "invalid-code" },
+  });
+  expect(invalid.status).toBe(401);
+  expect((invalid.body.error as { code: string }).code).toBe("WX_CODE_INVALID");
+
+  const upstream = await api(wxApp, "POST", "/api/auth/wx-login", {
+    key: null,
+    body: { code: "never-mapped" },
+  });
+  expect(upstream.status).toBe(502);
+  expect((upstream.body.error as { code: string }).code).toBe("WX_UPSTREAM_ERROR");
+});
+
+test("dev-login is disabled when not allowed while wx-login keeps working", async () => {
+  const gated = createApp({
+    db: database.db,
+    clock: () => nowMs,
+    allowDevLogin: false,
+    wx: stubWxGateway({ "code-gated": "openid-gated" }),
+  });
+  const dev = await api(gated, "POST", "/api/auth/dev-login", {
+    key: null,
+    body: { devUserId: "dev-parent-gated" },
+  });
+  expect(dev.status).toBe(404);
+  expect((dev.body.error as { code: string }).code).toBe("NOT_FOUND");
+
+  const wxLogin = await api(gated, "POST", "/api/auth/wx-login", {
+    key: null,
+    body: { code: "code-gated" },
+  });
+  expect(wxLogin.status).toBe(200);
+  const wxToken = wxLogin.body.token as string;
+  const me = await api(gated, "GET", "/api/me", { token: wxToken });
+  expect(me.status).toBe(200);
 });

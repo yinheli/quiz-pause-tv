@@ -2,7 +2,7 @@ import type {
   ClaimBindingResponse,
   CreateFamilyRequest,
   CreateUnlockRequest,
-  DevLoginResponse,
+  LoginResponse,
   ExtendUnlockRequest,
   FamilyDto,
   ManagedAppsDto,
@@ -21,13 +21,22 @@ import type {
 import { request } from "./request";
 
 export const api = {
-  devLogin(devUserId: string, displayName?: string): Promise<DevLoginResponse> {
+  devLogin(devUserId: string, displayName?: string): Promise<LoginResponse> {
     const body: { devUserId: string; displayName?: string } = { devUserId };
     if (displayName && displayName.trim().length > 0) body.displayName = displayName.trim();
-    return request<DevLoginResponse>("/api/auth/dev-login", {
+    return request<LoginResponse>("/api/auth/dev-login", {
       method: "POST",
       auth: false,
       body,
+      skipIdempotency: true,
+    });
+  },
+
+  wxLogin(code: string): Promise<LoginResponse> {
+    return request<LoginResponse>("/api/auth/wx-login", {
+      method: "POST",
+      auth: false,
+      body: { code },
       skipIdempotency: true,
     });
   },

@@ -1,42 +1,17 @@
 <view class="page">
   <view class="page-head">
+    <view
+      wx:if="{{showBack}}"
+      class="back-link"
+      hover-class="back-link-hover"
+      bindtap="onBack"
+      aria-role="button"
+    >
+      <text class="back-chevron">‹</text>
+      <text>返回家庭</text>
+    </view>
     <text class="page-title">{{copy.title}}</text>
     <text class="page-lead">{{copy.lead}}</text>
-  </view>
-
-  <view class="card scan-card">
-    <view class="scan-frame">
-      <view class="corner tl"></view>
-      <view class="corner tr"></view>
-      <view class="corner bl"></view>
-      <view class="corner br"></view>
-      <text class="scan-title">{{copy.scanCardTitle}}</text>
-      <text class="scan-sub">{{copy.scanCardLead}}</text>
-    </view>
-    <button class="btn primary big" bindtap="onScan" disabled="{{scanning || resolving || claiming}}">
-      {{scanning ? '正在打开扫码…' : copy.scanButton}}
-    </button>
-    <text class="note">{{copy.refreshHint}}</text>
-  </view>
-
-  <view class="card">
-    <view class="card-head">
-      <text class="card-title">{{copy.manualLabel}}</text>
-    </view>
-    <view class="manual-row">
-      <input
-        class="input"
-        type="number"
-        maxlength="6"
-        value="{{manualCode}}"
-        placeholder="{{copy.manualPlaceholder}}"
-        placeholder-class="input-placeholder"
-        bindinput="onManualInput"
-      />
-      <button class="btn secondary" bindtap="onManualResolve" disabled="{{resolving || claiming}}">
-        {{copy.manualButton}}
-      </button>
-    </view>
   </view>
 
   <view wx:if="{{error}}" class="banner error">
@@ -59,9 +34,66 @@
     <button class="btn ghost small" bindtap="onReset" disabled="{{claiming}}">{{copy.resetButton}}</button>
   </view>
 
-  <text class="mp-fineprint">{{copy.note}}</text>
-  <button class="link-btn" bindtap="onBack">返回上一页</button>
+  <block wx:else>
+    <view class="seg-control">
+      <view
+        class="seg-item {{method === 'scan' ? 'is-active' : ''}}"
+        data-method="scan"
+        bindtap="onSwitchMethod"
+        aria-role="button"
+      >
+        {{copy.modeScan}}
+      </view>
+      <view
+        class="seg-item {{method === 'code' ? 'is-active' : ''}}"
+        data-method="code"
+        bindtap="onSwitchMethod"
+        aria-role="button"
+      >
+        {{copy.modeCode}}
+      </view>
+    </view>
+
+    <view wx:if="{{method === 'scan'}}" class="card scan-card">
+      <view class="scan-frame">
+        <view class="corner tl"></view>
+        <view class="corner tr"></view>
+        <view class="corner bl"></view>
+        <view class="corner br"></view>
+        <text class="scan-title">{{copy.scanTitle}}</text>
+        <text class="scan-sub">{{copy.scanLead}}</text>
+      </view>
+      <button class="btn primary big" bindtap="onScan" disabled="{{scanning || resolving || claiming}}">
+        {{scanning ? '正在打开扫码…' : copy.scanButton}}
+      </button>
+    </view>
+
+    <view wx:else class="card code-card">
+      <text class="card-title">{{copy.codeTitle}}</text>
+      <text class="card-text">{{copy.codeLead}}</text>
+      <input
+        class="input code-input"
+        type="number"
+        maxlength="6"
+        value="{{manualCode}}"
+        focus="{{codeFocus}}"
+        placeholder="{{copy.codePlaceholder}}"
+        placeholder-class="input-placeholder code-placeholder"
+        confirm-type="done"
+        bindinput="onManualInput"
+        bindconfirm="onManualResolve"
+      />
+      <button
+        class="btn primary big"
+        bindtap="onManualResolve"
+        disabled="{{resolving || claiming || !codeComplete}}"
+      >
+        {{resolving ? '正在查找…' : copy.codeButton}}
+      </button>
+    </view>
+
+    <text class="note">{{copy.refreshHint}}</text>
+  </block>
 </view>
 
 <qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />
-<qp-member-sheet show="{{memberModal}}" bind:close="onCloseMember" />

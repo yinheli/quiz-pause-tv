@@ -77,6 +77,12 @@ export function mapApiError(input: ErrorLike): string {
   switch (code) {
     case "UNAUTHORIZED":
       return "登录已过期，请重新登录。";
+    case "WX_CODE_INVALID":
+      return "微信登录失败，请重试。";
+    case "WX_UPSTREAM_ERROR":
+      return "微信服务暂时不可用，请稍后再试。";
+    case "WX_NOT_CONFIGURED":
+      return "微信登录暂未开放，请稍后再试。";
     case "FAMILY_REQUIRED":
       return "请先创建家庭。";
     case "FAMILY_EXISTS":
@@ -89,7 +95,7 @@ export function mapApiError(input: ErrorLike): string {
       return "这是会员功能，当前账号暂未开通会员。";
     }
     case "DEVICE_LIMIT_REACHED":
-      return "免费版只能绑定 1 台电视；会员可绑定多台。";
+      return "绑定数量已达上限，暂时不能绑定更多电视。";
     case "DEVICE_OFFLINE":
       return "电视当前离线，现在不能远程解除。";
     case "BINDING_CODE_INVALID":

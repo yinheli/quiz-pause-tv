@@ -1,3 +1,4 @@
+<qp-nav />
 <view class="page with-tabbar">
   <block wx:if="{{freeView}}">
     <view class="card">

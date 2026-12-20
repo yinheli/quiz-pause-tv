@@ -1,39 +1,28 @@
+<qp-nav />
 <view class="page">
-  <view class="welcome-mark">
-    <view class="brand-sprout">
-      <view class="brand-stem"></view>
-      <view class="brand-leaf brand-leaf-left"></view>
-      <view class="brand-leaf brand-leaf-right"></view>
-      <view class="brand-bud"></view>
-    </view>
-    <view class="brand-face">
-      <view class="brand-eye brand-eye-left"></view>
-      <view class="brand-eye brand-eye-right"></view>
-      <view class="brand-cheek brand-cheek-left"></view>
-      <view class="brand-cheek brand-cheek-right"></view>
-      <view class="brand-smile"></view>
-    </view>
-  </view>
-
-  <text class="welcome-title">{{copy.titleLine1}}</text>
-  <text class="welcome-title welcome-title-next">{{copy.titleLine2}}</text>
+  <text class="welcome-title">{{copy.title}}<text class="welcome-title-accent">{{copy.titleAccent}}</text></text>
   <text class="welcome-sub">{{copy.subtitle}}</text>
 
   <view class="welcome-demo">
-    <view class="demo-video">
-      <view class="demo-play">▶</view>
-      <text>{{copy.demoVideo}}</text>
-    </view>
-    <text class="demo-paused">{{copy.demoPaused}}</text>
-    <view class="demo-quiz">
-      <text class="demo-tag">{{copy.demoQuizTag}}</text>
-      <view class="demo-shapes">
-        <view class="shape red"></view>
-        <view class="shape blue"></view>
-        <view class="shape yellow"></view>
+    <view class="demo-stage">
+      <view class="demo-tv">
+        <view class="demo-screen">
+          <image class="demo-scene" src="/assets/scene.png" mode="aspectFill" aria-hidden="true" />
+          <view class="demo-hud">
+            <view class="demo-badge">
+              <view class="demo-play-icon"></view>
+              <text>{{copy.demoVideo}}</text>
+            </view>
+            <text class="demo-clock">{{copy.demoClock}}</text>
+          </view>
+          <view class="demo-progress">
+            <view class="demo-progress-fill" style="width: 33%"></view>
+          </view>
+        </view>
       </view>
-      <text class="demo-foot">{{copy.demoQuizFoot}}</text>
+      <image class="demo-yaya" src="/assets/yaya.png" mode="widthFix" aria-hidden="true" />
     </view>
+    <text class="demo-caption">{{copy.demoCaption}}</text>
   </view>
 
   <view class="welcome-points">
@@ -49,35 +38,6 @@
 
   <button class="btn primary big" bindtap="onLogin" disabled="{{loading}}">{{copy.loginButton}}</button>
   <text class="mp-fineprint">{{privacyNote}}</text>
-
-  <view class="dev-panel">
-    <view class="dev-toggle" bindtap="onToggleDev">
-      <text>{{devSettingsTitle}}</text>
-      <text>{{showDev ? '收起' : '展开'}}</text>
-    </view>
-    <text wx:if="{{showDev}}" class="dev-note">{{devLoginNote}}</text>
-    <view wx:if="{{showDev}}">
-      <view class="field-label">{{devUserIdLabel}}</view>
-      <input
-        class="input"
-        maxlength="100"
-        value="{{devUserId}}"
-        placeholder="dev-parent-demo"
-        placeholder-class="input-placeholder"
-        bindinput="onDevUserInput"
-      />
-      <view class="field-label">{{apiBaseLabel}}</view>
-      <input
-        class="input"
-        maxlength="200"
-        value="{{apiBase}}"
-        placeholder="http://localhost:8789"
-        placeholder-class="input-placeholder"
-        bindinput="onApiBaseInput"
-      />
-      <button class="btn secondary small" style="margin-top: 18rpx;" bindtap="onSaveDev">保存开发设置</button>
-    </view>
-  </view>
 </view>
 
 <qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />

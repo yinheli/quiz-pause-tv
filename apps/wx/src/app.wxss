@@ -8,6 +8,7 @@ page {
   --phone-primary-soft: #ffe1c9;
   --phone-primary-deep: #a84520;
   --phone-line: #ebd5b8;
+  --phone-line-strong: #3a2a20;
   --phone-outline: rgba(58, 42, 32, 0.3);
   --phone-pop-shadow: rgba(58, 42, 32, 0.14);
   --phone-chip: #ffead2;
@@ -52,7 +53,6 @@ button::after {
 }
 
 .page {
-  min-height: 100vh;
   padding: 12rpx 32rpx 48rpx;
   display: flex;
   flex-direction: column;
@@ -65,6 +65,31 @@ button::after {
 
 .page-head {
   padding: 8rpx 4rpx 0;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-bottom: 16rpx;
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid var(--phone-line);
+  background: var(--phone-card);
+  color: var(--phone-ink);
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.back-link-hover {
+  background: var(--phone-primary-soft);
+}
+
+.back-chevron {
+  font-size: 28rpx;
+  line-height: 1;
+  color: var(--phone-muted);
 }
 
 .page-title {
@@ -80,18 +105,18 @@ button::after {
 .page-lead {
   display: block;
   margin-top: 12rpx;
-  font-size: 25rpx;
+  font-size: 27rpx;
   line-height: 1.65;
   color: var(--phone-muted);
 }
 
 .mp-fineprint {
   display: block;
-  margin: 4rpx 6rpx;
-  font-size: 22rpx;
+  margin: 4rpx 0;
+  font-size: 24rpx;
   line-height: 1.6;
   color: var(--phone-muted);
-  text-align: center;
+  text-align: left;
 }
 
 .card {
@@ -126,7 +151,7 @@ button::after {
 .card-kicker {
   display: block;
   margin-bottom: 4rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 700;
   letter-spacing: 1rpx;
   color: var(--phone-muted);
@@ -135,7 +160,7 @@ button::after {
 .card-text {
   display: block;
   margin: 0 0 24rpx;
-  font-size: 26rpx;
+  font-size: 28rpx;
   line-height: 1.6;
   color: var(--phone-muted);
 }
@@ -147,7 +172,7 @@ button::after {
   border-radius: 999rpx;
   background: var(--phone-primary-soft);
   color: var(--phone-primary);
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -160,7 +185,7 @@ button::after {
 
 .tag.tiny {
   padding: 4rpx 12rpx;
-  font-size: 18rpx;
+  font-size: 22rpx;
   margin-left: 10rpx;
 }
 
@@ -180,7 +205,7 @@ button::after {
   gap: 12rpx;
   padding: 20rpx 24rpx;
   border-radius: 24rpx;
-  font-size: 23rpx;
+  font-size: 25rpx;
   font-weight: 600;
   line-height: 1.55;
 }
@@ -275,7 +300,7 @@ button.btn::after {
 .btn.small {
   min-height: 72rpx;
   padding: 0 24rpx;
-  font-size: 24rpx;
+  font-size: 26rpx;
   border-radius: 22rpx;
 }
 
@@ -298,7 +323,7 @@ button.btn::after {
   border: 0;
   background: transparent;
   color: var(--phone-primary);
-  font-size: 25rpx;
+  font-size: 27rpx;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -324,7 +349,7 @@ button.btn::after {
   padding: 18rpx 12rpx;
   border-radius: 20rpx;
   text-align: center;
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 700;
   color: var(--phone-muted);
 }
@@ -340,7 +365,7 @@ button.btn::after {
   align-items: center;
   gap: 10rpx;
   margin: 24rpx 0 12rpx;
-  font-size: 25rpx;
+  font-size: 27rpx;
   font-weight: 700;
   color: var(--phone-ink);
 }
@@ -350,7 +375,7 @@ button.btn::after {
   border-radius: 999rpx;
   background: var(--phone-warn-bg);
   color: var(--phone-danger);
-  font-size: 20rpx;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -373,146 +398,15 @@ button.btn::after {
 .note {
   display: block;
   margin-top: 18rpx;
-  font-size: 23rpx;
+  font-size: 25rpx;
   line-height: 1.6;
   color: var(--phone-muted);
-}
-
-.welcome-mark {
-  position: relative;
-  width: 104rpx;
-  height: 104rpx;
-  box-sizing: border-box;
-  border: 6rpx solid var(--phone-line-strong);
-  border-radius: 32rpx;
-  background: var(--phone-primary);
-  box-shadow: 0 10rpx 0 var(--phone-pop-shadow);
-  transform: rotate(-3deg);
-}
-
-.brand-sprout {
-  position: absolute;
-  left: 50%;
-  top: 2rpx;
-  width: 64rpx;
-  height: 38rpx;
-  transform: translateX(-50%);
-  z-index: 1;
-}
-
-.brand-stem {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 8rpx;
-  height: 24rpx;
-  box-sizing: border-box;
-  border: 3rpx solid var(--phone-line-strong);
-  border-radius: 4rpx;
-  background: var(--phone-leaf);
-  transform: translateX(-50%);
-}
-
-.brand-leaf {
-  position: absolute;
-  top: 12rpx;
-  width: 30rpx;
-  height: 17rpx;
-  box-sizing: border-box;
-  border: 3rpx solid var(--phone-line-strong);
-  background: var(--phone-leaf);
-}
-
-.brand-leaf-left {
-  left: 0;
-  border-radius: 100% 10% 100% 10%;
-  transform: rotate(-18deg);
-}
-
-.brand-leaf-right {
-  right: 0;
-  border-radius: 10% 100% 10% 100%;
-  transform: rotate(18deg);
-}
-
-.brand-bud {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 14rpx;
-  height: 16rpx;
-  box-sizing: border-box;
-  border: 3rpx solid var(--phone-line-strong);
-  border-radius: 50%;
-  background: var(--phone-sun);
-  transform: translateX(-50%);
-}
-
-.brand-face {
-  position: absolute;
-  left: 50%;
-  bottom: 8rpx;
-  width: 64rpx;
-  height: 64rpx;
-  box-sizing: border-box;
-  border: 6rpx solid var(--phone-line-strong);
-  border-radius: 50%;
-  background: #f5ac76;
-  transform: translateX(-50%);
-  z-index: 2;
-}
-
-.brand-eye {
-  position: absolute;
-  top: 21rpx;
-  width: 7rpx;
-  height: 7rpx;
-  border-radius: 50%;
-  background: var(--phone-line-strong);
-}
-
-.brand-eye-left {
-  left: 10rpx;
-}
-
-.brand-eye-right {
-  right: 10rpx;
-}
-
-.brand-cheek {
-  position: absolute;
-  top: 30rpx;
-  width: 9rpx;
-  height: 6rpx;
-  border-radius: 50%;
-  background: #f28b82;
-  opacity: 0.6;
-}
-
-.brand-cheek-left {
-  left: 4rpx;
-}
-
-.brand-cheek-right {
-  right: 4rpx;
-}
-
-.brand-smile {
-  position: absolute;
-  left: 50%;
-  bottom: 8rpx;
-  width: 18rpx;
-  height: 12rpx;
-  box-sizing: border-box;
-  border-bottom: 4rpx solid var(--phone-line-strong);
-  border-radius: 0 0 16rpx 16rpx;
-  transform: translateX(-50%);
 }
 
 .welcome-title {
   display: block;
   margin-top: 20rpx;
-  font-size: 58rpx;
+  font-size: 54rpx;
   line-height: 1.24;
   font-weight: 800;
   letter-spacing: -1rpx;
@@ -522,109 +416,112 @@ button.btn::after {
 .welcome-sub {
   display: block;
   margin-top: 20rpx;
-  font-size: 26rpx;
+  font-size: 28rpx;
   line-height: 1.65;
   color: var(--phone-muted);
 }
 
 .welcome-demo {
-  position: relative;
-  height: 372rpx;
   margin-top: 32rpx;
-  border-radius: 42rpx;
-  overflow: hidden;
-  background: linear-gradient(150deg, #eab27c, #c88772 55%, #6f7e67);
-  box-shadow: inset 0 0 0 3rpx rgba(255, 255, 255, 0.25);
 }
 
-.demo-video {
+.demo-stage {
+  position: relative;
+}
+
+.demo-tv {
+  padding: 28rpx 28rpx 36rpx;
+  border-radius: 68rpx;
+  background: var(--phone-line-strong);
+  box-shadow:
+    0 20rpx 0 rgba(58, 42, 32, 0.2),
+    0 48rpx 88rpx rgba(58, 42, 32, 0.16);
+}
+
+.demo-screen {
+  position: relative;
+  height: 394rpx;
+  overflow: hidden;
+  border-radius: 44rpx;
+  background: #d8efe3;
+}
+
+.demo-scene {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   left: 0;
-  padding: 32rpx;
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-  color: #fff;
-  font-size: 24rpx;
-  font-weight: 600;
+  width: 100%;
+  height: 100%;
 }
 
-.demo-play {
-  width: 76rpx;
-  height: 76rpx;
-  border-radius: 50%;
-  background: rgba(20, 14, 10, 0.32);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 26rpx;
-}
-
-.demo-paused {
+.demo-hud {
   position: absolute;
+  top: 28rpx;
+  right: 32rpx;
   left: 32rpx;
-  bottom: 28rpx;
-  padding: 8rpx 16rpx;
-  border-radius: 999rpx;
-  background: rgba(20, 14, 10, 0.45);
-  color: #fff;
-  font-size: 20rpx;
-  font-weight: 600;
-}
-
-.demo-quiz {
-  position: absolute;
-  right: 24rpx;
-  bottom: 24rpx;
-  width: 412rpx;
-  padding: 24rpx 26rpx;
-  border-radius: 32rpx;
-  background: var(--phone-card);
-  color: var(--phone-ink);
-  box-shadow: 0 16rpx 32rpx rgba(0, 0, 0, 0.22);
-  display: flex;
-  flex-direction: column;
-  gap: 14rpx;
-}
-
-.demo-tag {
-  font-size: 22rpx;
-  font-weight: 700;
-  color: var(--phone-primary);
-}
-
-.demo-shapes {
   display: flex;
   align-items: center;
-  gap: 20rpx;
+  justify-content: space-between;
+  gap: 24rpx;
 }
 
-.demo-shapes .shape {
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 18rpx;
+.demo-badge,
+.demo-clock {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  background: rgba(58, 42, 32, 0.86);
+  color: #fffbf2;
+  font-size: 27rpx;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.demo-shapes .shape.red {
-  background: #e0604a;
-  border-radius: 50%;
+.demo-play-icon {
+  width: 0;
+  height: 0;
+  border-top: 10rpx solid transparent;
+  border-bottom: 10rpx solid transparent;
+  border-left: 16rpx solid #fffbf2;
 }
 
-.demo-shapes .shape.blue {
-  background: #5b8ec9;
-  border-radius: 50%;
+.demo-progress {
+  position: absolute;
+  right: 32rpx;
+  bottom: 28rpx;
+  left: 32rpx;
+  height: 16rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 251, 242, 0.45);
+  overflow: hidden;
 }
 
-.demo-shapes .shape.yellow {
-  background: #f2b84b;
+.demo-progress-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: var(--phone-sun);
 }
 
-.demo-foot {
-  font-size: 20rpx;
+.demo-yaya {
+  position: absolute;
+  right: -18rpx;
+  bottom: -52rpx;
+  z-index: 2;
+  width: 224rpx;
+  transform: rotate(3deg);
+  filter: drop-shadow(0 16rpx 0 rgba(58, 42, 32, 0.16));
+}
+
+.demo-caption {
+  display: block;
+  margin-top: 72rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 700;
   color: var(--phone-muted);
 }
 
@@ -633,7 +530,7 @@ button.btn::after {
   flex-wrap: wrap;
   gap: 28rpx;
   margin-top: 28rpx;
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 600;
   color: var(--phone-muted);
 }
@@ -652,60 +549,37 @@ button.btn::after {
   border-radius: 50%;
   background: #dcf0d7;
   color: var(--phone-ok);
-  font-size: 20rpx;
+  font-size: 24rpx;
   font-weight: 800;
-}
-
-.dev-panel {
-  margin-top: 8rpx;
-  padding: 24rpx;
-  border-radius: 28rpx;
-  border: 2rpx dashed var(--phone-line);
-  background: rgba(255, 252, 246, 0.7);
-}
-
-.dev-toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 23rpx;
-  font-weight: 700;
-  color: var(--phone-muted);
-}
-
-.dev-note {
-  display: block;
-  margin-top: 14rpx;
-  font-size: 22rpx;
-  line-height: 1.55;
-  color: var(--phone-muted);
 }
 
 .age-cards {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 16rpx;
 }
 
 .age-card {
+  align-self: stretch;
   width: 100%;
-  margin: 0;
-  padding: 0;
   text-align: left;
   border-radius: 28rpx;
   border: 3rpx solid var(--phone-line);
   background: var(--phone-card);
   color: var(--phone-ink);
-  display: flex;
-  flex-direction: column;
-  gap: 4rpx;
+}
+
+.age-card-hover {
+  transform: translateY(2rpx);
+  filter: brightness(0.97);
 }
 
 .age-card-inner {
-  padding: 22rpx 28rpx;
   display: flex;
   flex-direction: column;
-  gap: 4rpx;
+  gap: 6rpx;
+  padding: 24rpx 28rpx;
 }
 
 .age-card.is-selected {
@@ -719,14 +593,35 @@ button.btn::after {
 }
 
 .age-desc {
-  font-size: 23rpx;
+  font-size: 25rpx;
+  line-height: 1.5;
   color: var(--phone-muted);
 }
 
-.scan-card {
+.scan-card,
+.code-card {
   display: flex;
   flex-direction: column;
   gap: 20rpx;
+}
+
+.code-card .card-text {
+  margin: 0;
+}
+
+.code-input {
+  height: 112rpx;
+  text-align: center;
+  font-size: 40rpx;
+  font-weight: 800;
+  letter-spacing: 8rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-placeholder {
+  font-size: 28rpx;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .scan-frame {
@@ -791,7 +686,7 @@ button.btn::after {
 }
 
 .scan-sub {
-  font-size: 23rpx;
+  font-size: 25rpx;
   color: var(--phone-muted);
 }
 
@@ -819,25 +714,9 @@ button.btn::after {
 }
 
 .pair-code-label {
-  font-size: 23rpx;
+  font-size: 25rpx;
   font-weight: 700;
   color: var(--phone-muted);
-}
-
-.manual-row {
-  display: flex;
-  gap: 14rpx;
-  align-items: center;
-}
-
-.manual-row .input {
-  flex: 1;
-}
-
-.manual-row .btn {
-  flex: none;
-  width: auto;
-  min-width: 180rpx;
 }
 
 .mp-tabbar-space {
@@ -878,7 +757,7 @@ button.btn::after {
   width: 66rpx;
   height: 66rpx;
   border-radius: 20rpx;
-  font-size: 26rpx;
+  font-size: 28rpx;
 }
 
 .device-info {
@@ -900,14 +779,14 @@ button.btn::after {
   align-items: center;
   gap: 8rpx;
   margin-top: 4rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--phone-muted);
 }
 
 .device-state-line {
   display: block;
   margin-top: 2rpx;
-  font-size: 21rpx;
+  font-size: 24rpx;
   color: var(--phone-muted);
 }
 
@@ -939,7 +818,7 @@ button.btn::after {
   border-radius: 999rpx;
   background: var(--phone-chip);
   color: var(--phone-muted);
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -958,7 +837,7 @@ button.btn::after {
   background: var(--phone-card);
   border: 2rpx solid var(--phone-line);
   color: var(--phone-muted);
-  font-size: 23rpx;
+  font-size: 25rpx;
   font-weight: 700;
 }
 
@@ -974,7 +853,7 @@ button.btn::after {
 }
 
 .hero-eyebrow {
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 700;
   color: var(--phone-muted);
 }
@@ -1010,7 +889,7 @@ button.btn::after {
   border: 2rpx solid var(--phone-line);
   background: rgba(255, 255, 255, 0.62);
   color: var(--phone-ink);
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 600;
 }
 
@@ -1030,7 +909,7 @@ button.btn::after {
   border-radius: 999rpx;
   background: var(--phone-warn-bg);
   color: var(--phone-warn);
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 700;
 }
 
@@ -1050,7 +929,7 @@ button.btn::after {
 .hero-foot {
   margin-top: 18rpx;
   padding-right: 90rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 600;
   line-height: 1.5;
   color: var(--phone-muted);
@@ -1083,7 +962,7 @@ button.btn::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 800;
   flex: none;
 }
@@ -1096,7 +975,7 @@ button.btn::after {
 
 .bypass-until {
   margin-top: 2rpx;
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 700;
   color: var(--phone-primary-deep);
 }
@@ -1104,7 +983,7 @@ button.btn::after {
 .bypass-desc {
   display: block;
   margin: 18rpx 0;
-  font-size: 24rpx;
+  font-size: 26rpx;
   line-height: 1.6;
   color: var(--phone-muted);
 }
@@ -1133,7 +1012,7 @@ button.btn::after {
 
 .quick-actions .btn {
   min-height: 92rpx;
-  font-size: 26rpx;
+  font-size: 28rpx;
   padding: 0 16rpx;
 }
 
@@ -1144,7 +1023,7 @@ button.btn::after {
 .summary-sentence {
   display: block;
   margin: 20rpx 0 0;
-  font-size: 26rpx;
+  font-size: 28rpx;
   line-height: 1.55;
   font-weight: 700;
   color: var(--phone-ink);
@@ -1153,7 +1032,7 @@ button.btn::after {
 .summary-detail {
   display: block;
   margin: 10rpx 0 0;
-  font-size: 23rpx;
+  font-size: 25rpx;
   line-height: 1.6;
   color: var(--phone-muted);
 }
@@ -1199,7 +1078,7 @@ button.btn::after {
 }
 
 .stat-label {
-  font-size: 21rpx;
+  font-size: 24rpx;
   font-weight: 600;
   color: var(--phone-muted);
 }
@@ -1207,7 +1086,7 @@ button.btn::after {
 .recent-line {
   display: block;
   margin-top: 18rpx;
-  font-size: 23rpx;
+  font-size: 25rpx;
   line-height: 1.55;
   color: var(--phone-muted);
 }
@@ -1215,86 +1094,9 @@ button.btn::after {
 .empty-note {
   display: block;
   padding: 10rpx 0;
-  font-size: 24rpx;
+  font-size: 26rpx;
   line-height: 1.55;
   color: var(--phone-muted);
-}
-
-.unbound-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16rpx;
-}
-
-.bind-illust {
-  position: relative;
-  height: 190rpx;
-  border-radius: 30rpx;
-  background: linear-gradient(160deg, #ffe1c9, #fffcf6);
-  border: 2rpx solid var(--phone-line);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 28rpx;
-}
-
-.bind-illust .bind-tv {
-  padding: 22rpx 30rpx;
-  border-radius: 24rpx;
-  border: 4rpx solid var(--phone-ink);
-  background: var(--phone-card);
-  font-size: 30rpx;
-  font-weight: 800;
-  color: var(--phone-ink);
-  box-shadow: 0 8rpx 0 rgba(58, 42, 32, 0.12);
-}
-
-.bind-illust .bind-qr {
-  width: 104rpx;
-  height: 104rpx;
-  border-radius: 18rpx;
-  border: 4rpx solid var(--phone-ink);
-  background-image:
-    linear-gradient(var(--phone-ink) 6rpx, transparent 6rpx),
-    linear-gradient(90deg, var(--phone-ink) 6rpx, transparent 6rpx);
-  background-size: 22rpx 22rpx;
-  background-position: 6rpx 6rpx;
-  background-color: var(--phone-card);
-}
-
-.bind-illust .bind-sprout {
-  position: absolute;
-  right: 28rpx;
-  bottom: 18rpx;
-}
-
-.mini-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 12rpx;
-  margin: 4rpx 0 8rpx;
-}
-
-.mini-step {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-  font-size: 25rpx;
-  color: var(--phone-ink);
-}
-
-.mini-step-num {
-  flex: none;
-  width: 36rpx;
-  height: 36rpx;
-  line-height: 36rpx;
-  text-align: center;
-  border-radius: 50%;
-  background: var(--phone-primary-soft);
-  color: var(--phone-primary-deep);
-  font-size: 21rpx;
-  font-weight: 800;
 }
 
 .rule-list {
@@ -1306,7 +1108,7 @@ button.btn::after {
 .rule-group-title {
   display: block;
   margin: 8rpx 0 2rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 800;
   letter-spacing: 0.5rpx;
   color: var(--phone-primary-deep);
@@ -1333,14 +1135,14 @@ button.btn::after {
 }
 
 .rule-label {
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 800;
   color: var(--phone-ink);
 }
 
 .rule-desc {
   margin-top: 4rpx;
-  font-size: 21rpx;
+  font-size: 24rpx;
   line-height: 1.45;
   color: var(--phone-muted);
 }
@@ -1350,7 +1152,7 @@ button.btn::after {
   align-items: baseline;
   gap: 6rpx;
   flex: none;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 700;
   color: var(--phone-muted);
 }
@@ -1408,7 +1210,7 @@ button.btn::after {
 }
 
 .step-value .step-unit {
-  font-size: 19rpx;
+  font-size: 22rpx;
   color: var(--phone-muted);
 }
 
@@ -1419,7 +1221,7 @@ button.btn::after {
   margin-top: 18rpx;
   padding: 18rpx 20rpx;
   border-radius: 22rpx;
-  font-size: 23rpx;
+  font-size: 25rpx;
   line-height: 1.5;
   font-weight: 600;
 }
@@ -1459,7 +1261,7 @@ button.btn::after {
 
 .preview-title {
   display: block;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 800;
   color: var(--phone-primary-deep);
 }
@@ -1467,7 +1269,7 @@ button.btn::after {
 .preview-summary {
   display: block;
   margin-top: 8rpx;
-  font-size: 26rpx;
+  font-size: 28rpx;
   line-height: 1.5;
   font-weight: 700;
   color: var(--phone-ink);
@@ -1476,7 +1278,7 @@ button.btn::after {
 .preview-detail {
   display: block;
   margin-top: 6rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   line-height: 1.55;
   color: var(--phone-muted);
 }
@@ -1499,7 +1301,7 @@ button.btn::after {
 
 .managed-name {
   display: block;
-  font-size: 25rpx;
+  font-size: 27rpx;
   font-weight: 700;
   color: var(--phone-ink);
 }
@@ -1507,7 +1309,7 @@ button.btn::after {
 .managed-package {
   display: block;
   margin-top: 2rpx;
-  font-size: 20rpx;
+  font-size: 24rpx;
   color: var(--phone-muted);
 }
 
@@ -1578,7 +1380,7 @@ button.btn::after {
 
 .sheet-lead {
   display: block;
-  font-size: 26rpx;
+  font-size: 28rpx;
   line-height: 1.6;
   color: var(--phone-muted);
 }
@@ -1586,7 +1388,7 @@ button.btn::after {
 .sheet-note {
   display: block;
   margin-top: 16rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   line-height: 1.6;
   color: var(--phone-muted);
 }
@@ -1640,7 +1442,7 @@ button.btn::after {
 }
 
 .duration-chip .chip-sub {
-  font-size: 20rpx;
+  font-size: 24rpx;
   color: var(--phone-muted);
 }
 
@@ -1672,7 +1474,7 @@ button.btn::after {
   border-radius: 22rpx;
   background: var(--phone-primary-soft);
   color: var(--phone-primary-deep);
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 700;
 }
 
@@ -1729,7 +1531,7 @@ button.btn::after {
 
 .family-meta {
   margin-top: 4rpx;
-  font-size: 23rpx;
+  font-size: 25rpx;
   color: var(--phone-muted);
 }
 
@@ -1744,7 +1546,7 @@ button.btn::after {
   border-radius: 999rpx;
   background: var(--phone-chip);
   color: var(--phone-muted);
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 700;
 }
 
@@ -1807,7 +1609,7 @@ button.btn::after {
 }
 
 .report-hero-unit {
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 600;
   color: var(--phone-muted);
 }
@@ -1821,7 +1623,7 @@ button.btn::after {
   flex-direction: column;
   gap: 6rpx;
   align-items: flex-end;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--phone-muted);
 }
 
@@ -1857,7 +1659,7 @@ button.btn::after {
 }
 
 .report-rate-label {
-  font-size: 21rpx;
+  font-size: 24rpx;
   color: var(--phone-muted);
 }
 
@@ -1876,7 +1678,7 @@ button.btn::after {
 .report-section-title {
   display: block;
   margin-bottom: 12rpx;
-  font-size: 23rpx;
+  font-size: 25rpx;
   font-weight: 800;
   color: var(--phone-primary-deep);
 }
@@ -1906,7 +1708,7 @@ button.btn::after {
 }
 
 .report-metric-label {
-  font-size: 20rpx;
+  font-size: 24rpx;
   color: var(--phone-muted);
 }
 
@@ -1924,7 +1726,7 @@ button.btn::after {
   padding: 16rpx 20rpx;
   border-radius: 18rpx;
   background: var(--phone-chip);
-  font-size: 23rpx;
+  font-size: 25rpx;
 }
 
 .log-time {
@@ -1961,7 +1763,7 @@ button.btn::after {
 
 .placeholder-title {
   display: block;
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 800;
   color: var(--phone-ink);
 }
@@ -1969,7 +1771,7 @@ button.btn::after {
 .placeholder-text {
   display: block;
   margin-top: 6rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   line-height: 1.55;
   color: var(--phone-muted);
 }
@@ -1992,7 +1794,7 @@ button.btn::after {
   display: flex;
   align-items: flex-start;
   gap: 14rpx;
-  font-size: 25rpx;
+  font-size: 27rpx;
   line-height: 1.6;
   color: var(--phone-ink);
 }
@@ -2018,7 +1820,7 @@ button.btn::after {
   padding: 24rpx;
   border-radius: 24rpx;
   background: var(--phone-primary-soft);
-  font-size: 25rpx;
+  font-size: 27rpx;
   line-height: 1.65;
   color: var(--phone-ink);
 }
@@ -2033,8 +1835,8 @@ button.btn::after {
   opacity: 0.86;
 }
 
-.welcome-title-next {
-  margin-top: 0;
+.welcome-title-accent {
+  color: var(--phone-primary-deep);
 }
 
 .benefit-list {
@@ -2062,12 +1864,12 @@ button.btn::after {
   border-radius: 50%;
   background: #dcf0d7;
   color: var(--phone-ok);
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 800;
 }
 
 .benefit-text {
-  font-size: 25rpx;
+  font-size: 27rpx;
   line-height: 1.5;
   font-weight: 600;
   color: var(--phone-ink);

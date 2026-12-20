@@ -1,7 +1,5 @@
 {
-  "navigationBarTitleText": "绑定电视",
   "usingComponents": {
-    "qp-feedback": "/components/feedback/index",
-    "qp-member-sheet": "/components/member-sheet/index"
+    "qp-feedback": "/components/feedback/index"
   }
 }

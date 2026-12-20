@@ -3,7 +3,7 @@ import { apiErrorCode, errorText } from "../../core/errors";
 import { formatClockFromIso, formatPairCode, localOffsetMinutes } from "../../core/format";
 import type { ResolvedBindingDto } from "../../core/types";
 import { api } from "../../utils/api";
-import { isLoggedIn, saveFamily, setFlash, updateSessionProfile } from "../../utils/session";
+import { getSession, isLoggedIn, saveFamily, updateSessionProfile } from "../../utils/session";
 
 interface ResolvedView {
   ticketId: string;
@@ -13,19 +13,24 @@ interface ResolvedView {
   validityNote: string;
 }
 
+type BindMethod = "scan" | "code";
+
 interface BindData {
   loading: boolean;
   loadingText: string;
   toast: string;
   copy: typeof APP_COPY.bind;
+  method: BindMethod;
   scanning: boolean;
   resolving: boolean;
   claiming: boolean;
   manualCode: string;
+  codeComplete: boolean;
+  codeFocus: boolean;
   error: string;
   resolved: ResolvedView | null;
   confirmLabel: string;
-  memberModal: boolean;
+  showBack: boolean;
 }
 
 function buildResolved(dto: ResolvedBindingDto): ResolvedView {
@@ -46,14 +51,17 @@ Page({
     loadingText: "加载中…",
     toast: "",
     copy: APP_COPY.bind,
+    method: "scan",
     scanning: false,
     resolving: false,
     claiming: false,
     manualCode: "",
+    codeComplete: false,
+    codeFocus: false,
     error: "",
     resolved: null,
     confirmLabel: APP_COPY.bind.confirmButtonPrefix,
-    memberModal: false,
+    showBack: false,
   } as BindData,
 
   toastTimer: null as ReturnType<typeof setTimeout> | null,
@@ -64,6 +72,9 @@ Page({
       wx.reLaunch({ url: "/pages/welcome/index" });
       return;
     }
+    const hasNativeBack = getCurrentPages().length > 1;
+    this.setData({ showBack: !hasNativeBack });
+    wx.hideHomeButton();
     if (!this.checkedFamily) {
       this.checkedFamily = true;
       void this.ensureFamily();
@@ -104,9 +115,24 @@ Page({
     const pages = getCurrentPages();
     if (pages.length > 1) {
       wx.navigateBack();
-    } else {
-      wx.reLaunch({ url: "/pages/home/index" });
+      return;
     }
+    const family = getSession()?.family ?? null;
+    wx.reLaunch({
+      url: family && family.devices.length > 0 ? "/pages/home/index" : "/pages/me/index",
+    });
+  },
+
+  onSwitchMethod(event: WechatMiniprogram.TouchEvent) {
+    if (this.data.scanning || this.data.resolving || this.data.claiming) return;
+    const raw = event.currentTarget.dataset.method;
+    if (raw !== "scan" && raw !== "code") return;
+    if (raw === this.data.method) return;
+    this.setData({
+      method: raw,
+      codeFocus: raw === "code",
+      error: "",
+    });
   },
 
   onReset() {
@@ -115,13 +141,19 @@ Page({
       resolved: null,
       error: "",
       manualCode: "",
+      codeComplete: false,
+      codeFocus: false,
       confirmLabel: APP_COPY.bind.confirmButtonPrefix,
     });
   },
 
   onManualInput(event: WechatMiniprogram.Input) {
     const digits = event.detail.value.replace(/\D+/g, "").slice(0, 6);
-    this.setData({ manualCode: digits });
+    this.setData({
+      manualCode: digits,
+      codeComplete: digits.length === 6,
+      error: "",
+    });
   },
 
   onScan() {
@@ -152,7 +184,7 @@ Page({
 
   onManualResolve() {
     if (this.data.resolving || this.data.claiming) return;
-    if (!/^\d{6}$/.test(this.data.manualCode)) {
+    if (!this.data.codeComplete) {
       this.showToast(APP_COPY.bind.missingCodeToast);
       return;
     }
@@ -160,7 +192,13 @@ Page({
   },
 
   async resolve(input: { pairCode?: string; qrPayload?: string }) {
-    this.setData({ resolving: true, error: "", loading: true, loadingText: "正在查询电视…" });
+    this.setData({
+      resolving: true,
+      error: "",
+      codeFocus: false,
+      loading: true,
+      loadingText: "正在查询电视…",
+    });
     try {
       const dto = await api.resolveBinding(input);
       const view = buildResolved(dto);
@@ -185,14 +223,8 @@ Page({
     try {
       const response = await api.claimBinding(resolved.ticketId);
       saveFamily(response.family);
-      setFlash(
-        `${APP_COPY.bind.successToastPrefix}${response.device.name}${APP_COPY.bind.successToastSuffix}`,
-      );
       wx.reLaunch({ url: "/pages/home/index" });
     } catch (error) {
-      if (apiErrorCode(error) === "DEVICE_LIMIT_REACHED") {
-        this.setData({ memberModal: true });
-      }
       const code = apiErrorCode(error);
       if (code === "BINDING_TICKET_EXPIRED" || code === "BINDING_TICKET_ALREADY_CLAIMED") {
         this.setData({ resolved: null });
@@ -203,13 +235,5 @@ Page({
     } finally {
       this.setData({ claiming: false, loading: false });
     }
-  },
-
-  onOpenMember() {
-    this.setData({ memberModal: true });
-  },
-
-  onCloseMember() {
-    this.setData({ memberModal: false });
   },
 });

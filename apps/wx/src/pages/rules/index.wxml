@@ -1,3 +1,4 @@
+<qp-nav />
 <view class="page with-tabbar">
   <view class="page-head">
     <text class="page-title">{{copy.title}}</text>

@@ -112,6 +112,32 @@ async function main(): Promise<void> {
   );
   check("dev-login expiresAt ISO", Number.isFinite(Date.parse(str(login.body.expiresAt))));
 
+  const wxEmpty = await call("POST", "/api/auth/wx-login", {
+    idem: false,
+    body: { code: "" },
+  });
+  check("wx-login empty code 422", wxEmpty.status === 422, wxEmpty.status);
+  check(
+    "wx-login empty code VALIDATION_FAILED",
+    str(asRecord(wxEmpty.body.error).code) === "VALIDATION_FAILED",
+    wxEmpty.body,
+  );
+  const wxUnknown = await call("POST", "/api/auth/wx-login", {
+    idem: false,
+    body: { code: `wx-verify-invalid-${Date.now()}` },
+  });
+  check(
+    "wx-login unknown code 401 or 503",
+    wxUnknown.status === 401 || wxUnknown.status === 503,
+    wxUnknown.status,
+  );
+  const wxUnknownCode = str(asRecord(wxUnknown.body.error).code);
+  check(
+    "wx-login unknown code error code",
+    wxUnknownCode === "WX_CODE_INVALID" || wxUnknownCode === "WX_NOT_CONFIGURED",
+    wxUnknown.body,
+  );
+
   const meBefore = await call("GET", "/api/me", { token: parentToken });
   check(
     "me 200 family null",

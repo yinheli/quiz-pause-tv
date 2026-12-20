@@ -638,7 +638,7 @@ describe("error mapping", () => {
       "免费版仅支持两套预设规则，开通会员后可自定义。",
     );
     expect(mapApiError({ code: "DEVICE_LIMIT_REACHED" })).toBe(
-      "免费版只能绑定 1 台电视；会员可绑定多台。",
+      "绑定数量已达上限，暂时不能绑定更多电视。",
     );
     expect(mapApiError({ code: "BINDING_CODE_INVALID" })).toContain("配对码或二维码");
     expect(mapApiError({ code: "BINDING_TICKET_EXPIRED" })).toContain("刷新");

@@ -1,4 +1,4 @@
-import type { DevLoginResponse, FamilyDto, ParentDto, RuleDeviceEffectDto } from "../core/types";
+import type { FamilyDto, LoginResponse, ParentDto, RuleDeviceEffectDto } from "../core/types";
 
 export interface SessionState {
   token: string;
@@ -20,13 +20,11 @@ interface PendingSyncRecord {
 
 const SESSION_KEY = "qp_session";
 const DEV_USER_KEY = "qp_dev_user_id";
-const API_BASE_KEY = "qp_api_base";
 const DRAFT_KEY = "qp_create_family_draft";
 const PENDING_SYNC_KEY = "qp_pending_sync";
 const DEFAULT_API_BASE = "http://localhost:8789";
 
 let sessionCache: SessionState | null | undefined;
-let flashMessage = "";
 
 function safeGet<T>(key: string): T | null {
   try {
@@ -82,7 +80,7 @@ export function saveSession(session: SessionState): void {
   safeSet(SESSION_KEY, session);
 }
 
-export function saveLogin(response: DevLoginResponse): SessionState {
+export function saveLogin(response: LoginResponse): SessionState {
   const session: SessionState = {
     token: response.token,
     tokenType: "Bearer",
@@ -110,7 +108,6 @@ export function clearSession(): void {
   sessionCache = null;
   safeRemove(SESSION_KEY);
   safeRemove(PENDING_SYNC_KEY);
-  flashMessage = "";
 }
 
 export function isLoggedIn(): boolean {
@@ -136,21 +133,8 @@ export function getDevUserId(): string {
   return created;
 }
 
-export function setDevUserId(value: string): void {
-  const trimmed = value.trim();
-  if (trimmed.length > 0) safeSet(DEV_USER_KEY, trimmed);
-}
-
 export function getApiBase(): string {
-  const stored = safeGet<string>(API_BASE_KEY);
-  const raw =
-    typeof stored === "string" && stored.trim().length > 0 ? stored.trim() : DEFAULT_API_BASE;
-  return raw.replace(/\/+$/, "");
-}
-
-export function setApiBase(value: string): void {
-  const trimmed = value.trim().replace(/\/+$/, "");
-  if (trimmed.length > 0) safeSet(API_BASE_KEY, trimmed);
+  return DEFAULT_API_BASE;
 }
 
 export function loadFamilyDraft(): FamilyDraft {
@@ -198,12 +182,19 @@ export function clearPendingSync(): void {
   safeRemove(PENDING_SYNC_KEY);
 }
 
-export function setFlash(message: string): void {
-  flashMessage = message;
+export function landingUrlForFamily(family: FamilyDto | null): string {
+  if (!family) return "/pages/create-family/index";
+  return family.devices.length > 0 ? "/pages/home/index" : "/pages/bind/index";
 }
 
-export function takeFlash(): string {
-  const message = flashMessage;
-  flashMessage = "";
-  return message;
+export function openLandingForFamily(family: FamilyDto | null): void {
+  const url = landingUrlForFamily(family);
+  if (url === "/pages/home/index") {
+    wx.reLaunch({ url });
+    return;
+  }
+  wx.navigateTo({
+    url,
+    fail: () => wx.reLaunch({ url }),
+  });
 }

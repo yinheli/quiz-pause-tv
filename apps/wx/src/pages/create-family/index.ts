@@ -1,15 +1,16 @@
 import { APP_COPY } from "../../core/copy";
 import { apiErrorCode, errorText } from "../../core/errors";
-import { AGE_TIER_CHOICES, isAgeTier } from "../../core/rules";
+import { AGE_TIER_CHOICES, AGE_TIERS, isAgeTier } from "../../core/rules";
 import type { AgeTier, FamilyDto } from "../../core/types";
 import { api } from "../../utils/api";
 import {
   clearFamilyDraft,
+  getSession,
   isLoggedIn,
   loadFamilyDraft,
+  openLandingForFamily,
   saveFamily,
   saveFamilyDraft,
-  setFlash,
   updateSessionProfile,
 } from "../../utils/session";
 
@@ -34,6 +35,8 @@ interface CreateFamilyData {
   missingAgeToast: string;
 }
 
+const DEFAULT_AGE_TIER = AGE_TIERS[0];
+
 function buildChoices(selected: string): AgeChoiceView[] {
   return AGE_TIER_CHOICES.map((choice) => ({
     tier: choice.tier,
@@ -50,9 +53,9 @@ Page({
     toast: "",
     copy: APP_COPY.createFamily,
     nickname: "",
-    ageTier: "",
-    ageChoices: buildChoices(""),
-    canSubmit: false,
+    ageTier: DEFAULT_AGE_TIER,
+    ageChoices: buildChoices(DEFAULT_AGE_TIER),
+    canSubmit: true,
     submitLabel: APP_COPY.createFamily.submitButton,
     fineprint: APP_COPY.createFamily.fineprint,
     missingAgeToast: APP_COPY.createFamily.missingAgeToast,
@@ -61,21 +64,37 @@ Page({
   toastTimer: null as ReturnType<typeof setTimeout> | null,
   checkedExisting: false,
   submitting: false,
+  editing: false,
+
+  applyEditMode(family: FamilyDto) {
+    this.editing = true;
+    this.setData({
+      nickname: family.childNickname ?? "",
+      ageTier: family.ageTier,
+      ageChoices: buildChoices(family.ageTier),
+      canSubmit: true,
+      submitLabel: APP_COPY.createFamily.saveEditButton,
+    });
+  },
 
   onLoad() {
     const draft = loadFamilyDraft();
-    const ageTier = isAgeTier(draft.ageTier) ? draft.ageTier : "";
     this.setData({
       nickname: draft.nickname,
-      ageTier,
-      ageChoices: buildChoices(ageTier),
-      canSubmit: Boolean(ageTier),
+      ageTier: DEFAULT_AGE_TIER,
+      ageChoices: buildChoices(DEFAULT_AGE_TIER),
+      canSubmit: true,
     });
   },
 
   onShow() {
     if (!isLoggedIn()) {
       wx.reLaunch({ url: "/pages/welcome/index" });
+      return;
+    }
+    const family = getSession()?.family ?? null;
+    if (family) {
+      this.applyEditMode(family);
       return;
     }
     if (!this.checkedExisting) {
@@ -105,7 +124,7 @@ Page({
       updateSessionProfile(me.parent, me.family);
       if (me.family) {
         clearFamilyDraft();
-        wx.reLaunch({ url: "/pages/home/index" });
+        openLandingForFamily(me.family);
         return;
       }
     } catch (error) {
@@ -144,24 +163,37 @@ Page({
       return;
     }
     this.submitting = true;
-    this.setData({ loading: true, loadingText: "正在创建家庭…" });
+    this.setData({ loading: true, loadingText: this.editing ? "正在保存…" : "正在创建家庭…" });
     try {
       const nickname = this.data.nickname.trim();
+      if (this.editing) {
+        const updated = await api.updateFamily({
+          childNickname: nickname.length > 0 ? nickname : null,
+          ageTier: this.data.ageTier,
+        });
+        saveFamily(updated);
+        clearFamilyDraft();
+        openLandingForFamily(updated);
+        return;
+      }
       const family: FamilyDto = await api.createFamily({
         childNickname: nickname.length > 0 ? nickname : null,
         ageTier: this.data.ageTier,
       });
       saveFamily(family);
       clearFamilyDraft();
-      setFlash(APP_COPY.createFamily.createdToast);
-      wx.reLaunch({ url: "/pages/home/index" });
+      openLandingForFamily(family);
     } catch (error) {
       if (apiErrorCode(error) === "FAMILY_EXISTS") {
         try {
           const me = await api.me();
           updateSessionProfile(me.parent, me.family);
           clearFamilyDraft();
-          wx.reLaunch({ url: me.family ? "/pages/home/index" : "/pages/me/index" });
+          if (me.family) {
+            openLandingForFamily(me.family);
+          } else {
+            wx.reLaunch({ url: "/pages/me/index" });
+          }
           return;
         } catch (recoverError) {
           this.showToast(errorText(recoverError));

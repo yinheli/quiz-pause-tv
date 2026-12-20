@@ -1,0 +1,11 @@
+<view class="nav-wrap" style="height: {{totalHeight}}px;">
+  <view class="nav" style="height: {{totalHeight}}px; padding-top: {{statusBarHeight}}px;">
+    <view
+      class="nav-inner"
+      style="height: {{navBarHeight}}px; padding-right: {{rightPadding}}px;"
+    >
+      <image class="nav-logo" src="/assets/yaya.png" mode="aspectFit" aria-hidden="true" />
+      <text class="nav-title">{{title}}</text>
+    </view>
+  </view>
+</view>

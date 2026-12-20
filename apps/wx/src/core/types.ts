@@ -128,7 +128,11 @@ export interface DevLoginRequest {
   displayName?: string;
 }
 
-export interface DevLoginResponse {
+export interface WxLoginRequest {
+  code: string;
+}
+
+export interface LoginResponse {
   token: string;
   tokenType: "Bearer";
   expiresAt: string;

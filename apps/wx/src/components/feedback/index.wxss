@@ -24,7 +24,7 @@
 }
 
 .fb-toast-text {
-  font-size: 25rpx;
+  font-size: 27rpx;
   line-height: 1.5;
   font-weight: 600;
 }
@@ -65,7 +65,7 @@
 }
 
 .fb-loading-text {
-  font-size: 25rpx;
+  font-size: 27rpx;
   font-weight: 700;
   color: #33241a;
 }

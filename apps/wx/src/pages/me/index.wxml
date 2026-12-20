@@ -1,3 +1,4 @@
+<qp-nav />
 <view class="page with-tabbar">
   <view class="card family-card">
     <view class="family-avatar">{{avatarInitial}}</view>

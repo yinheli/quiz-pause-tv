@@ -24,12 +24,22 @@ import {
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
-export const parents = pgTable("parents", {
-  id: text("id").primaryKey(),
-  devUserId: text("dev_user_id").notNull().unique(),
-  displayName: text("display_name").notNull(),
-  createdAt: timestamptz("created_at").notNull(),
-});
+export const parents = pgTable(
+  "parents",
+  {
+    id: text("id").primaryKey(),
+    devUserId: text("dev_user_id").unique(),
+    wxOpenid: text("wx_openid").unique(),
+    displayName: text("display_name").notNull(),
+    createdAt: timestamptz("created_at").notNull(),
+  },
+  (table) => [
+    check(
+      "parents_identity_check",
+      sql`${table.devUserId} is not null or ${table.wxOpenid} is not null`,
+    ),
+  ],
+);
 
 export const parentSessions = pgTable(
   "parent_sessions",
