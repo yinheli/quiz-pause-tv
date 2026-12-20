@@ -22,8 +22,8 @@ apps/
                       kotlinx.serialization), Gradle 8.9
 ```
 
-Root files include `README.md` (single public entry point), `AGENTS.md` (this contract),
-`moon.yml`, `.oxlintrc.json` / `.oxfmtrc.json`, `typos.toml`, and the workspace config.
+Root files include `README.md` (intentionally only the project title), `AGENTS.md` (this
+contract), `moon.yml`, `.oxlintrc.json` / `.oxfmtrc.json`, `typos.toml`, and the workspace config.
 
 Module boundaries are one-way:
 
@@ -114,12 +114,28 @@ bun bin/verify.ts --only shared,wx
 ```
 
 Groups: `repo`, `shared`, `api`, `tv`, `wx`, `site`, `console`. The `api` group starts local
-PostgreSQL when it is not reachable outside CI, then runs migrate, seed, tests, build, and a
-`/health` smoke check. The `repo` group runs Oxc lint/format (`bun run lint`, i.e.
+PostgreSQL when it is not reachable outside CI, then runs check, Drizzle migration consistency
+(`db:check`), migrate, seed, tests, build, and a `/health` smoke check. The `repo` group runs Oxc lint/format (`bun run lint`, i.e.
 `oxlint --deny-warnings && oxfmt --check .`), typos, script tests, and the HEAD commit check.
 
 Type-check any package or app with `bun check --no-script` (each package's `check` script does
 this). Always pass `--no-script`; otherwise Bun finds the same-named `check` script and recurses.
+
+Local development:
+
+```bash
+bun install
+moon run root:infra-up
+bun run --cwd apps/api migrate
+bun run --cwd apps/api seed          # SEED_DEMO=1 adds a demo family
+bun run --cwd apps/api dev           # http://localhost:8787, health check GET /health
+bun run --cwd apps/console dev       # Vite on 5173, proxies /api to 127.0.0.1:8787
+bun run --cwd apps/site dev
+bun run --cwd apps/wx verify:api     # optional API field-alignment check
+```
+
+Copy `apps/api/.env.example` to `apps/api/.env` to override local port, database URL, or admin
+token; the local example admin token is `dev-console-admin-token`.
 
 Database migrations:
 
@@ -163,7 +179,7 @@ Run the checks for every module you touched, then confirm the result yourself:
 | `apps/tv`                               | `bun bin/verify.ts --only tv`                                                                                                                    |
 | `apps/site`                             | `bun bin/verify.ts --only site`                                                                                                                  |
 | `apps/console`                          | `bun bin/verify.ts --only console`                                                                                                               |
-| root scripts, config, README, or CI     | `bun bin/verify.ts --only repo` and any affected group                                                                                           |
+| root scripts, config, or CI             | `bun bin/verify.ts --only repo` and any affected group                                                                                           |
 | anything before finishing a task        | `moon run root:verify` when the environment supports every group                                                                                 |
 
 Never claim a check passed unless it actually ran and succeeded. If a check could not run, say so
@@ -250,13 +266,13 @@ loops.
 
 ## Documentation and public repository hygiene
 
-- `README.md` is the single public entry point and follows a community-style structure: project
-  overview and defense boundaries, repository map, environment requirements, quick start,
-  database/Drizzle workflow, common commands, tests/CI, commit conventions, license and
-  third-party notices. Do not add per-package or per-app README files; module details belong in
-  code or internal notes that stay out of the public repository.
+- Root `README.md` intentionally contains only the project title (`# QuizPause TV`). Do not add
+  overview, setup, command, or product content to it. `AGENTS.md` is the public engineering
+  contract; module details belong in code or internal notes that stay out of the public
+  repository.
 - Keep `LICENSE` intact; the code remains all rights reserved. Third-party components retain
-  their own licenses; ZXing core and kotlinx.serialization are Apache-2.0.
+  their own licenses; ZXing core and kotlinx.serialization are Apache-2.0. The TV app ships its
+  `THIRD_PARTY_NOTICES.md` alongside its assets; keep it current when changing TV dependencies.
 - `deploy/` and the production setup are prepared but not live. Do not deploy or add production
   secrets without explicit approval and confirmed infrastructure readiness.
 - This repository is public. Do not add internal product documentation, research notes, real
