@@ -52,8 +52,12 @@ jobs:
             push)
               if [ -z "${PUSH_BEFORE}" ] || [ "${PUSH_BEFORE}" = "0000000000000000000000000000000000000000" ]; then
                 echo "Skipping commit check: no previous commit to compare."
-              else
+              elif git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
                 bun bin/check-commits.ts --range "${PUSH_BEFORE}..${PUSH_AFTER}"
+              else
+                echo "Previous commit is not in history (force push); checking the pushed head only."
+                git log -1 --format=%B "${PUSH_AFTER}" > "${RUNNER_TEMP}/commit-message.txt"
+                bun bin/check-commits.ts --message "${RUNNER_TEMP}/commit-message.txt"
               fi
               ;;
             *)
@@ -95,10 +99,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Install Android SDK packages
-        run: sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=${sdk}" >> "${GITHUB_ENV}"
+          echo "ANDROID_SDK_ROOT=${sdk}" >> "${GITHUB_ENV}"
+          sm="$(command -v sdkmanager || echo "${sdk}/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "${sm}" --licenses > /dev/null || true
+          "${sm}" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK and run unit tests
