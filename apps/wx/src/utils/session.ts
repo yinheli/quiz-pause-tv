@@ -193,6 +193,15 @@ export function openLandingForFamily(family: FamilyDto | null): void {
     wx.reLaunch({ url });
     return;
   }
+  const pages = getCurrentPages();
+  const current = pages[pages.length - 1]?.route ?? "";
+  if (current === "pages/welcome/index" && url === "/pages/bind/index") {
+    wx.navigateTo({
+      url: "/pages/create-family/index",
+      fail: () => wx.reLaunch({ url: "/pages/create-family/index" }),
+    });
+    return;
+  }
   wx.navigateTo({
     url,
     fail: () => wx.reLaunch({ url }),

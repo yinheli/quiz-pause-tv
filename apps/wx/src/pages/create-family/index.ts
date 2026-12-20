@@ -123,9 +123,9 @@ Page({
       const me = await api.me();
       updateSessionProfile(me.parent, me.family);
       if (me.family) {
+        saveFamily(me.family);
         clearFamilyDraft();
-        openLandingForFamily(me.family);
-        return;
+        this.applyEditMode(me.family);
       }
     } catch (error) {
       this.showToast(errorText(error));

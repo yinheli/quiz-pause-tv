@@ -119,7 +119,7 @@ Page({
     }
     const family = getSession()?.family ?? null;
     wx.reLaunch({
-      url: family && family.devices.length > 0 ? "/pages/home/index" : "/pages/me/index",
+      url: family && family.devices.length > 0 ? "/pages/home/index" : "/pages/create-family/index",
     });
   },
 
@@ -208,9 +208,7 @@ Page({
         confirmLabel: `${APP_COPY.bind.confirmButtonPrefix}「${view.deviceName}」`,
       });
     } catch (error) {
-      const message = errorText(error);
-      this.setData({ resolved: null, error: message });
-      if (message) this.showToast(message);
+      this.setData({ resolved: null, error: errorText(error) });
     } finally {
       this.setData({ resolving: false, loading: false });
     }
@@ -229,9 +227,7 @@ Page({
       if (code === "BINDING_TICKET_EXPIRED" || code === "BINDING_TICKET_ALREADY_CLAIMED") {
         this.setData({ resolved: null });
       }
-      const message = errorText(error);
-      this.setData({ error: message });
-      if (message) this.showToast(message);
+      this.setData({ error: errorText(error) });
     } finally {
       this.setData({ claiming: false, loading: false });
     }

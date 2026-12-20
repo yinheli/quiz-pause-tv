@@ -503,9 +503,7 @@ Page({
     const minutes = modal.custom ? modal.customMinutes : modal.duration;
     const validation = validateUnlockDuration(minutes, this.data.memberActive);
     if (!validation.ok) {
-      const message = validation.errors.join("；");
-      this.patchUnlockModal({ error: message });
-      this.showToast(message);
+      this.patchUnlockModal({ error: validation.errors.join("；") });
       return;
     }
     const mode = modal.mode;
@@ -539,7 +537,6 @@ Page({
           await this.refresh(false);
         } else {
           this.patchUnlockModal({ submitting: false, error: message });
-          this.showToast(message);
         }
       }
     })();
