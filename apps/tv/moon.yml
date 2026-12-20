@@ -1,0 +1,3 @@
+tasks:
+  check:
+    script: 'echo "tv:check placeholder"'

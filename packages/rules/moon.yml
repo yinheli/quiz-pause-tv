@@ -1,0 +1,5 @@
+tasks:
+  check:
+    command: "bun run check"
+  test:
+    command: "bun run test"

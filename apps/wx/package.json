@@ -1,0 +1,9 @@
+{
+  "name": "@quiz-pause/wx",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "echo \"wx:check placeholder\"",
+    "test": "echo \"wx:test placeholder\""
+  }
+}

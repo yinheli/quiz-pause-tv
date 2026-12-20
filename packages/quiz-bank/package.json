@@ -1,0 +1,8 @@
+{
+  "name": "@quiz-pause/quiz-bank",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "echo \"quiz-bank:check placeholder\""
+  }
+}

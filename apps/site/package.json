@@ -1,0 +1,9 @@
+{
+  "name": "@quiz-pause/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "echo \"site:check placeholder\"",
+    "build": "echo \"site:build placeholder\""
+  }
+}

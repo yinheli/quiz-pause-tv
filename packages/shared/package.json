@@ -1,0 +1,8 @@
+{
+  "name": "@quiz-pause/shared",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "echo \"shared:check placeholder\""
+  }
+}

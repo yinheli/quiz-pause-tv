@@ -1,0 +1,28 @@
+[files]
+extend-exclude = [
+  ".git",
+  "local",
+  "AGENTS.local.md",
+  ".agents",
+  ".pi",
+  "skills-lock.json",
+  "node_modules",
+  "dist",
+  "build",
+  ".gradle",
+  ".kotlin",
+  ".moon/cache",
+  ".data",
+  "bun.lock",
+]
+
+[default]
+locale = "en"
+unicode = true
+extend-ignore-re = [
+  "\\b[0-9a-fA-F]{7,40}\\b",
+]
+
+[default.extend-words]
+quizpause = "quizpause"
+touristappid = "touristappid"

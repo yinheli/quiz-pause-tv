@@ -1,0 +1,10 @@
+{
+  "name": "@quiz-pause/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "echo \"api:check placeholder\"",
+    "test": "echo \"api:test placeholder\"",
+    "build": "echo \"api:build placeholder\""
+  }
+}

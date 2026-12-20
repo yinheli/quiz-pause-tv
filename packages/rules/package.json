@@ -1,0 +1,9 @@
+{
+  "name": "@quiz-pause/rules",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "echo \"rules:check placeholder\"",
+    "test": "echo \"rules:test placeholder\""
+  }
+}

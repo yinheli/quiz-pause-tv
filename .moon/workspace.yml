@@ -1,0 +1,22 @@
+projects:
+  root: "."
+  shared: "packages/shared"
+  rules: "packages/rules"
+  quiz-bank: "packages/quiz-bank"
+  site: "apps/site"
+  api: "apps/api"
+  console: "apps/console"
+  wx: "apps/wx"
+  tv: "apps/tv"
+
+vcs:
+  defaultBranch: "main"
+  provider: "github"
+
+telemetry: false
+versionConstraint: ">=2.6.8"
+
+pipeline:
+  installDependencies: false
+  syncProjects: false
+  syncWorkspace: false

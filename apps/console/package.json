@@ -1,0 +1,9 @@
+{
+  "name": "@quiz-pause/console",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "echo \"console:check placeholder\"",
+    "build": "echo \"console:build placeholder\""
+  }
+}

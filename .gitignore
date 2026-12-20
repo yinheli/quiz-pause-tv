@@ -1,0 +1,41 @@
+# Counter the global dotfile ignore for tracked configuration.
+!.gitignore
+!.gitattributes
+!.editorconfig
+!.prototools
+!.moon/
+!.github/
+
+# Local-only product docs and agent state.
+local/
+AGENTS.local.md
+.agents/
+.pi/
+skills-lock.json
+
+# Local data directory.
+.data/
+
+# Dependencies and build output.
+node_modules/
+dist/
+build/
+.gradle/
+.kotlin/
+local.properties
+
+# Environment and secrets.
+.env*
+!.env.example
+*.jks
+*.keystore
+
+# Moon cache.
+.moon/cache/
+
+# OS, editor, and logs.
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
