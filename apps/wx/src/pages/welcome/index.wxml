@@ -1,10 +1,17 @@
 <view class="page">
   <view class="welcome-mark">
-    <view class="sprout">
-      <view class="leaf leaf-left"></view>
-      <view class="leaf leaf-right"></view>
-      <view class="leaf leaf-bud"></view>
-      <view class="stem"></view>
+    <view class="brand-sprout">
+      <view class="brand-stem"></view>
+      <view class="brand-leaf brand-leaf-left"></view>
+      <view class="brand-leaf brand-leaf-right"></view>
+      <view class="brand-bud"></view>
+    </view>
+    <view class="brand-face">
+      <view class="brand-eye brand-eye-left"></view>
+      <view class="brand-eye brand-eye-right"></view>
+      <view class="brand-cheek brand-cheek-left"></view>
+      <view class="brand-cheek brand-cheek-right"></view>
+      <view class="brand-smile"></view>
     </view>
   </view>
 

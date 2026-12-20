@@ -378,63 +378,135 @@ button.btn::after {
   color: var(--phone-muted);
 }
 
-.sprout {
-  position: relative;
-  width: 64rpx;
-  height: 64rpx;
-}
-
-.sprout .stem {
-  position: absolute;
-  left: 29rpx;
-  bottom: 4rpx;
-  width: 6rpx;
-  height: 34rpx;
-  border-radius: 6rpx;
-  background: var(--phone-leaf);
-}
-
-.sprout .leaf {
-  position: absolute;
-  width: 28rpx;
-  height: 20rpx;
-  border-radius: 28rpx 4rpx 28rpx 4rpx;
-  background: var(--phone-leaf);
-}
-
-.sprout .leaf-left {
-  left: 4rpx;
-  top: 10rpx;
-  transform: rotate(-16deg);
-}
-
-.sprout .leaf-right {
-  right: 4rpx;
-  top: 16rpx;
-  border-radius: 4rpx 28rpx 4rpx 28rpx;
-  transform: rotate(16deg);
-}
-
-.sprout .leaf-bud {
-  position: absolute;
-  left: 25rpx;
-  top: 4rpx;
-  width: 14rpx;
-  height: 18rpx;
-  border-radius: 50% 50% 50% 50%;
-  background: var(--phone-sun);
-}
-
 .welcome-mark {
   position: relative;
   width: 104rpx;
   height: 104rpx;
-  border-radius: 34rpx;
+  box-sizing: border-box;
+  border: 6rpx solid var(--phone-line-strong);
+  border-radius: 32rpx;
   background: var(--phone-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10rpx 0 rgba(58, 42, 32, 0.14);
+  box-shadow: 0 10rpx 0 var(--phone-pop-shadow);
+  transform: rotate(-3deg);
+}
+
+.brand-sprout {
+  position: absolute;
+  left: 50%;
+  top: 2rpx;
+  width: 64rpx;
+  height: 38rpx;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.brand-stem {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 8rpx;
+  height: 24rpx;
+  box-sizing: border-box;
+  border: 3rpx solid var(--phone-line-strong);
+  border-radius: 4rpx;
+  background: var(--phone-leaf);
+  transform: translateX(-50%);
+}
+
+.brand-leaf {
+  position: absolute;
+  top: 12rpx;
+  width: 30rpx;
+  height: 17rpx;
+  box-sizing: border-box;
+  border: 3rpx solid var(--phone-line-strong);
+  background: var(--phone-leaf);
+}
+
+.brand-leaf-left {
+  left: 0;
+  border-radius: 100% 10% 100% 10%;
+  transform: rotate(-18deg);
+}
+
+.brand-leaf-right {
+  right: 0;
+  border-radius: 10% 100% 10% 100%;
+  transform: rotate(18deg);
+}
+
+.brand-bud {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 14rpx;
+  height: 16rpx;
+  box-sizing: border-box;
+  border: 3rpx solid var(--phone-line-strong);
+  border-radius: 50%;
+  background: var(--phone-sun);
+  transform: translateX(-50%);
+}
+
+.brand-face {
+  position: absolute;
+  left: 50%;
+  bottom: 8rpx;
+  width: 64rpx;
+  height: 64rpx;
+  box-sizing: border-box;
+  border: 6rpx solid var(--phone-line-strong);
+  border-radius: 50%;
+  background: #f5ac76;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.brand-eye {
+  position: absolute;
+  top: 21rpx;
+  width: 7rpx;
+  height: 7rpx;
+  border-radius: 50%;
+  background: var(--phone-line-strong);
+}
+
+.brand-eye-left {
+  left: 10rpx;
+}
+
+.brand-eye-right {
+  right: 10rpx;
+}
+
+.brand-cheek {
+  position: absolute;
+  top: 30rpx;
+  width: 9rpx;
+  height: 6rpx;
+  border-radius: 50%;
+  background: #f28b82;
+  opacity: 0.6;
+}
+
+.brand-cheek-left {
+  left: 4rpx;
+}
+
+.brand-cheek-right {
+  right: 4rpx;
+}
+
+.brand-smile {
+  position: absolute;
+  left: 50%;
+  bottom: 8rpx;
+  width: 18rpx;
+  height: 12rpx;
+  box-sizing: border-box;
+  border-bottom: 4rpx solid var(--phone-line-strong);
+  border-radius: 0 0 16rpx 16rpx;
+  transform: translateX(-50%);
 }
 
 .welcome-title {

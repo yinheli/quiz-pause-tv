@@ -32,12 +32,7 @@ export function Layout({
     <div className="min-h-screen md:flex">
       <aside className="border-b border-border bg-card md:min-h-screen md:w-56 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center gap-2.5 px-4 py-4 md:px-5">
-          <span
-            className="flex size-9 items-center justify-center rounded-lg bg-foreground text-base font-bold text-sun"
-            aria-hidden="true"
-          >
-            答
-          </span>
+          <img src="/favicon.svg" alt="" className="size-9 shrink-0" />
           <div className="leading-tight">
             <div className="text-sm font-bold text-foreground">答题续看</div>
             <div className="text-xs text-muted-foreground">运营后台</div>

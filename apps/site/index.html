@@ -3,16 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>答题续看 · QuizPause TV — 到点了，先答一题，再继续看</title>
+    <title>答题续看 · QuizPause TV — 孩子的动画片，不用硬关</title>
     <meta
       name="description"
-      content="答题续看是给 3–10 岁孩子的电视时间守护工具：到点不硬关，先答一题，答对续看；每日硬上限守住底线，家长手机端可限时临时解除。无广告、无第三方追踪。"
+      content="答题续看是给 3–10 岁孩子的电视时间守护：到点了电视先暂停，孩子答一道小题就能继续看十分钟；每天最多看多久，由家长设的硬上限守住。无广告，无第三方追踪。"
     />
     <meta name="theme-color" content="#fff2d8" />
     <meta property="og:title" content="答题续看 · QuizPause TV" />
     <meta
       property="og:description"
-      content="到点了，不硬关。先答一题，再继续看。给 3–10 岁孩子的电视时间守护。"
+      content="孩子的动画片，不用硬关。到点了先答一题，答对再继续看；真正的底线，由你设的硬上限守住。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/og.svg" />
@@ -26,39 +26,67 @@
       <div class="wrap header-inner">
         <a class="brand" href="#top" aria-label="答题续看首页">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48" role="img" focusable="false">
-              <rect width="48" height="48" rx="14" fill="#e8653b" />
-              <circle cx="24" cy="21" r="9" fill="#ffc857" stroke="#3a2a20" stroke-width="2.5" />
+            <svg viewBox="0 0 64 64" focusable="false">
+              <rect
+                x="3"
+                y="3"
+                width="58"
+                height="58"
+                rx="17"
+                fill="#e8653b"
+                stroke="#3a2a20"
+                stroke-width="4"
+              />
+              <path d="M32 24V13" stroke="#3a2a20" stroke-width="7.5" stroke-linecap="round" />
+              <path d="M32 24V13" stroke="#6fa977" stroke-width="3.5" stroke-linecap="round" />
               <path
-                d="M24 8V5M35 13l2.2-2.2M13 13l-2.2-2.2"
+                d="M32 22C24 22 17 17 15 9c8 0 15 5 17 13Z"
+                fill="#6fa977"
+                stroke="#3a2a20"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M32 22c8 0 15-5 17-13-8 0-15 5-17 13Z"
+                fill="#6fa977"
+                stroke="#3a2a20"
+                stroke-width="3"
+                stroke-linejoin="round"
+              />
+              <ellipse
+                cx="32"
+                cy="10"
+                rx="4.4"
+                ry="5.4"
+                fill="#ffc857"
+                stroke="#3a2a20"
+                stroke-width="2.6"
+              />
+              <circle cx="32" cy="40" r="16.5" fill="#f5ac76" stroke="#3a2a20" stroke-width="3.4" />
+              <circle cx="25.4" cy="39" r="2.2" fill="#3a2a20" />
+              <circle cx="38.6" cy="39" r="2.2" fill="#3a2a20" />
+              <path
+                d="M26.2 45c3.3 3.8 8.3 3.8 11.6 0"
+                fill="none"
                 stroke="#3a2a20"
                 stroke-width="2.5"
                 stroke-linecap="round"
               />
-              <path
-                d="M15 37c3.2-6.4 14.8-6.4 18 0"
-                fill="#6fa977"
-                stroke="#3a2a20"
-                stroke-width="2.5"
-                stroke-linejoin="round"
-              />
+              <ellipse cx="20.4" cy="44.6" rx="3.2" ry="2.1" fill="#f28b82" opacity="0.6" />
+              <ellipse cx="43.6" cy="44.6" rx="3.2" ry="2.1" fill="#f28b82" opacity="0.6" />
             </svg>
           </span>
-          <span class="brand-text">
-            <strong>答题续看</strong>
-            <small>QuizPause TV</small>
-          </span>
+          <span class="brand-name">答题续看</span>
         </a>
 
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
           菜单
         </button>
         <nav class="site-nav" id="site-nav" aria-label="页面导航">
-          <a href="#how">怎么工作</a>
-          <a href="#modes">两种模式</a>
-          <a href="#boundary">守护边界</a>
-          <a href="#privacy">隐私承诺</a>
-          <a href="#devices">设备与上线</a>
+          <a href="#how">怎么弹题</a>
+          <a href="#limit">硬上限</a>
+          <a href="#parent">家长解除</a>
+          <a href="#download">安装</a>
         </nav>
       </div>
     </header>
@@ -67,371 +95,468 @@
       <section class="hero" id="top">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow">给 3–10 岁孩子的电视时间守护</p>
-            <h1>
-              到点了，不硬关。<br />
-              <span class="accent-ink">先答一题，再继续看。</span>
-            </h1>
+            <h1>孩子的动画片，<br /><span class="hero-mark">不用硬关。</span></h1>
             <p class="lead">
-              到点不会直接切断动画片，而是弹出一道温和的小题。答对可以再争取一会儿，
-              真正的健康底线由爸爸妈妈设好的每日硬上限守住。
+              到点了，电视会先暂停，孩子答一道小题，自己争取再看十分钟。真正的底线，由你设好的硬上限守住。
             </p>
+            <p class="hero-meta">给 3–10 岁孩子 · Android TV / 电视盒子 · 家长端微信小程序</p>
             <div class="hero-actions">
-              <a class="button primary" href="#how">看看怎么工作</a>
-              <a class="button ghost" href="#boundary">先看守护边界</a>
+              <a class="button-primary" href="#how">看看它怎么弹题</a>
+              <a class="text-link" href="#boundary">先看守护边界</a>
             </div>
-            <ul class="trust-list" aria-label="产品承诺">
-              <li>无广告</li>
-              <li>无第三方追踪</li>
-              <li>只在受管视频里计时</li>
+          </div>
+
+          <div class="hero-stage" aria-label="电视正在播放动画片，今天已看 10 分钟">
+            <div class="tv">
+              <div class="tv-screen">
+                <img
+                  class="tv-scene-art"
+                  src="/illustrations/scene.svg"
+                  alt=""
+                  width="1280"
+                  height="720"
+                  aria-hidden="true"
+                />
+                <div class="tv-hud">
+                  <span class="tv-badge">
+                    <span class="play-triangle" aria-hidden="true"></span>
+                    动画片
+                  </span>
+                  <span class="tv-clock">今天已看 10:00 / 30:00</span>
+                </div>
+                <div class="tv-progress" aria-hidden="true">
+                  <span style="width: 33%"></span>
+                </div>
+              </div>
+            </div>
+            <img
+              class="hero-yaya"
+              src="/illustrations/yaya.svg"
+              alt=""
+              width="116"
+              height="113"
+              aria-hidden="true"
+            />
+            <p class="tv-caption">看满 10 分钟，屏幕会停一下</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section how" id="how">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>到点了，它会先暂停，<br class="wide-only" />出一道小题。</h2>
+            <p class="section-lead">
+              看满 10 分钟，视频会静音并遮住，弹出一道图画小题。答对就继续看，答错也能再试。
+            </p>
+          </div>
+
+          <div class="quiz-stage" data-quiz data-reveal>
+            <div class="tv">
+              <div class="tv-screen">
+                <img
+                  class="tv-scene-art is-dim"
+                  src="/illustrations/scene.svg"
+                  alt=""
+                  width="1280"
+                  height="720"
+                  aria-hidden="true"
+                />
+                <div class="scene-scrim"></div>
+
+                <div class="quiz-clock">
+                  <span class="tv-clock">今天已看 10:00 / 30:00</span>
+                </div>
+
+                <div class="quiz-card">
+                  <div class="quiz-panel" data-quiz-question>
+                    <p class="quiz-kicker">到点啦，答一题继续看</p>
+                    <h3 class="quiz-prompt">小兔有 3 根胡萝卜，妈妈又给了 2 根，一共有几根？</h3>
+                    <div class="quiz-visual" aria-hidden="true">
+                      <span class="carrot-group">
+                        <img src="/icons/carrot.svg" alt="" width="36" height="36" />
+                        <img src="/icons/carrot.svg" alt="" width="36" height="36" />
+                        <img src="/icons/carrot.svg" alt="" width="36" height="36" />
+                      </span>
+                      <span class="quiz-plus">+</span>
+                      <span class="carrot-group">
+                        <img src="/icons/carrot.svg" alt="" width="36" height="36" />
+                        <img src="/icons/carrot.svg" alt="" width="36" height="36" />
+                      </span>
+                    </div>
+                    <div class="quiz-options">
+                      <button class="quiz-option is-numeric" type="button" data-option="wrong">
+                        <span class="option-number">4</span>
+                        <span class="option-unit">根</span>
+                      </button>
+                      <button class="quiz-option is-numeric" type="button" data-option="correct">
+                        <span class="option-number">5</span>
+                        <span class="option-unit">根</span>
+                      </button>
+                      <button class="quiz-option is-numeric" type="button" data-option="wrong">
+                        <span class="option-number">6</span>
+                        <span class="option-unit">根</span>
+                      </button>
+                    </div>
+                    <p
+                      class="quiz-feedback"
+                      data-quiz-feedback
+                      role="status"
+                      aria-live="polite"
+                    ></p>
+                    <div class="quiz-foot">
+                      <span class="quiz-hint">答对 +10 分钟</span>
+                      <span class="quiz-secondary">答错可以再试</span>
+                    </div>
+                  </div>
+                  <div class="quiz-panel quiz-success" data-quiz-success hidden>
+                    <img
+                      class="success-yaya"
+                      src="/illustrations/yaya-cheer.svg"
+                      alt=""
+                      width="96"
+                      height="93"
+                      aria-hidden="true"
+                    />
+                    <p class="quiz-kicker">答对啦</p>
+                    <p class="quiz-success-title">10 分钟到手！</p>
+                    <p class="quiz-success-sub">现在还能看 20 分钟</p>
+                    <button class="quiz-reset" type="button" data-quiz-reset>再看一次</button>
+                  </div>
+                </div>
+                <div class="tv-progress quiz-progress" aria-hidden="true">
+                  <span style="width: 33%"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="stage-notes">
+              <span>遥控器选择，按 OK 确认</span>
+              <span>答错不扣时间，可以一直试</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section ritual" id="ritual">
+        <div class="wrap ritual-grid">
+          <div class="ritual-copy">
+            <h2>孩子愿意答，<br class="wide-only" />就一定能过关。</h2>
+            <p class="section-lead">
+              题目不难，答错不扣时间，也不用从头来。连续两次答错，下一题会自动换成简单一点的。
+            </p>
+            <ul class="ritual-points">
+              <li>
+                <span class="dot-check" aria-hidden="true">✓</span>
+                答错会给出温和的解释，然后换一题接着答。
+              </li>
+              <li>
+                <span class="dot-check" aria-hidden="true">✓</span>
+                可以一直重试，不会出现“今天的时间没了”。
+              </li>
+              <li>
+                <span class="dot-check" aria-hidden="true">✓</span>
+                也可以选“先休息一下”，不扣时间，也不锁当天。
+              </li>
             </ul>
           </div>
 
-          <div class="hero-demo" aria-label="答题续看界面示意">
-            <div class="mode-switch" role="tablist" aria-label="演示模式">
-              <button
-                class="mode-tab"
-                type="button"
-                role="tab"
-                id="tab-challenge"
-                aria-selected="true"
-                aria-controls="mock-challenge"
-                data-mode-tab="challenge"
-              >
-                挑战模式
-              </button>
-              <button
-                class="mode-tab"
-                type="button"
-                role="tab"
-                id="tab-gentle"
-                aria-selected="false"
-                aria-controls="mock-gentle"
-                data-mode-tab="gentle"
-              >
-                温馨提醒
-              </button>
-            </div>
-
-            <div class="tv-frame">
-              <div class="tv-topbar">
-                <span class="tv-status"><i aria-hidden="true"></i>客厅电视 · 守护中</span>
-                <span class="tv-cap">今天最多 30 分钟</span>
+          <div class="ritual-cards" data-reveal>
+            <img
+              class="ritual-yaya"
+              src="/illustrations/yaya-calm.svg"
+              alt=""
+              width="96"
+              height="93"
+              aria-hidden="true"
+            />
+            <figure class="feedback-card">
+              <p class="quiz-kicker">没关系，再看一下</p>
+              <p class="feedback-answer">正确答案是 <strong>5 根</strong></p>
+              <p class="feedback-explain">3 加 2 等于 5，一共有 5 根胡萝卜。</p>
+              <p class="feedback-next">下一题会换成简单一点的。</p>
+              <span class="ghost-button" aria-hidden="true">换一题</span>
+            </figure>
+            <figure class="easy-card">
+              <span class="easy-tag">这次简单一点</span>
+              <p class="easy-prompt">有 2 个苹果，再拿来 1 个，一共有几个？</p>
+              <div class="easy-visual" aria-hidden="true">
+                <span class="apple-group">
+                  <img src="/icons/apple.svg" alt="" width="30" height="30" />
+                  <img src="/icons/apple.svg" alt="" width="30" height="30" />
+                </span>
+                <span class="quiz-plus">+</span>
+                <img src="/icons/apple.svg" alt="" width="30" height="30" />
               </div>
-              <div class="tv-screen">
-                <div
-                  class="mock-panel"
-                  id="mock-challenge"
-                  role="tabpanel"
-                  aria-labelledby="tab-challenge"
-                >
-                  <p class="mock-eyebrow">到点啦，答一题继续看</p>
-                  <h2 class="mock-title">哪个是红色的圆形？</h2>
-                  <div class="mock-options">
-                    <div class="mock-option is-focused">
-                      <span class="option-shape shape-red" aria-hidden="true"></span>
-                      <span>红色圆形</span>
-                    </div>
-                    <div class="mock-option">
-                      <span class="option-shape shape-blue" aria-hidden="true"></span>
-                      <span>蓝色圆形</span>
-                    </div>
-                    <div class="mock-option">
-                      <span class="option-shape shape-square" aria-hidden="true"></span>
-                      <span>黄色正方形</span>
-                    </div>
-                  </div>
-                  <p class="mock-foot">答错不扣时间，可以再试一次；连续答错会换成简单一点的题。</p>
-                </div>
-
-                <div
-                  class="mock-panel"
-                  id="mock-gentle"
-                  role="tabpanel"
-                  aria-labelledby="tab-gentle"
-                  hidden
-                >
-                  <p class="mock-eyebrow">温馨提醒</p>
-                  <h2 class="mock-title">让眼睛休息一下</h2>
-                  <div class="mock-timer" aria-label="休息倒计时示意">
-                    <span>05:00</span>
-                  </div>
-                  <p class="mock-sub">今天已经看了 10 分钟啦</p>
-                  <p class="mock-foot">倒计时结束后会自动继续播放，不答题，也不催促。</p>
-                </div>
+              <div class="easy-options">
+                <span class="easy-option"><strong>2</strong> 个</span>
+                <span class="easy-option is-correct"><strong>3</strong> 个</span>
+                <span class="easy-option"><strong>4</strong> 个</span>
               </div>
-              <div class="tv-caption">
-                <span>今天已经看了 10 分钟</span>
-                <span>答对 +10 分钟 · 最多累计到 30 分钟</span>
-              </div>
-            </div>
+            </figure>
           </div>
         </div>
       </section>
 
-      <section class="section" id="how">
+      <section class="section limit" id="limit">
         <div class="wrap">
           <div class="section-head">
-            <p class="eyebrow">一条看得懂的时间线</p>
-            <h2>把“被停”变成“自己争取来的继续”</h2>
+            <h2>真正说了算的，<br class="wide-only" />是你定的那条线。</h2>
             <p class="section-lead">
-              下面用默认的挑战模式举例：每天先有 20 分钟，每看 10 分钟答一题，答对加 10
-              分钟，但无论如何当天最多看到 30 分钟。所有数值都可以在家长端按家庭情况调整。
+              默认每天先有 20 分钟，看满 10 分钟弹一题，答对加 10 分钟，但最多也只能看到 30 分钟。
             </p>
           </div>
 
-          <ol class="timeline">
-            <li class="timeline-step">
-              <span class="step-number">1</span>
-              <h3>看满 10 分钟</h3>
-              <p>电视认出正在播放的受管视频应用并开始计时；离开视频、按 HOME 或息屏就暂停。</p>
-            </li>
-            <li class="timeline-step">
-              <span class="step-number">2</span>
-              <h3>弹出一道小题</h3>
-              <p>视频先静音并遮挡，按年龄档显示图画、文字或语音读题。答错不惩罚，可以无限重试。</p>
-            </li>
-            <li class="timeline-step">
-              <span class="step-number">3</span>
-              <h3>答对，再争取一会儿</h3>
-              <p>答对后奖励 10 分钟；如果已经接近硬上限，会如实告诉孩子“今天还剩几分钟”。</p>
-            </li>
-            <li class="timeline-step">
-              <span class="step-number">4</span>
-              <h3>到顶就停下</h3>
-              <p>累计到 30 分钟硬上限就锁屏，当天不再出题，明天 00:00 自动重置。</p>
-            </li>
-          </ol>
-        </div>
-      </section>
+          <div class="limit-grid">
+            <div class="limit-timeline">
+              <ol class="timeline">
+                <li class="timeline-point">
+                  <span class="timeline-time">0 分钟</span>
+                  <span class="timeline-dot" aria-hidden="true"></span>
+                  <p>开始看，计时开始</p>
+                </li>
+                <li class="timeline-point">
+                  <span class="timeline-time">10 分钟</span>
+                  <span class="timeline-dot is-quiz" aria-hidden="true"></span>
+                  <p>弹题，答对加 10 分钟</p>
+                </li>
+                <li class="timeline-point">
+                  <span class="timeline-time">20 分钟</span>
+                  <span class="timeline-dot is-quiz" aria-hidden="true"></span>
+                  <p>再弹一题</p>
+                </li>
+                <li class="timeline-point is-stop">
+                  <span class="timeline-time">30 分钟</span>
+                  <span class="timeline-dot is-stop" aria-hidden="true"></span>
+                  <p>到顶，今天停下</p>
+                </li>
+              </ol>
 
-      <section class="section tinted" id="modes">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="eyebrow">两种模式，一个底线</p>
-            <h2>可以答题续看，也可以只提醒休息</h2>
-            <p class="section-lead">
-              两种模式共享同一个每日绝对硬上限：无论答题还是休息，到顶当天都会停止。
-            </p>
-          </div>
-
-          <div class="mode-grid">
-            <article class="mode-card">
-              <div class="mode-icon sun" aria-hidden="true">
-                <svg viewBox="0 0 48 48" focusable="false">
-                  <circle cx="24" cy="24" r="10" fill="#ffc857" stroke="#3a2a20" stroke-width="3" />
-                  <path
-                    d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M37.4 10.6l-3.5 3.5M14.1 33.9l-3.5 3.5"
-                    stroke="#3a2a20"
-                    stroke-width="3"
-                    stroke-linecap="round"
-                  />
-                </svg>
+              <div class="lock-sample">
+                <p class="lock-kicker">锁屏示意</p>
+                <p class="lock-title">今天已经看够啦，明天再来</p>
+                <p class="lock-detail">如果今天有特别安排，可以请爸爸妈妈在手机上帮忙。</p>
               </div>
-              <h3>挑战模式</h3>
-              <p class="mode-tag">出厂默认 · 到点答一题</p>
-              <ul>
-                <li>每天先有 20 分钟基础额度，每看满 10 分钟弹一道小题。</li>
-                <li>答对奖励 10 分钟；奖励受每日 30 分钟硬上限截断，文案如实显示剩余时间。</li>
-                <li>答错不扣时间、可无限重试；连续答错 2 次自动降低难度。</li>
-                <li>可以选择“先休息一下”离开，不扣时间也不锁当天；再打开视频回到答题门禁。</li>
-              </ul>
-            </article>
 
-            <article class="mode-card">
-              <div class="mode-icon leaf" aria-hidden="true">
-                <svg viewBox="0 0 48 48" focusable="false">
-                  <path d="M24 40V20" stroke="#3a2a20" stroke-width="3" stroke-linecap="round" />
-                  <path
-                    d="M24 24c-10 0-15-6-15-13 8 0 15 5 15 13Z"
-                    fill="#6fa977"
-                    stroke="#3a2a20"
-                    stroke-width="3"
-                    stroke-linejoin="round"
-                  />
-                  <path
-                    d="M24 24c10 0 15-6 15-13-8 0-15 5-15 13Z"
-                    fill="#8bc08f"
-                    stroke="#3a2a20"
-                    stroke-width="3"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </div>
-              <h3>温馨提醒</h3>
-              <p class="mode-tag">不答题 · 休息倒计时</p>
-              <ul>
-                <li>不弹题，每看满 10 分钟进入 5 分钟全屏休息倒计时。</li>
-                <li>倒计时结束自动恢复播放，连续观看计时归零。</li>
-                <li>休息期间遮挡视频、不累计观看，也不能手动跳过。</li>
-                <li>累计到每日 30 分钟上限直接锁屏，当天不再继续。</li>
-              </ul>
-            </article>
-          </div>
-
-          <div class="parent-strip">
-            <div class="parent-strip-copy">
-              <p class="eyebrow">家长手机端</p>
-              <h3>家长自己要看电视时，也能一键临时解除</h3>
-              <p>
-                在小程序里发起 15 / 30 / 60 分钟临时解除，电视在线时几秒内放行，到点自动恢复限制。
-                授权期间的观看单独记为“家长授权时长”，不计入孩子的今日额度。
+              <p class="mode-note">
+                不想出题，也可以切到温馨提醒：每看 10 分钟休息 5 分钟，到 30 分钟同样停下。
               </p>
             </div>
-            <ul class="parent-points">
-              <li>
-                <strong>限时解除，到期自动复查</strong>
-                <span>孩子额度用完就重新锁屏，还有额度就恢复原来的规则。</span>
-              </li>
-              <li>
-                <strong>规则在手机上改</strong>
-                <span>切换模式、调整年龄档与规则，保存后约 5 秒内下发到电视。</span>
-              </li>
-              <li>
-                <strong>今日状态与报告</strong>
-                <span>看今天看了多久、答了几题、有没有临时解除；完整报告是会员功能。</span>
-              </li>
-            </ul>
+
+            <aside class="rules-card" aria-label="家长端默认规则示意">
+              <h3>家长端 · 默认规则</h3>
+              <dl>
+                <div>
+                  <dt>每日基础额度</dt>
+                  <dd>20 分钟</dd>
+                </div>
+                <div>
+                  <dt>单次连续观看</dt>
+                  <dd>10 分钟</dd>
+                </div>
+                <div>
+                  <dt>答对奖励</dt>
+                  <dd>+10 分钟</dd>
+                </div>
+                <div class="is-strong">
+                  <dt>每日硬上限</dt>
+                  <dd>30 分钟</dd>
+                </div>
+              </dl>
+              <p class="rules-note">这些数字可以在家长手机上调整，改完约 5 秒生效。</p>
+            </aside>
           </div>
         </div>
       </section>
 
-      <section class="section" id="boundary">
+      <section class="section parent" id="parent">
+        <div class="wrap parent-grid">
+          <div class="parent-copy">
+            <h2>你自己想看的时候，<br class="wide-only" />不用跟规则较劲。</h2>
+            <p class="section-lead">
+              晚上想看个剧，在微信小程序里点一下临时解除，电视几秒内放行。到点自动恢复，这段时间也不计入孩子的额度。
+            </p>
+            <ul class="parent-points">
+              <li>
+                <strong>限时解除</strong>
+                <span
+                  >15 / 30 / 60
+                  分钟，到期自动恢复；孩子额度用完就重新锁屏，还有额度就回到原来的规则。</span
+                >
+              </li>
+              <li>
+                <strong>手机改规则</strong>
+                <span>切换模式、改年龄档和规则数值，保存后约 5 秒内下发到电视。</span>
+              </li>
+              <li>
+                <strong>今日状态</strong>
+                <span>看今天看了多久、答了几题、有没有被临时解除。</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="phone-wrap" data-reveal>
+            <div class="phone" data-unlock role="group" aria-label="家长端小程序临时解除界面示意">
+              <div class="phone-bar">
+                <span>9:41</span>
+                <span class="phone-island" aria-hidden="true"></span>
+                <span class="phone-dots" aria-hidden="true">···</span>
+              </div>
+              <div class="phone-body">
+                <p class="phone-app">答题续看 · 家长端</p>
+                <h3 class="phone-title">临时解除</h3>
+                <p class="phone-lead">这段时间单独记录，不计入孩子的今日额度。</p>
+                <div class="unlock-options">
+                  <button
+                    class="unlock-chip"
+                    type="button"
+                    data-unlock-minutes="15"
+                    aria-pressed="false"
+                  >
+                    15 分钟
+                  </button>
+                  <button
+                    class="unlock-chip is-selected"
+                    type="button"
+                    data-unlock-minutes="30"
+                    aria-pressed="true"
+                  >
+                    30 分钟
+                  </button>
+                  <button
+                    class="unlock-chip"
+                    type="button"
+                    data-unlock-minutes="60"
+                    aria-pressed="false"
+                  >
+                    60 分钟
+                  </button>
+                </div>
+                <button class="unlock-button" type="button" data-unlock-action>解除 30 分钟</button>
+                <div class="phone-status">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <span data-unlock-status aria-live="polite">选择时长后可解除</span>
+                </div>
+                <p class="phone-foot">到期后自动恢复孩子的规则，可随时提前结束</p>
+              </div>
+            </div>
+            <p class="phone-caption">家长端 · 微信小程序 · 界面示意</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section boundary" id="boundary">
         <div class="wrap">
           <div class="section-head">
-            <p class="eyebrow">诚实边界</p>
-            <h2>先说清楚：哪些能做，哪些不能防止</h2>
+            <h2>哪些能防，哪些不能防。</h2>
             <p class="section-lead">
-              软件守护有真实的能力边界。我们不夸大防御能力，也不把责任推给“孩子不会操作”。
+              它是电视里的一个软件，不是一把锁。下面这些边界，我们想先讲清楚。
             </p>
           </div>
 
           <div class="boundary-grid">
-            <article class="boundary-card can">
+            <div class="boundary-col can">
               <h3>能做到的</h3>
-              <ul class="check-list">
-                <li>识别受管的视频应用并只在它们位于前台时计时。</li>
-                <li>到点弹出答题卡或休息倒计时，遮挡并静音视频。</li>
-                <li>到达每日绝对硬上限后锁屏，当天不再出题。</li>
+              <ul>
+                <li>只在受管的视频应用位于前台时计时。</li>
+                <li>到点弹出答题卡、休息倒计时或锁屏，遮挡并静音视频。</li>
+                <li>到达每日硬上限后停下，当天不再出题。</li>
                 <li>家长在手机端临时解除，到期自动恢复并重新判定。</li>
-                <li>离开视频、按 HOME、息屏时暂停计时；再进入视频回到门禁或锁屏。</li>
-                <li>修改系统时间不会带来额外观看时长，重置以服务端日期校验为准。</li>
+                <li>离开视频、息屏时暂停计时；修改系统时间不会多出观看时长。</li>
               </ul>
-            </article>
-
-            <article class="boundary-card cannot">
+            </div>
+            <div class="boundary-col cannot">
               <h3>不能防止的</h3>
-              <ul class="cross-list">
-                <li>在系统设置里强制停止应用、卸载应用或清除应用数据。</li>
-                <li>关闭悬浮窗或使用情况访问权限，或把设备恢复出厂设置。</li>
-                <li>HDMI 输入、机顶盒直播信号和投屏内容无法被识别和计时。</li>
-                <li>游戏、学习类应用不在首版管控范围内，首版只守护视频类应用。</li>
+              <ul>
+                <li>在系统设置里强制停止、卸载应用或清除应用数据。</li>
+                <li>关掉悬浮窗或使用情况访问权限，或把设备恢复出厂设置。</li>
+                <li>HDMI 输入、机顶盒直播信号和投屏内容无法识别和计时。</li>
+                <li>游戏、学习类应用不在首版管控范围内。</li>
               </ul>
-              <p class="boundary-note">
-                电视离线或失联时，家长端会给出提示；重新打开应用时也会展示修复引导。
-                但真正稳定的底线，来自家长和孩子事先约定的规则。
-              </p>
-            </article>
+            </div>
+          </div>
+
+          <p class="boundary-close">
+            电视离线或失联时，家长端会给出提示。真正稳定的底线，来自家长和孩子事先约好的规则。
+          </p>
+        </div>
+      </section>
+
+      <section class="section privacy" id="privacy">
+        <div class="wrap privacy-grid">
+          <div class="privacy-copy">
+            <h2>只留下用得上的数据。</h2>
+            <p class="section-lead">
+              答题卡、休息画面和锁屏里没有广告。不接入面向儿童的第三方追踪或广告 SDK。
+            </p>
+            <p class="privacy-foot">
+              由家长或监护人完成授权与设置；明细账本保留不超过 12
+              个月，正式上线前会提供账号注销与数据删除入口。
+            </p>
+          </div>
+
+          <div class="data-lists">
+            <div class="data-col">
+              <h3>会记录</h3>
+              <ul>
+                <li>观看时长与答题事件</li>
+                <li>规则与临时解除记录</li>
+                <li>电视在线状态</li>
+              </ul>
+            </div>
+            <div class="data-col is-muted">
+              <h3>不采集</h3>
+              <ul>
+                <li>通讯录、位置、相机、麦克风</li>
+                <li>精确设备串号</li>
+                <li>第三方追踪或广告标识</li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="section tinted" id="privacy">
+      <section class="section download" id="download">
         <div class="wrap">
           <div class="section-head">
-            <p class="eyebrow">隐私承诺</p>
-            <h2>只收集守护真正需要的数据</h2>
+            <h2>上线后，<br class="wide-only" />装到电视上就能用。</h2>
             <p class="section-lead">
-              面向孩子的产品，克制比功能堆叠更重要。以下是我们从设计阶段就坚持的边界。
+              当前还在开发与内测准备中，尚未开放下载与购买。上线后，电视端下载安装包，用手机扫码绑定；规则调整和临时解除，都在微信小程序里完成。
             </p>
           </div>
 
-          <div class="privacy-grid">
-            <article class="privacy-card">
-              <span class="privacy-mark" aria-hidden="true">无</span>
-              <h3>无广告</h3>
-              <p>答题卡、休息画面和锁屏里不出现广告，也不出现可购买的入口。</p>
-            </article>
-            <article class="privacy-card">
-              <span class="privacy-mark" aria-hidden="true">隐</span>
-              <h3>无第三方追踪</h3>
-              <p>不接入面向儿童的第三方追踪、画像或广告 SDK。</p>
-            </article>
-            <article class="privacy-card">
-              <span class="privacy-mark" aria-hidden="true">少</span>
-              <h3>数据最小化</h3>
+          <div class="download-grid">
+            <article class="download-card tv-download">
+              <span class="download-tag">电视端</span>
+              <h3>Android TV / 电视盒子</h3>
               <p>
-                只采集守护必需的观看时长、答题事件、规则与临时解除记录、设备在线状态；
-                不采集通讯录、位置、相机、麦克风或精确设备串号。
+                支持 Android 5.0 及以上，主链路零 GMS
+                依赖。安装后需要开启“显示在其他应用上层”和“使用情况访问”。
               </p>
-            </article>
-            <article class="privacy-card">
-              <span class="privacy-mark" aria-hidden="true">护</span>
-              <h3>家长授权与删除</h3>
-              <p>
-                由家长或监护人完成授权与设置；明细账本保留不超过 12 个月，
-                正式上线前会提供账号注销与数据删除入口。
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="devices">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="eyebrow">适用设备与上线状态</p>
-            <h2>先在电视上守护，再在手机上管理</h2>
-            <p class="section-lead">
-              首版面向国内 Android TV 与电视盒子，零 GMS 依赖；家长端使用微信小程序。
-            </p>
-          </div>
-
-          <div class="device-grid">
-            <article class="device-card">
-              <h3>电视端</h3>
-              <p class="device-kicker">Android TV / 电视盒子</p>
-              <ul>
-                <li>支持 Android 5.0（API 21）及以上，主链路零 GMS 依赖。</li>
-                <li>需要开启“显示在其他应用上层”和“使用情况访问”两项权限。</li>
-                <li>国内渠道与侧载安装，正式上架前会补兼容机型验证。</li>
+              <div class="release-note">
+                <strong>尚未开放下载</strong>
+                <span>上线后会在这里公布 Android TV 安装包地址。</span>
+              </div>
+              <ul class="download-points">
+                <li>到点弹出答题卡、休息倒计时或锁屏</li>
+                <li>到达每日硬上限后停下，当天不再出题</li>
+                <li>离开视频或息屏时自动暂停计时</li>
               </ul>
             </article>
-            <article class="device-card">
-              <h3>家长端</h3>
-              <p class="device-kicker">微信小程序</p>
-              <ul>
-                <li>绑定电视、切换模式、调整规则、临时解除都在手机完成。</li>
-                <li>当前开发阶段使用测试号与开发登录替身，正式微信能力留好适配位。</li>
-                <li>免费版可绑定 1 台电视；会员支持多台电视与完整报告。</li>
-              </ul>
-            </article>
-          </div>
 
-          <div class="launch-card">
-            <div class="launch-copy">
-              <p class="eyebrow">当前状态</p>
-              <h3>开发与内测准备中，尚未开放下载</h3>
-              <p>
-                首版还没有正式上线，也未接入支付，因此本页不展示价格或购买入口。
-                上线准备完成后，会在这里公布下载方式与上线通知入口。
-              </p>
-            </div>
-            <div class="launch-placeholder" aria-label="上线通知与下载占位">
-              <div class="placeholder-row">
-                <span>下载方式</span>
-                <strong>待上架后公布</strong>
+            <article class="download-card qr-card">
+              <div class="qr-frame">
+                <img
+                  src="/illustrations/miniprogram-qr.svg"
+                  alt="微信小程序码占位图"
+                  width="204"
+                  height="204"
+                />
               </div>
-              <div class="placeholder-row">
-                <span>上线通知</span>
-                <strong>登记入口尚未接入</strong>
-              </div>
-              <div class="placeholder-row">
-                <span>会员与定价</span>
-                <strong>尚未确定，暂不售卖</strong>
-              </div>
-              <p class="placeholder-note">本页目前不会收集或保存你的任何联系方式。</p>
-            </div>
+              <h3>家长端 · 微信小程序</h3>
+              <p>上线后用微信扫一扫，打开小程序，绑定家里的电视。</p>
+              <p class="qr-note">小程序码为占位图，上线前替换</p>
+            </article>
           </div>
         </div>
       </section>
@@ -441,13 +566,15 @@
       <div class="wrap footer-inner">
         <div class="footer-brand">
           <strong>答题续看 · QuizPause TV</strong>
-          <p>给 3–10 岁孩子的电视时间守护：到点不硬关，先答一题，答对续看。</p>
+          <p>给 3–10 岁孩子的电视时间守护：到点了先答一题，答对再继续看。</p>
         </div>
         <div class="footer-links">
-          <a href="#how">怎么工作</a>
+          <a href="#how">怎么弹题</a>
+          <a href="#limit">硬上限</a>
+          <a href="#parent">家长解除</a>
+          <a href="#download">安装</a>
           <a href="#boundary">守护边界</a>
-          <a href="#privacy">隐私承诺</a>
-          <a href="#devices">设备与上线</a>
+          <a href="#privacy">隐私</a>
         </div>
         <p class="footer-note">
           © <span id="year">2026</span> 答题续看 · 本页为产品介绍，当前未开放下载与购买 ·

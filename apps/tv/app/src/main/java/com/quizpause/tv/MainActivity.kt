@@ -287,12 +287,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val mark = FrameLayout(this).apply {
-            background = UiKit.sticker(this@MainActivity, TvColors.accent, TvColors.ink, 3f, 14f, TvColors.lineSoft, 4f)
-        }
-        val leaf = UiKit.iconView(this, R.drawable.ic_ui_leaf, 26f)
-        mark.addView(leaf, FrameLayout.LayoutParams(UiKit.dp(this, 26f), UiKit.dp(this, 26f), Gravity.CENTER))
-        row.addView(mark, LinearLayout.LayoutParams(UiKit.dp(this, 44f), UiKit.dp(this, 44f)))
+        row.addView(UiKit.iconView(this, R.drawable.ic_brand_mark, 44f))
         row.addView(UiKit.text(this, "答题续看", 26f, TvColors.ink, 900).apply {
             setPadding(UiKit.dp(this@MainActivity, 12f), 0, 0, 0)
         })
