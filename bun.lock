@@ -24,9 +24,15 @@
     },
     "packages/quiz-bank": {
       "name": "@quiz-pause/quiz-bank",
+      "dependencies": {
+        "@quiz-pause/shared": "workspace:*",
+      },
     },
     "packages/rules": {
       "name": "@quiz-pause/rules",
+      "dependencies": {
+        "@quiz-pause/shared": "workspace:*",
+      },
     },
     "packages/shared": {
       "name": "@quiz-pause/shared",

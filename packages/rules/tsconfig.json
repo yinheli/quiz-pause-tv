@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun"],
+    "paths": {
+      "@quiz-pause/shared": ["../shared/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "scripts"]
+}

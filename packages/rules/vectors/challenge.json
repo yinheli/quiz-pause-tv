@@ -1,0 +1,2713 @@
+{
+  "version": 1,
+  "tolerance": 0.000001,
+  "cases": [
+    {
+      "id": "challenge-main-loop",
+      "description": "20/10/10/30 默认挑战模式完整主循环：10 分钟弹题、答对加时、奖励截断、30 分钟锁定",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 20,
+          "S": 10,
+          "B": 10,
+          "H": 30,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": {
+              "gain": 10,
+              "truncated": false,
+              "remaining": 20,
+              "allowed": 30
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 1,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 1200000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 20,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 1,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": {
+              "gain": 0,
+              "truncated": true,
+              "remaining": 10,
+              "allowed": 30
+            },
+            "state": {
+              "clockMs": 1200000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 20,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 2,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 2,
+                "correctAnswers": 2,
+                "firstTryCorrect": 2,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "lock",
+                "reason": "hardcap"
+              }
+            ],
+            "state": {
+              "clockMs": 1800000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 30,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 2,
+              "locked": true,
+              "lockReason": "hardcap",
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 2,
+                "correctAnswers": 2,
+                "firstTryCorrect": 2,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 1
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-wrong-then-easy",
+      "description": "答错不扣时不锁定；连续两次提示简单题；第三次答对正常加时",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 20,
+          "S": 10,
+          "B": 10,
+          "H": 30,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerWrong"
+          },
+          "expect": {
+            "result": {
+              "wrongStreak": 1,
+              "easyNext": false
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 1,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 1,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerWrong"
+          },
+          "expect": {
+            "result": {
+              "wrongStreak": 2,
+              "easyNext": true
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 2,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 2,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 900000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 2,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 2,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": {
+              "gain": 10,
+              "truncated": false,
+              "remaining": 20,
+              "allowed": 30
+            },
+            "state": {
+              "clockMs": 900000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 3,
+                "correctAnswers": 1,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 1200000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 15,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 3,
+                "correctAnswers": 1,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-quota-gate-before-continuous",
+      "description": "额度耗尽早于单次连续上限时也弹题；答对后继续受单次上限约束",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 5,
+          "S": 10,
+          "B": 5,
+          "H": 20,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 300000,
+              "mode": "challenge",
+              "rules": {
+                "D": 5,
+                "S": 10,
+                "B": 5,
+                "H": 20,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": {
+              "gain": 5,
+              "truncated": false,
+              "remaining": 5,
+              "allowed": 10
+            },
+            "state": {
+              "clockMs": 300000,
+              "mode": "challenge",
+              "rules": {
+                "D": 5,
+                "S": 10,
+                "B": 5,
+                "H": 20,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 1,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 5,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 5,
+                "S": 10,
+                "B": 5,
+                "H": 20,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 1,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 5,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerWrong"
+          },
+          "expect": {
+            "result": {
+              "wrongStreak": 1,
+              "easyNext": false
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 5,
+                "S": 10,
+                "B": 5,
+                "H": 20,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 1,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 2,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 5,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": {
+              "gain": 5,
+              "truncated": false,
+              "remaining": 5,
+              "allowed": 15
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 5,
+                "S": 10,
+                "B": 5,
+                "H": 20,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 2,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 3,
+                "correctAnswers": 2,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 900000,
+              "mode": "challenge",
+              "rules": {
+                "D": 5,
+                "S": 10,
+                "B": 5,
+                "H": 20,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 15,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 2,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 3,
+                "answerAttempts": 3,
+                "correctAnswers": 2,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-hardcap-equals-base",
+      "description": "D = H 时答对没有新增时长，不误报奖励；达到上限直接锁定",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 10,
+          "S": 5,
+          "B": 10,
+          "H": 10,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 300000,
+              "mode": "challenge",
+              "rules": {
+                "D": 10,
+                "S": 5,
+                "B": 10,
+                "H": 10,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": {
+              "gain": 0,
+              "truncated": true,
+              "remaining": 5,
+              "allowed": 10
+            },
+            "state": {
+              "clockMs": 300000,
+              "mode": "challenge",
+              "rules": {
+                "D": 10,
+                "S": 5,
+                "B": 10,
+                "H": 10,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 1,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "lock",
+                "reason": "hardcap"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 10,
+                "S": 5,
+                "B": 10,
+                "H": 10,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 1,
+              "locked": true,
+              "lockReason": "hardcap",
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 1,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 1
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-rest-choice-and-home",
+      "description": "先休息一下挂起门禁；重新进入视频直接回到门禁；按 HOME 同样挂起",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 20,
+          "S": 10,
+          "B": 10,
+          "H": 30,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "chooseRest"
+          },
+          "expect": {
+            "result": {
+              "type": "gate-suspended"
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": true,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "enterVideo"
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "leaveVideo"
+          },
+          "expect": {
+            "result": {
+              "type": "left-video"
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": true,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": 600000,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 15,
+            "watching": false
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 1500000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": true,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": 600000,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "enterVideo"
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 1500000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-leave-short-vs-long",
+      "description": "离开 10 分钟内续接连续观看；超过 10 分钟连续观看归零",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 20,
+          "S": 10,
+          "B": 10,
+          "H": 30,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 300000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "leaveVideo"
+          },
+          "expect": {
+            "result": {
+              "type": "left-video"
+            },
+            "state": {
+              "clockMs": 300000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": 300000,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": false
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": 300000,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "enterVideo"
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "leaveVideo"
+          },
+          "expect": {
+            "result": {
+              "type": "left-video"
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": 600000,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 11,
+            "watching": false
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 1260000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": 600000,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "enterVideo"
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 1260000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 5,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 1560000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 5,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 1860000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 15,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-locked-leave-enter",
+      "description": "锁定后离开视频不解锁；重新进入视频立即回到锁定",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 20,
+          "S": 10,
+          "B": 10,
+          "H": 30,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": {
+              "gain": 10,
+              "truncated": false,
+              "remaining": 20,
+              "allowed": 30
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 1,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 1200000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 20,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 1,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 1,
+                "correctAnswers": 1,
+                "firstTryCorrect": 1,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": {
+              "gain": 0,
+              "truncated": true,
+              "remaining": 10,
+              "allowed": 30
+            },
+            "state": {
+              "clockMs": 1200000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 20,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 2,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 2,
+                "correctAnswers": 2,
+                "firstTryCorrect": 2,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "lock",
+                "reason": "hardcap"
+              }
+            ],
+            "state": {
+              "clockMs": 1800000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 30,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 2,
+              "locked": true,
+              "lockReason": "hardcap",
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 2,
+                "correctAnswers": 2,
+                "firstTryCorrect": 2,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 1
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "leaveVideo"
+          },
+          "expect": {
+            "result": {
+              "type": "left-video"
+            },
+            "state": {
+              "clockMs": 1800000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 30,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 2,
+              "locked": true,
+              "lockReason": "hardcap",
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 2,
+                "correctAnswers": 2,
+                "firstTryCorrect": 2,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 1
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 5,
+            "watching": false
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 2100000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 30,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 2,
+              "locked": true,
+              "lockReason": "hardcap",
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 2,
+                "correctAnswers": 2,
+                "firstTryCorrect": 2,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 1
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "enterVideo"
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "locked"
+              }
+            ],
+            "state": {
+              "clockMs": 2100000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 30,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 2,
+              "locked": true,
+              "lockReason": "hardcap",
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 2,
+                "answerAttempts": 2,
+                "correctAnswers": 2,
+                "firstTryCorrect": 2,
+                "rewardMinutes": 10,
+                "reminderCount": 0,
+                "lockEvents": 1
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-answer-without-gate",
+      "description": "未弹题时提交答案或选择休息都无效，不计入统计",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 20,
+          "S": 10,
+          "B": 10,
+          "H": 30,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "answerCorrect"
+          },
+          "expect": {
+            "result": null,
+            "state": {
+              "clockMs": 0,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 0,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "answerWrong"
+          },
+          "expect": {
+            "result": null,
+            "state": {
+              "clockMs": 0,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 0,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "chooseRest"
+          },
+          "expect": {
+            "result": null,
+            "state": {
+              "clockMs": 0,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 0,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "enterVideo"
+          },
+          "expect": {
+            "result": [],
+            "state": {
+              "clockMs": 0,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 0,
+              "continuousMin": 0,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 0,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "challenge-reenter-open-gate",
+      "description": "门禁已打开时进入视频不重复计数触发次数",
+      "initial": {
+        "clockMs": 0,
+        "mode": "challenge",
+        "rules": {
+          "D": 20,
+          "S": 10,
+          "B": 10,
+          "H": 30,
+          "R": 10,
+          "T": 5
+        },
+        "configEpoch": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "action": "advance",
+            "minutes": 10,
+            "watching": true
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "enterVideo"
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "leaveVideo"
+          },
+          "expect": {
+            "result": {
+              "type": "left-video"
+            },
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": false,
+              "gateSuspended": true,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": 600000,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        },
+        {
+          "action": {
+            "action": "enterVideo"
+          },
+          "expect": {
+            "result": [
+              {
+                "type": "gate-open"
+              }
+            ],
+            "state": {
+              "clockMs": 600000,
+              "mode": "challenge",
+              "rules": {
+                "D": 20,
+                "S": 10,
+                "B": 10,
+                "H": 30,
+                "R": 10,
+                "T": 5
+              },
+              "configEpoch": 0,
+              "watchedMin": 10,
+              "continuousMin": 10,
+              "parentMin": 0,
+              "k": 0,
+              "locked": false,
+              "lockReason": null,
+              "gateOpen": true,
+              "gateSuspended": false,
+              "restActive": false,
+              "restEndsAt": null,
+              "wrongStreak": 0,
+              "awaySince": null,
+              "bypass": null,
+              "snapshot": null,
+              "unlockLogs": [],
+              "stats": {
+                "gateTriggers": 1,
+                "answerAttempts": 0,
+                "correctAnswers": 0,
+                "firstTryCorrect": 0,
+                "rewardMinutes": 0,
+                "reminderCount": 0,
+                "lockEvents": 0
+              },
+              "nextUnlockId": 1
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
