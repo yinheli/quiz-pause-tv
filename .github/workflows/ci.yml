@@ -168,6 +168,51 @@ jobs:
           path: apps/tv/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+  wx:
+    name: WX mini program
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Check WX mini program
+        run: bun run --cwd apps/wx check
+      - name: Test WX mini program
+        run: bun run --cwd apps/wx test
+
+  site:
+    name: Site
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Check site
+        run: bun run --cwd apps/site check
+      - name: Build site
+        run: bun run --cwd apps/site build
+
+  console:
+    name: Console
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Check console
+        run: bun run --cwd apps/console check
+      - name: Build console
+        run: bun run --cwd apps/console build
+
   ci:
     name: CI
     needs:
@@ -175,6 +220,9 @@ jobs:
       - shared
       - api
       - tv
+      - wx
+      - site
+      - console
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -185,10 +233,13 @@ jobs:
           SHARED_RESULT: ${{ needs.shared.result }}
           API_RESULT: ${{ needs.api.result }}
           TV_RESULT: ${{ needs.tv.result }}
+          WX_RESULT: ${{ needs.wx.result }}
+          SITE_RESULT: ${{ needs.site.result }}
+          CONSOLE_RESULT: ${{ needs.console.result }}
         run: |
           set -euo pipefail
           failed=0
-          for entry in "repo=${REPO_RESULT}" "shared=${SHARED_RESULT}" "api=${API_RESULT}" "tv=${TV_RESULT}"; do
+          for entry in "repo=${REPO_RESULT}" "shared=${SHARED_RESULT}" "api=${API_RESULT}" "tv=${TV_RESULT}" "wx=${WX_RESULT}" "site=${SITE_RESULT}" "console=${CONSOLE_RESULT}"; do
             name="${entry%%=*}"
             result="${entry#*=}"
             echo "${name}: ${result}"

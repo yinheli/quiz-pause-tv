@@ -3,7 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "echo \"wx:check placeholder\"",
-    "test": "echo \"wx:test placeholder\""
+    "check": "tsc --noEmit",
+    "test": "bun test",
+    "verify:api": "bun run scripts/verify-api.ts"
+  },
+  "dependencies": {
+    "@quiz-pause/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "^5.3.2"
   }
 }

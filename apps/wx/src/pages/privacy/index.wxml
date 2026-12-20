@@ -1,0 +1,38 @@
+<view class="page">
+  <view class="page-head">
+    <text class="page-title">{{copy.title}}</text>
+    <text class="page-lead">{{copy.lead}}</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">{{copy.noAdsTitle}}</text>
+    <text class="card-text">{{copy.noAdsBody}}</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">{{copy.dataTitle}}</text>
+    <view class="bullet-list">
+      <view wx:for="{{copy.dataList}}" wx:key="*this" class="bullet-item">
+        <view class="bullet-dot"></view>
+        <text>{{item}}</text>
+      </view>
+    </view>
+    <text class="note">{{copy.notCollect}}</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">{{copy.usageTitle}}</text>
+    <text class="card-text">{{copy.usageBody}}</text>
+    <text class="section-title" style="margin-top: 10rpx;">{{copy.guardianTitle}}</text>
+    <text class="card-text">{{copy.guardianBody}}</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">{{copy.deletionTitle}}</text>
+    <text class="card-text">{{copy.deletionBody}}</text>
+    <button class="btn secondary small" bindtap="onOpenBoundaries">{{boundariesEntry}}</button>
+  </view>
+
+  <text class="mp-fineprint">{{copy.devNote}}</text>
+  <button class="btn ghost" bindtap="onBack">返回</button>
+</view>

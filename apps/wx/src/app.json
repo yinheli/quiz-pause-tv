@@ -1,0 +1,24 @@
+{
+  "pages": [
+    "pages/welcome/index",
+    "pages/create-family/index",
+    "pages/bind/index",
+    "pages/home/index",
+    "pages/rules/index",
+    "pages/report/index",
+    "pages/me/index",
+    "pages/boundaries/index",
+    "pages/privacy/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "答题续看",
+    "navigationBarBackgroundColor": "#fff3df",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#fff3df",
+    "backgroundTextStyle": "dark",
+    "enablePullDownRefresh": false
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

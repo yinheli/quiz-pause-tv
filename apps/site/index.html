@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>答题续看 · QuizPause TV — 到点了，先答一题，再继续看</title>
+    <meta
+      name="description"
+      content="答题续看是给 3–10 岁孩子的电视时间守护工具：到点不硬关，先答一题，答对续看；每日硬上限守住底线，家长手机端可限时临时解除。无广告、无第三方追踪。"
+    />
+    <meta name="theme-color" content="#fff2d8" />
+    <meta property="og:title" content="答题续看 · QuizPause TV" />
+    <meta property="og:description" content="到点了，不硬关。先答一题，再继续看。给 3–10 岁孩子的电视时间守护。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#top" aria-label="答题续看首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" role="img" focusable="false">
+              <rect width="48" height="48" rx="14" fill="#e8653b" />
+              <circle cx="24" cy="21" r="9" fill="#ffc857" stroke="#3a2a20" stroke-width="2.5" />
+              <path d="M24 8V5M35 13l2.2-2.2M13 13l-2.2-2.2" stroke="#3a2a20" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M15 37c3.2-6.4 14.8-6.4 18 0" fill="#6fa977" stroke="#3a2a20" stroke-width="2.5" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>答题续看</strong>
+            <small>QuizPause TV</small>
+          </span>
+        </a>
+
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          菜单
+        </button>
+        <nav class="site-nav" id="site-nav" aria-label="页面导航">
+          <a href="#how">怎么工作</a>
+          <a href="#modes">两种模式</a>
+          <a href="#boundary">守护边界</a>
+          <a href="#privacy">隐私承诺</a>
+          <a href="#devices">设备与上线</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">给 3–10 岁孩子的电视时间守护</p>
+            <h1>
+              到点了，不硬关。<br />
+              <span class="accent-ink">先答一题，再继续看。</span>
+            </h1>
+            <p class="lead">
+              到点不会直接切断动画片，而是弹出一道温和的小题。答对可以再争取一会儿，
+              真正的健康底线由爸爸妈妈设好的每日硬上限守住。
+            </p>
+            <div class="hero-actions">
+              <a class="button primary" href="#how">看看怎么工作</a>
+              <a class="button ghost" href="#boundary">先看守护边界</a>
+            </div>
+            <ul class="trust-list" aria-label="产品承诺">
+              <li>无广告</li>
+              <li>无第三方追踪</li>
+              <li>只在受管视频里计时</li>
+            </ul>
+          </div>
+
+          <div class="hero-demo" aria-label="答题续看界面示意">
+            <div class="mode-switch" role="tablist" aria-label="演示模式">
+              <button
+                class="mode-tab"
+                type="button"
+                role="tab"
+                id="tab-challenge"
+                aria-selected="true"
+                aria-controls="mock-challenge"
+                data-mode-tab="challenge"
+              >
+                挑战模式
+              </button>
+              <button
+                class="mode-tab"
+                type="button"
+                role="tab"
+                id="tab-gentle"
+                aria-selected="false"
+                aria-controls="mock-gentle"
+                data-mode-tab="gentle"
+              >
+                温馨提醒
+              </button>
+            </div>
+
+            <div class="tv-frame">
+              <div class="tv-topbar">
+                <span class="tv-status"><i aria-hidden="true"></i>客厅电视 · 守护中</span>
+                <span class="tv-cap">今天最多 30 分钟</span>
+              </div>
+              <div class="tv-screen">
+                <div
+                  class="mock-panel"
+                  id="mock-challenge"
+                  role="tabpanel"
+                  aria-labelledby="tab-challenge"
+                >
+                  <p class="mock-eyebrow">到点啦，答一题继续看</p>
+                  <h2 class="mock-title">哪个是红色的圆形？</h2>
+                  <div class="mock-options">
+                    <div class="mock-option is-focused">
+                      <span class="option-shape shape-red" aria-hidden="true"></span>
+                      <span>红色圆形</span>
+                    </div>
+                    <div class="mock-option">
+                      <span class="option-shape shape-blue" aria-hidden="true"></span>
+                      <span>蓝色圆形</span>
+                    </div>
+                    <div class="mock-option">
+                      <span class="option-shape shape-square" aria-hidden="true"></span>
+                      <span>黄色正方形</span>
+                    </div>
+                  </div>
+                  <p class="mock-foot">答错不扣时间，可以再试一次；连续答错会换成简单一点的题。</p>
+                </div>
+
+                <div
+                  class="mock-panel"
+                  id="mock-gentle"
+                  role="tabpanel"
+                  aria-labelledby="tab-gentle"
+                  hidden
+                >
+                  <p class="mock-eyebrow">温馨提醒</p>
+                  <h2 class="mock-title">让眼睛休息一下</h2>
+                  <div class="mock-timer" aria-label="休息倒计时示意">
+                    <span>05:00</span>
+                  </div>
+                  <p class="mock-sub">今天已经看了 10 分钟啦</p>
+                  <p class="mock-foot">倒计时结束后会自动继续播放，不答题，也不催促。</p>
+                </div>
+              </div>
+              <div class="tv-caption">
+                <span>今天已经看了 10 分钟</span>
+                <span>答对 +10 分钟 · 最多累计到 30 分钟</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="how">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">一条看得懂的时间线</p>
+            <h2>把“被停”变成“自己争取来的继续”</h2>
+            <p class="section-lead">
+              下面用默认的挑战模式举例：每天先有 20 分钟，每看 10 分钟答一题，答对加 10
+              分钟，但无论如何当天最多看到 30 分钟。所有数值都可以在家长端按家庭情况调整。
+            </p>
+          </div>
+
+          <ol class="timeline">
+            <li class="timeline-step">
+              <span class="step-number">1</span>
+              <h3>看满 10 分钟</h3>
+              <p>电视认出正在播放的受管视频应用并开始计时；离开视频、按 HOME 或息屏就暂停。</p>
+            </li>
+            <li class="timeline-step">
+              <span class="step-number">2</span>
+              <h3>弹出一道小题</h3>
+              <p>视频先静音并遮挡，按年龄档显示图画、文字或语音读题。答错不惩罚，可以无限重试。</p>
+            </li>
+            <li class="timeline-step">
+              <span class="step-number">3</span>
+              <h3>答对，再争取一会儿</h3>
+              <p>答对后奖励 10 分钟；如果已经接近硬上限，会如实告诉孩子“今天还剩几分钟”。</p>
+            </li>
+            <li class="timeline-step">
+              <span class="step-number">4</span>
+              <h3>到顶就停下</h3>
+              <p>累计到 30 分钟硬上限就锁屏，当天不再出题，明天 00:00 自动重置。</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section tinted" id="modes">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">两种模式，一个底线</p>
+            <h2>可以答题续看，也可以只提醒休息</h2>
+            <p class="section-lead">
+              两种模式共享同一个每日绝对硬上限：无论答题还是休息，到顶当天都会停止。
+            </p>
+          </div>
+
+          <div class="mode-grid">
+            <article class="mode-card">
+              <div class="mode-icon sun" aria-hidden="true">
+                <svg viewBox="0 0 48 48" focusable="false">
+                  <circle cx="24" cy="24" r="10" fill="#ffc857" stroke="#3a2a20" stroke-width="3" />
+                  <path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M37.4 10.6l-3.5 3.5M14.1 33.9l-3.5 3.5" stroke="#3a2a20" stroke-width="3" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h3>挑战模式</h3>
+              <p class="mode-tag">出厂默认 · 到点答一题</p>
+              <ul>
+                <li>每天先有 20 分钟基础额度，每看满 10 分钟弹一道小题。</li>
+                <li>答对奖励 10 分钟；奖励受每日 30 分钟硬上限截断，文案如实显示剩余时间。</li>
+                <li>答错不扣时间、可无限重试；连续答错 2 次自动降低难度。</li>
+                <li>可以选择“先休息一下”离开，不扣时间也不锁当天；再打开视频回到答题门禁。</li>
+              </ul>
+            </article>
+
+            <article class="mode-card">
+              <div class="mode-icon leaf" aria-hidden="true">
+                <svg viewBox="0 0 48 48" focusable="false">
+                  <path d="M24 40V20" stroke="#3a2a20" stroke-width="3" stroke-linecap="round" />
+                  <path d="M24 24c-10 0-15-6-15-13 8 0 15 5 15 13Z" fill="#6fa977" stroke="#3a2a20" stroke-width="3" stroke-linejoin="round" />
+                  <path d="M24 24c10 0 15-6 15-13-8 0-15 5-15 13Z" fill="#8bc08f" stroke="#3a2a20" stroke-width="3" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h3>温馨提醒</h3>
+              <p class="mode-tag">不答题 · 休息倒计时</p>
+              <ul>
+                <li>不弹题，每看满 10 分钟进入 5 分钟全屏休息倒计时。</li>
+                <li>倒计时结束自动恢复播放，连续观看计时归零。</li>
+                <li>休息期间遮挡视频、不累计观看，也不能手动跳过。</li>
+                <li>累计到每日 30 分钟上限直接锁屏，当天不再继续。</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="parent-strip">
+            <div class="parent-strip-copy">
+              <p class="eyebrow">家长手机端</p>
+              <h3>家长自己要看电视时，也能一键临时解除</h3>
+              <p>
+                在小程序里发起 15 / 30 / 60 分钟临时解除，电视在线时几秒内放行，到点自动恢复限制。
+                授权期间的观看单独记为“家长授权时长”，不计入孩子的今日额度。
+              </p>
+            </div>
+            <ul class="parent-points">
+              <li>
+                <strong>限时解除，到期自动复查</strong>
+                <span>孩子额度用完就重新锁屏，还有额度就恢复原来的规则。</span>
+              </li>
+              <li>
+                <strong>规则在手机上改</strong>
+                <span>切换模式、调整年龄档与规则，保存后约 5 秒内下发到电视。</span>
+              </li>
+              <li>
+                <strong>今日状态与报告</strong>
+                <span>看今天看了多久、答了几题、有没有临时解除；完整报告是会员功能。</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="boundary">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">诚实边界</p>
+            <h2>先说清楚：哪些能做，哪些不能防止</h2>
+            <p class="section-lead">
+              软件守护有真实的能力边界。我们不夸大防御能力，也不把责任推给“孩子不会操作”。
+            </p>
+          </div>
+
+          <div class="boundary-grid">
+            <article class="boundary-card can">
+              <h3>能做到的</h3>
+              <ul class="check-list">
+                <li>识别受管的视频应用并只在它们位于前台时计时。</li>
+                <li>到点弹出答题卡或休息倒计时，遮挡并静音视频。</li>
+                <li>到达每日绝对硬上限后锁屏，当天不再出题。</li>
+                <li>家长在手机端临时解除，到期自动恢复并重新判定。</li>
+                <li>离开视频、按 HOME、息屏时暂停计时；再进入视频回到门禁或锁屏。</li>
+                <li>修改系统时间不会带来额外观看时长，重置以服务端日期校验为准。</li>
+              </ul>
+            </article>
+
+            <article class="boundary-card cannot">
+              <h3>不能防止的</h3>
+              <ul class="cross-list">
+                <li>在系统设置里强制停止应用、卸载应用或清除应用数据。</li>
+                <li>关闭悬浮窗或使用情况访问权限，或把设备恢复出厂设置。</li>
+                <li>HDMI 输入、机顶盒直播信号和投屏内容无法被识别和计时。</li>
+                <li>游戏、学习类应用不在首版管控范围内，首版只守护视频类应用。</li>
+              </ul>
+              <p class="boundary-note">
+                电视离线或失联时，家长端会给出提示；重新打开应用时也会展示修复引导。
+                但真正稳定的底线，来自家长和孩子事先约定的规则。
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tinted" id="privacy">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">隐私承诺</p>
+            <h2>只收集守护真正需要的数据</h2>
+            <p class="section-lead">
+              面向孩子的产品，克制比功能堆叠更重要。以下是我们从设计阶段就坚持的边界。
+            </p>
+          </div>
+
+          <div class="privacy-grid">
+            <article class="privacy-card">
+              <span class="privacy-mark" aria-hidden="true">无</span>
+              <h3>无广告</h3>
+              <p>答题卡、休息画面和锁屏里不出现广告，也不出现可购买的入口。</p>
+            </article>
+            <article class="privacy-card">
+              <span class="privacy-mark" aria-hidden="true">隐</span>
+              <h3>无第三方追踪</h3>
+              <p>不接入面向儿童的第三方追踪、画像或广告 SDK。</p>
+            </article>
+            <article class="privacy-card">
+              <span class="privacy-mark" aria-hidden="true">少</span>
+              <h3>数据最小化</h3>
+              <p>
+                只采集守护必需的观看时长、答题事件、规则与临时解除记录、设备在线状态；
+                不采集通讯录、位置、相机、麦克风或精确设备串号。
+              </p>
+            </article>
+            <article class="privacy-card">
+              <span class="privacy-mark" aria-hidden="true">护</span>
+              <h3>家长授权与删除</h3>
+              <p>
+                由家长或监护人完成授权与设置；明细账本保留不超过 12 个月，
+                正式上线前会提供账号注销与数据删除入口。
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="devices">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="eyebrow">适用设备与上线状态</p>
+            <h2>先在电视上守护，再在手机上管理</h2>
+            <p class="section-lead">
+              首版面向国内 Android TV 与电视盒子，零 GMS 依赖；家长端使用微信小程序。
+            </p>
+          </div>
+
+          <div class="device-grid">
+            <article class="device-card">
+              <h3>电视端</h3>
+              <p class="device-kicker">Android TV / 电视盒子</p>
+              <ul>
+                <li>支持 Android 5.0（API 21）及以上，主链路零 GMS 依赖。</li>
+                <li>需要开启“显示在其他应用上层”和“使用情况访问”两项权限。</li>
+                <li>国内渠道与侧载安装，正式上架前会补兼容机型验证。</li>
+              </ul>
+            </article>
+            <article class="device-card">
+              <h3>家长端</h3>
+              <p class="device-kicker">微信小程序</p>
+              <ul>
+                <li>绑定电视、切换模式、调整规则、临时解除都在手机完成。</li>
+                <li>当前开发阶段使用测试号与开发登录替身，正式微信能力留好适配位。</li>
+                <li>免费版可绑定 1 台电视；会员支持多台电视与完整报告。</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="launch-card">
+            <div class="launch-copy">
+              <p class="eyebrow">当前状态</p>
+              <h3>开发与内测准备中，尚未开放下载</h3>
+              <p>
+                首版还没有正式上线，也未接入支付，因此本页不展示价格或购买入口。
+                上线准备完成后，会在这里公布下载方式与上线通知入口。
+              </p>
+            </div>
+            <div class="launch-placeholder" aria-label="上线通知与下载占位">
+              <div class="placeholder-row">
+                <span>下载方式</span>
+                <strong>待上架后公布</strong>
+              </div>
+              <div class="placeholder-row">
+                <span>上线通知</span>
+                <strong>登记入口尚未接入</strong>
+              </div>
+              <div class="placeholder-row">
+                <span>会员与定价</span>
+                <strong>尚未确定，暂不售卖</strong>
+              </div>
+              <p class="placeholder-note">本页目前不会收集或保存你的任何联系方式。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <strong>答题续看 · QuizPause TV</strong>
+          <p>给 3–10 岁孩子的电视时间守护：到点不硬关，先答一题，答对续看。</p>
+        </div>
+        <div class="footer-links">
+          <a href="#how">怎么工作</a>
+          <a href="#boundary">守护边界</a>
+          <a href="#privacy">隐私承诺</a>
+          <a href="#devices">设备与上线</a>
+        </div>
+        <p class="footer-note">
+          © <span id="year">2026</span> 答题续看 · 本页为产品介绍，当前未开放下载与购买 · 备案信息待上线前补充
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

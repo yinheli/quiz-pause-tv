@@ -1,0 +1,32 @@
+# Domain names and ACME email come from environment variables (see deploy/.env.example).
+# Caddy obtains and renews TLS certificates automatically for the configured domains.
+{
+	email {$ACME_EMAIL:ops@example.com}
+}
+
+# Landing page: static Vite build baked into the Caddy image at /srv/site.
+{$SITE_DOMAIN:site.example.com} {
+	root * /srv/site
+	encode zstd gzip
+	try_files {path} /index.html
+	file_server
+}
+
+# Console: SPA build at /srv/console, with /api/* proxied to the API container.
+{$CONSOLE_DOMAIN:console.example.com} {
+	root * /srv/console
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:8787
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# API domain: proxy /health and /api/* to the API container.
+{$API_DOMAIN:api.example.com} {
+	encode zstd gzip
+	reverse_proxy api:8787
+}

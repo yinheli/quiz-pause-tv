@@ -1,0 +1,117 @@
+import type {
+  ClaimBindingResponse,
+  CreateFamilyRequest,
+  CreateUnlockRequest,
+  DevLoginResponse,
+  ExtendUnlockRequest,
+  FamilyDto,
+  ManagedAppsDto,
+  MeResponse,
+  ResolveBindingRequest,
+  ResolvedBindingDto,
+  RulesDto,
+  TodayReportResponse,
+  UnbindDeviceResponse,
+  UnlockResponse,
+  UnlockStateResponse,
+  UpdateFamilyRequest,
+  UpdateRulesRequest,
+  UpdateRulesResponse,
+} from "../core/types";
+import { request } from "./request";
+
+export const api = {
+  devLogin(devUserId: string, displayName?: string): Promise<DevLoginResponse> {
+    const body: { devUserId: string; displayName?: string } = { devUserId };
+    if (displayName && displayName.trim().length > 0) body.displayName = displayName.trim();
+    return request<DevLoginResponse>("/api/auth/dev-login", {
+      method: "POST",
+      auth: false,
+      body,
+      skipIdempotency: true,
+    });
+  },
+
+  logout(): Promise<void> {
+    return request<void>("/api/auth/logout", {
+      method: "POST",
+      body: {},
+    });
+  },
+
+  me(): Promise<MeResponse> {
+    return request<MeResponse>("/api/me");
+  },
+
+  createFamily(body: CreateFamilyRequest): Promise<FamilyDto> {
+    return request<FamilyDto>("/api/family", { method: "POST", body });
+  },
+
+  updateFamily(body: UpdateFamilyRequest): Promise<FamilyDto> {
+    return request<FamilyDto>("/api/family", { method: "PUT", body });
+  },
+
+  getRules(): Promise<RulesDto> {
+    return request<RulesDto>("/api/family/rules");
+  },
+
+  updateRules(body: UpdateRulesRequest): Promise<UpdateRulesResponse> {
+    return request<UpdateRulesResponse>("/api/family/rules", { method: "PUT", body });
+  },
+
+  getManagedApps(): Promise<ManagedAppsDto> {
+    return request<ManagedAppsDto>("/api/family/managed-apps");
+  },
+
+  resolveBinding(body: ResolveBindingRequest): Promise<ResolvedBindingDto> {
+    return request<ResolvedBindingDto>("/api/binding/resolve", { method: "POST", body });
+  },
+
+  claimBinding(ticketId: string): Promise<ClaimBindingResponse> {
+    return request<ClaimBindingResponse>("/api/binding/claim", {
+      method: "POST",
+      body: { ticketId },
+    });
+  },
+
+  getUnlocks(deviceId: string): Promise<UnlockStateResponse> {
+    return request<UnlockStateResponse>(
+      `/api/family/devices/${encodeURIComponent(deviceId)}/unlocks`,
+    );
+  },
+
+  createUnlock(deviceId: string, body: CreateUnlockRequest): Promise<UnlockResponse> {
+    return request<UnlockResponse>(`/api/family/devices/${encodeURIComponent(deviceId)}/unlocks`, {
+      method: "POST",
+      body,
+    });
+  },
+
+  extendUnlock(
+    deviceId: string,
+    unlockId: string,
+    body: ExtendUnlockRequest,
+  ): Promise<UnlockResponse> {
+    return request<UnlockResponse>(
+      `/api/family/devices/${encodeURIComponent(deviceId)}/unlocks/${encodeURIComponent(unlockId)}/extend`,
+      { method: "POST", body },
+    );
+  },
+
+  endUnlock(deviceId: string, unlockId: string): Promise<UnlockResponse> {
+    return request<UnlockResponse>(
+      `/api/family/devices/${encodeURIComponent(deviceId)}/unlocks/${encodeURIComponent(unlockId)}/end`,
+      { method: "POST", body: {} },
+    );
+  },
+
+  getTodayReport(): Promise<TodayReportResponse> {
+    return request<TodayReportResponse>("/api/family/report/today");
+  },
+
+  deleteDevice(deviceId: string): Promise<UnbindDeviceResponse> {
+    return request<UnbindDeviceResponse>(`/api/family/devices/${encodeURIComponent(deviceId)}`, {
+      method: "DELETE",
+    });
+  },
+};

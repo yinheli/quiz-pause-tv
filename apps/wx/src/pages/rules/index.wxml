@@ -1,0 +1,177 @@
+<view class="page with-tabbar">
+  <view class="page-head">
+    <text class="page-title">{{copy.title}}</text>
+    <text class="page-lead">{{copy.lead}}</text>
+  </view>
+
+  <view wx:if="{{offlineBanner}}" class="banner offline">
+    <view class="banner-dot"></view>
+    <text class="banner-text">{{offlineBanner}}</text>
+  </view>
+  <view wx:if="{{pendingBanner}}" class="banner pending">
+    <view class="banner-dot"></view>
+    <text class="banner-text">{{pendingBanner}}</text>
+  </view>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">{{copy.modeTitle}}</text>
+      <text class="tag">{{memberActive ? copy.memberModeTag : copy.freeModeTag}}</text>
+    </view>
+    <view class="seg-control">
+      <view
+        class="seg-item {{mode === 'challenge' ? 'is-active' : ''}}"
+        data-mode="challenge"
+        bindtap="onSwitchMode"
+      >
+        {{copy.modeOptions.challenge}}
+      </view>
+      <view
+        class="seg-item {{mode === 'gentle' ? 'is-active' : ''}}"
+        data-mode="gentle"
+        bindtap="onSwitchMode"
+      >
+        {{copy.modeOptions.gentle}}
+      </view>
+    </view>
+    <text class="summary-sentence">{{modeSummary}}</text>
+    <text class="summary-detail">{{modeDescription}}</text>
+  </view>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">{{copy.ageTitle}}</text>
+      <text class="tag">{{copy.ageTag}}</text>
+    </view>
+    <view class="age-cards">
+      <button
+        wx:for="{{ageChoices}}"
+        wx:key="tier"
+        class="age-card {{item.selected ? 'is-selected' : ''}}"
+        data-tier="{{item.tier}}"
+        bindtap="onChangeAge"
+        disabled="{{ageBusy}}"
+      >
+        <view class="age-card-inner">
+          <text class="age-name">{{item.title}}</text>
+          <text class="age-desc">{{item.description}}</text>
+        </view>
+      </button>
+    </view>
+    <text class="note">{{copy.ageNote}}</text>
+  </view>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">{{copy.valuesTitle}}</text>
+      <text class="tag {{memberActive ? '' : 'locked'}}">
+        {{memberActive ? copy.memberValuesTag : copy.freeValuesTag}}
+      </text>
+    </view>
+
+    <view class="rule-list">
+      <block wx:for="{{groups}}" wx:key="key" wx:for-item="group">
+        <text class="rule-group-title">{{group.title}}</text>
+        <block wx:for="{{group.fields}}" wx:key="key" wx:for-item="field">
+          <view wx:if="{{memberActive}}" class="rule-row">
+            <view class="rule-text">
+              <text class="rule-label">{{field.label}}</text>
+              <text class="rule-desc">{{field.description}}</text>
+            </view>
+            <view class="rule-stepper">
+              <button
+                class="step-btn"
+                data-key="{{field.key}}"
+                data-delta="-5"
+                bindtap="onStepRule"
+                disabled="{{!field.canMinus}}"
+              >−</button>
+              <view class="step-value">
+                <text class="step-number">{{field.value}}</text>
+                <text class="step-unit">分钟</text>
+              </view>
+              <button
+                class="step-btn"
+                data-key="{{field.key}}"
+                data-delta="5"
+                bindtap="onStepRule"
+                disabled="{{!field.canPlus}}"
+              >＋</button>
+            </view>
+          </view>
+          <view wx:else class="rule-row locked-row" bindtap="onOpenMember">
+            <view class="rule-text">
+              <text class="rule-label">{{field.label}}</text>
+              <text class="rule-desc">{{field.description}}</text>
+            </view>
+            <view class="rule-value">
+              <text class="rule-number">{{field.value}}</text>
+              <text>分钟</text>
+              <text class="link-arrow">›</text>
+            </view>
+          </view>
+        </block>
+      </block>
+    </view>
+
+    <view wx:if="{{validationErrors.length > 0}}" class="validation error">
+      <view wx:for="{{validationErrors}}" wx:key="*this" class="validation-line">
+        <view class="validation-dot"></view>
+        <text>{{item}}</text>
+      </view>
+    </view>
+    <view wx:if="{{validationWarnings.length > 0}}" class="validation warn">
+      <view wx:for="{{validationWarnings}}" wx:key="*this" class="validation-line">
+        <view class="validation-dot"></view>
+        <text>{{item}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{memberActive}}" class="preview-box">
+      <text class="preview-title">{{copy.previewTitle}}</text>
+      <text class="preview-summary">{{previewSummary}}</text>
+      <text class="preview-detail">{{previewDescription}}</text>
+      <text class="preview-detail">{{copy.previewRuleNote}}</text>
+    </view>
+
+    <text wx:if="{{!memberActive}}" class="note">{{copy.freeValuesNote}}</text>
+
+    <view style="margin-top: 22rpx;">
+      <button
+        wx:if="{{memberActive}}"
+        class="btn primary big"
+        bindtap="onSaveRules"
+        disabled="{{saveDisabled}}"
+      >
+        {{saveLabel}}
+      </button>
+      <button wx:else class="btn secondary" bindtap="onOpenMember">
+        {{copy.memberEntryButton}}
+      </button>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">{{copy.managedAppsTitle}}</text>
+      <text class="tag">{{copy.managedAppsTag}}</text>
+    </view>
+    <view wx:if="{{managedApps.length > 0}}" class="managed-row">
+      <view wx:for="{{managedApps}}" wx:key="packageName" class="managed-item">
+        <view>
+          <text class="managed-name">{{item.displayName}}</text>
+          <text class="managed-package">{{item.packageName}}</text>
+        </view>
+        <text class="tag muted">{{item.sourceLabel}}</text>
+      </view>
+    </view>
+    <text wx:else class="empty-note">{{copy.managedAppsEmpty}}</text>
+    <text class="note">{{managedAppsNote}}</text>
+  </view>
+
+  <view style="height: 24rpx;"></view>
+</view>
+
+<qp-tabbar active="rules" />
+<qp-member-sheet show="{{memberModal}}" bind:close="onCloseMember" />
+<qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />

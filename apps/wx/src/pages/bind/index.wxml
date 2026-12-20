@@ -1,0 +1,67 @@
+<view class="page">
+  <view class="page-head">
+    <text class="page-title">{{copy.title}}</text>
+    <text class="page-lead">{{copy.lead}}</text>
+  </view>
+
+  <view class="card scan-card">
+    <view class="scan-frame">
+      <view class="corner tl"></view>
+      <view class="corner tr"></view>
+      <view class="corner bl"></view>
+      <view class="corner br"></view>
+      <text class="scan-title">{{copy.scanCardTitle}}</text>
+      <text class="scan-sub">{{copy.scanCardLead}}</text>
+    </view>
+    <button class="btn primary big" bindtap="onScan" disabled="{{scanning || resolving || claiming}}">
+      {{scanning ? '正在打开扫码…' : copy.scanButton}}
+    </button>
+    <text class="note">{{copy.refreshHint}}</text>
+  </view>
+
+  <view class="card">
+    <view class="card-head">
+      <text class="card-title">{{copy.manualLabel}}</text>
+    </view>
+    <view class="manual-row">
+      <input
+        class="input"
+        type="number"
+        maxlength="6"
+        value="{{manualCode}}"
+        placeholder="{{copy.manualPlaceholder}}"
+        placeholder-class="input-placeholder"
+        bindinput="onManualInput"
+      />
+      <button class="btn secondary" bindtap="onManualResolve" disabled="{{resolving || claiming}}">
+        {{copy.manualButton}}
+      </button>
+    </view>
+  </view>
+
+  <view wx:if="{{error}}" class="banner error">
+    <view class="banner-dot"></view>
+    <text class="banner-text">{{error}}</text>
+  </view>
+
+  <view wx:if="{{resolved}}" class="card bind-found">
+    <view class="card-head">
+      <text class="card-title">{{copy.foundTitle}}：{{resolved.deviceName}}</text>
+    </view>
+    <view class="pair-code-box">
+      <text class="pair-code-label">{{copy.foundPairCodeLabel}}</text>
+      <text class="pair-code">{{resolved.pairCodeLabel}}</text>
+    </view>
+    <text class="note">{{resolved.expiresLabel}}</text>
+    <button class="btn primary big" bindtap="onConfirmClaim" disabled="{{claiming}}">
+      {{claiming ? '正在绑定…' : confirmLabel}}
+    </button>
+    <button class="btn ghost small" bindtap="onReset" disabled="{{claiming}}">{{copy.resetButton}}</button>
+  </view>
+
+  <text class="mp-fineprint">{{copy.note}}</text>
+  <button class="link-btn" bindtap="onBack">返回上一页</button>
+</view>
+
+<qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />
+<qp-member-sheet show="{{memberModal}}" bind:close="onCloseMember" />

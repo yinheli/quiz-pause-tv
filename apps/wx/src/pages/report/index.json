@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "观看报告",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "qp-feedback": "/components/feedback/index",
+    "qp-tabbar": "/components/tabbar/index",
+    "qp-member-sheet": "/components/member-sheet/index"
+  }
+}

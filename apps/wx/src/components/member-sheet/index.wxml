@@ -1,0 +1,35 @@
+<view wx:if="{{show}}" class="sheet-mask" bindtap="onClose" catchtouchmove="noop">
+  <view class="sheet" role="dialog" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-head">
+      <text class="sheet-title">{{copy.title}}</text>
+      <button class="sheet-close" bindtap="onClose">×</button>
+    </view>
+    <scroll-view class="sheet-scroll" scroll-y="{{true}}">
+      <text class="sheet-lead">{{copy.lead}}</text>
+      <view class="benefit-list">
+        <view wx:for="{{copy.benefits}}" wx:key="*this" class="benefit-item">
+          <view class="benefit-check">✓</view>
+          <text class="benefit-text">{{item}}</text>
+        </view>
+      </view>
+      <view class="plan-grid">
+        <view class="plan-box">
+          <text class="plan-label">{{copy.subscriptionLabel}}</text>
+          <text class="plan-value">{{copy.subscriptionValue}}</text>
+          <text class="plan-note">{{copy.subscriptionNote}}</text>
+        </view>
+        <view class="plan-box">
+          <text class="plan-label">{{copy.lifetimeLabel}}</text>
+          <text class="plan-value">{{copy.lifetimeValue}}</text>
+          <text class="plan-note">{{copy.lifetimeNote}}</text>
+        </view>
+      </view>
+      <view class="member-notice">
+        <text>{{copy.noPaymentNote}}</text>
+      </view>
+      <text class="sheet-note">{{copy.downgradeNote}}</text>
+    </scroll-view>
+    <button class="sheet-primary" bindtap="onClose">{{copy.close}}</button>
+  </view>
+</view>

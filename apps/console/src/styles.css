@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui,
+    sans-serif;
+  --color-paper: #f6f1e8;
+  --color-card: #ffffff;
+  --color-ink: #2f241c;
+  --color-muted: #75655a;
+  --color-line: #e2d7c8;
+  --color-line-strong: #cbbba6;
+  --color-accent: #d95f37;
+  --color-accent-deep: #a84520;
+  --color-accent-soft: #fde8dd;
+  --color-leaf: #3f7d57;
+  --color-leaf-soft: #e2f0e5;
+  --color-sun: #ffc857;
+  --color-danger: #b3402e;
+  --color-danger-soft: #fbe5df;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-deep);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .field-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .field-input {
+    width: 100%;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 8px;
+    background: #fff;
+    padding: 8px 10px;
+    font-size: 14px;
+    color: var(--color-ink);
+  }
+
+  .field-input:disabled {
+    background: #f3eee5;
+    color: var(--color-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .btn-primary {
+    background: var(--color-accent);
+    color: #fffaf4;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-deep);
+  }
+
+  .btn-secondary {
+    background: #fff;
+    border-color: var(--color-line-strong);
+    color: var(--color-ink);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: #f8f3ea;
+  }
+
+  .btn-danger {
+    background: #fff;
+    border-color: #e3b7ac;
+    color: var(--color-danger);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-danger-soft);
+  }
+
+  .btn-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-accent-deep);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .card {
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-card);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: var(--color-card);
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .data-table th {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--color-line);
+    background: #fbf8f2;
+    color: var(--color-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .data-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #efe7da;
+    vertical-align: top;
+  }
+
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .data-table tbody tr:hover {
+    background: #fdfaf5;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .badge-neutral {
+    background: #f0eae0;
+    color: #5f5147;
+  }
+
+  .badge-leaf {
+    background: var(--color-leaf-soft);
+    color: var(--color-leaf);
+  }
+
+  .badge-accent {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-deep);
+  }
+
+  .badge-danger {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+}

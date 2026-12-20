@@ -1,0 +1,147 @@
+<view class="page with-tabbar">
+  <block wx:if="{{freeView}}">
+    <view class="card">
+      <view class="placeholder-icon" style="width: 88rpx; height: 88rpx; border-radius: 28rpx; font-size: 36rpx;">
+        图
+      </view>
+      <text class="page-title" style="margin-top: 20rpx;">{{copy.title}}</text>
+      <text class="card-text" style="margin-top: 14rpx;">{{copy.freeLead}}</text>
+      <view class="benefit-list">
+        <view wx:for="{{copy.freeBenefits}}" wx:key="*this" class="benefit-item">
+          <view class="benefit-check">✓</view>
+          <text class="benefit-text">{{item}}</text>
+        </view>
+      </view>
+      <view wx:if="{{membershipHint}}" class="banner offline" style="margin-top: 20rpx;">
+        <view class="banner-dot"></view>
+        <text class="banner-text">{{membershipHint}}</text>
+      </view>
+      <button class="btn primary big" style="margin-top: 24rpx;" bindtap="onOpenMember">
+        {{copy.freeButton}}
+      </button>
+    </view>
+    <text class="mp-fineprint">{{copy.freeFineprint}}</text>
+  </block>
+
+  <block wx:else>
+    <view class="page-head">
+      <text class="page-title">{{copy.memberTitle}}</text>
+      <text class="page-lead">{{copy.memberLead}}</text>
+    </view>
+
+    <view wx:if="{{totals}}" class="card report-summary">
+      <view class="report-hero-row">
+        <view>
+          <text class="card-kicker">{{copy.guardedWatch}}</text>
+          <view class="report-hero-value">
+            <text>{{totals.guardedMinutes}}</text>
+            <text class="report-hero-unit">分钟</text>
+          </view>
+        </view>
+        <view class="report-side">
+          <text>{{copy.parentWatch}}</text>
+          <text class="report-side-value">{{totals.parentMinutes}} 分钟</text>
+        </view>
+      </view>
+
+      <view class="stat-grid two">
+        <view wx:for="{{totals.stats}}" wx:key="label" class="stat-item">
+          <text class="stat-value">{{item.value}}</text>
+          <text class="stat-label">{{item.label}}</text>
+        </view>
+      </view>
+
+      <view class="report-rates">
+        <view wx:for="{{totals.rates}}" wx:key="label" class="report-rate-chip">
+          <text class="report-rate-value">{{item.value}}</text>
+          <text class="report-rate-label">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!hasDevices}}" class="card">
+      <text class="empty-note">{{copy.noDevices}}</text>
+    </view>
+
+    <view wx:for="{{devices}}" wx:key="deviceId" class="card">
+      <view class="report-device-head">
+        <text class="card-title">{{item.deviceName}}</text>
+        <text class="tag {{item.online ? 'ok' : 'warn'}}">{{item.statusLabel}}</text>
+      </view>
+
+      <view class="report-metrics">
+        <view wx:for="{{item.overview}}" wx:key="label" wx:for-item="metric" class="report-metric">
+          <text class="report-metric-value">{{metric.value}}</text>
+          <text class="report-metric-label">{{metric.label}}</text>
+        </view>
+      </view>
+
+      <view class="report-section">
+        <text class="report-section-title">{{copy.quizSectionTitle}}</text>
+        <view class="report-metrics">
+          <view
+            wx:for="{{item.quizMetrics}}"
+            wx:key="label"
+            wx:for-item="metric"
+            class="report-metric"
+          >
+            <text class="report-metric-value">{{metric.value}}</text>
+            <text class="report-metric-label">{{metric.label}}</text>
+          </view>
+        </view>
+        <view class="report-rates">
+          <view
+            wx:for="{{item.quizRates}}"
+            wx:key="label"
+            wx:for-item="rate"
+            class="report-rate-chip"
+          >
+            <text class="report-rate-value">{{rate.value}}</text>
+            <text class="report-rate-label">{{rate.label}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="report-section">
+        <view class="report-metrics">
+          <view
+            wx:for="{{item.restMetrics}}"
+            wx:key="label"
+            wx:for-item="metric"
+            class="report-metric"
+          >
+            <text class="report-metric-value">{{metric.value}}</text>
+            <text class="report-metric-label">{{metric.label}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="report-section">
+        <text class="report-section-title">{{copy.unlockRecordsTitle}}</text>
+        <view wx:if="{{item.hasUnlocks}}" class="log-list">
+          <view wx:for="{{item.unlocks}}" wx:key="id" wx:for-item="log" class="log-row">
+            <text class="log-time">{{log.timeRange}}</text>
+            <text class="log-meta">{{log.meta}}</text>
+          </view>
+        </view>
+        <text wx:else class="empty-note">{{copy.unlockRecordsEmpty}}</text>
+      </view>
+    </view>
+
+    <view class="card placeholder-card">
+      <view class="placeholder-icon">图</view>
+      <view>
+        <text class="placeholder-title">{{copy.trendTitle}}</text>
+        <text class="placeholder-text">{{copy.trendNote}}</text>
+      </view>
+    </view>
+
+    <text class="mp-fineprint">{{copy.fineprint}}</text>
+  </block>
+
+  <view style="height: 24rpx;"></view>
+</view>
+
+<qp-tabbar active="report" />
+<qp-member-sheet show="{{memberModal}}" bind:close="onCloseMember" />
+<qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />

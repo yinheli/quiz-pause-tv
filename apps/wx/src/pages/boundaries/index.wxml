@@ -1,0 +1,33 @@
+<view class="page">
+  <view class="page-head">
+    <text class="page-title">{{copy.title}}</text>
+    <text class="page-lead">{{copy.lead}}</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">{{copy.canTitle}}</text>
+    <view class="bullet-list">
+      <view wx:for="{{copy.canList}}" wx:key="*this" class="bullet-item">
+        <view class="bullet-dot ok"></view>
+        <text>{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <text class="section-title">{{copy.cannotTitle}}</text>
+    <view class="bullet-list">
+      <view wx:for="{{copy.cannotList}}" wx:key="*this" class="bullet-item">
+        <view class="bullet-dot warn"></view>
+        <text>{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <text class="section-title">{{copy.adviceTitle}}</text>
+    <view class="boundary-advice">{{copy.advice}}</view>
+  </view>
+
+  <button class="btn secondary" bindtap="onBack">返回</button>
+</view>

@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["miniprogram-api-typings", "bun"]
+  },
+  "include": ["src", "test", "scripts"]
+}

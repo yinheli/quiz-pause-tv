@@ -1,0 +1,76 @@
+<view class="page">
+  <view class="welcome-mark">
+    <view class="sprout">
+      <view class="leaf leaf-left"></view>
+      <view class="leaf leaf-right"></view>
+      <view class="leaf leaf-bud"></view>
+      <view class="stem"></view>
+    </view>
+  </view>
+
+  <text class="welcome-title">{{copy.titleLine1}}</text>
+  <text class="welcome-title welcome-title-next">{{copy.titleLine2}}</text>
+  <text class="welcome-sub">{{copy.subtitle}}</text>
+
+  <view class="welcome-demo">
+    <view class="demo-video">
+      <view class="demo-play">▶</view>
+      <text>{{copy.demoVideo}}</text>
+    </view>
+    <text class="demo-paused">{{copy.demoPaused}}</text>
+    <view class="demo-quiz">
+      <text class="demo-tag">{{copy.demoQuizTag}}</text>
+      <view class="demo-shapes">
+        <view class="shape red"></view>
+        <view class="shape blue"></view>
+        <view class="shape yellow"></view>
+      </view>
+      <text class="demo-foot">{{copy.demoQuizFoot}}</text>
+    </view>
+  </view>
+
+  <view class="welcome-points">
+    <view class="welcome-point">
+      <view class="dot-check">✓</view>
+      <text>{{copy.pointRemote}}</text>
+    </view>
+    <view class="welcome-point">
+      <view class="dot-check">✓</view>
+      <text>{{copy.pointPrivacy}}</text>
+    </view>
+  </view>
+
+  <button class="btn primary big" bindtap="onLogin" disabled="{{loading}}">{{copy.loginButton}}</button>
+  <text class="mp-fineprint">{{privacyNote}}</text>
+
+  <view class="dev-panel">
+    <view class="dev-toggle" bindtap="onToggleDev">
+      <text>{{devSettingsTitle}}</text>
+      <text>{{showDev ? '收起' : '展开'}}</text>
+    </view>
+    <text wx:if="{{showDev}}" class="dev-note">{{devLoginNote}}</text>
+    <view wx:if="{{showDev}}">
+      <view class="field-label">{{devUserIdLabel}}</view>
+      <input
+        class="input"
+        maxlength="100"
+        value="{{devUserId}}"
+        placeholder="dev-parent-demo"
+        placeholder-class="input-placeholder"
+        bindinput="onDevUserInput"
+      />
+      <view class="field-label">{{apiBaseLabel}}</view>
+      <input
+        class="input"
+        maxlength="200"
+        value="{{apiBase}}"
+        placeholder="http://localhost:8787"
+        placeholder-class="input-placeholder"
+        bindinput="onApiBaseInput"
+      />
+      <button class="btn secondary small" style="margin-top: 18rpx;" bindtap="onSaveDev">保存开发设置</button>
+    </view>
+  </view>
+</view>
+
+<qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />

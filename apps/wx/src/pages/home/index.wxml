@@ -1,0 +1,281 @@
+<view class="page with-tabbar">
+  <block wx:if="{{hasDevices}}">
+    <view wx:if="{{hasMultipleDevices}}" class="device-switch-row">
+      <view
+        wx:for="{{devices}}"
+        wx:key="id"
+        class="device-switch {{item.selected ? 'is-active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectDevice"
+      >
+        {{item.name}}
+      </view>
+    </view>
+
+    <view class="device-row">
+      <view class="device-left">
+        <view class="device-ico">TV</view>
+        <view class="device-info">
+          <view class="device-name">{{deviceName}}</view>
+          <view class="device-state">
+            <view class="status-dot {{deviceStatusDot}}"></view>
+            <text>{{deviceStatusLabel}}</text>
+          </view>
+          <text class="device-state-line">{{deviceLastSeenLabel}}</text>
+        </view>
+      </view>
+      <view class="device-mode">{{deviceModeName}}</view>
+    </view>
+
+    <view wx:if="{{offlineBanner}}" class="banner offline">
+      <view class="banner-dot"></view>
+      <text class="banner-text">{{offlineBanner}}</text>
+    </view>
+    <view wx:if="{{pendingBanner}}" class="banner pending">
+      <view class="banner-dot"></view>
+      <text class="banner-text">{{pendingBanner}}</text>
+    </view>
+    <view wx:if="{{suspendedBanner}}" class="banner error">
+      <view class="banner-dot"></view>
+      <text class="banner-text">{{suspendedBanner}}</text>
+    </view>
+
+    <view class="card hero-card">
+      <text class="hero-eyebrow">{{today.title}}</text>
+      <view class="hero-value">
+        <text>{{today.watchedMinutes}}</text>
+        <text class="hero-unit">分钟</text>
+      </view>
+      <view wx:if="{{today.bypassPill}}" class="hero-chips">
+        <text class="hero-chip strong">{{today.bypassPill}}</text>
+        <text class="hero-chip">{{today.primaryPill}}</text>
+      </view>
+      <view wx:elif="{{today.locked}}" class="hero-locked">
+        <text>{{today.primaryPill}}</text>
+      </view>
+      <view wx:else class="hero-chips">
+        <text class="hero-chip strong">{{today.primaryPill}}</text>
+        <text class="hero-chip">{{today.hardCapPill}}</text>
+      </view>
+      <view class="hero-progress">
+        <view class="hero-progress-fill" style="width: {{today.progressPercent}}%"></view>
+      </view>
+      <text class="hero-foot">{{today.modeName}} · {{today.summary}}</text>
+      <view class="hero-sprout">
+        <view class="sprout">
+          <view class="leaf leaf-left"></view>
+          <view class="leaf leaf-right"></view>
+          <view class="leaf leaf-bud"></view>
+          <view class="stem"></view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{activeUnlock}}" class="card bypass-card">
+      <view class="bypass-head">
+        <view class="bypass-icon">解</view>
+        <view>
+          <view class="bypass-title">{{homeCopy.bypassTitle}}</view>
+          <view class="bypass-until">{{homeCopy.untilLabel}} {{activeUnlock.untilLabel}}</view>
+        </view>
+      </view>
+      <view class="bypass-meta">
+        <text class="tag">{{homeCopy.remainingLabel}} {{activeUnlock.remainingMinutes}} 分钟</text>
+      </view>
+      <text class="bypass-desc">{{homeCopy.bypassDesc}}</text>
+      <view class="bypass-actions">
+        <button class="btn secondary small" bindtap="onOpenUnlock">{{homeCopy.extend}}</button>
+        <button class="btn ghost small" bindtap="onAskEndUnlock">{{homeCopy.endEarly}}</button>
+      </view>
+    </view>
+
+    <view class="quick-actions">
+      <button class="btn primary" bindtap="onOpenUnlock">
+        {{activeUnlock ? homeCopy.extendButton : homeCopy.unlockButton}}
+      </button>
+      <button class="btn secondary" bindtap="onGoRules">{{homeCopy.rulesButton}}</button>
+    </view>
+
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">{{homeCopy.currentModeTitle}}</text>
+        <text wx:if="{{modeTag}}" class="tag">{{modeTag}}</text>
+      </view>
+      <view class="seg-control">
+        <view
+          class="seg-item {{mode === 'challenge' ? 'is-active' : ''}}"
+          data-mode="challenge"
+          bindtap="onSwitchMode"
+        >
+          {{rulesCopy.modeOptions.challenge}}
+        </view>
+        <view
+          class="seg-item {{mode === 'gentle' ? 'is-active' : ''}}"
+          data-mode="gentle"
+          bindtap="onSwitchMode"
+        >
+          {{rulesCopy.modeOptions.gentle}}
+        </view>
+      </view>
+      <text class="summary-sentence">{{modeSummary}}</text>
+      <text class="summary-detail">{{modeDescription}}</text>
+      <button class="link-btn mode-link" bindtap="onGoRules">
+        {{homeCopy.viewOrEditRules}} ›
+      </button>
+    </view>
+
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">{{homeCopy.todayRecordTitle}}</text>
+      </view>
+      <view class="stat-grid three">
+        <view wx:for="{{stats}}" wx:key="label" class="stat-item">
+          <text class="stat-value">{{item.value}}</text>
+          <text class="stat-label">{{item.label}}</text>
+        </view>
+      </view>
+      <text class="recent-line">年龄档：{{ageTierLabel}}</text>
+      <text class="recent-line">{{recentUnlockLine}}</text>
+      <text wx:if="{{parentAuthLine}}" class="recent-line">{{parentAuthLine}}</text>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="card unbound-card">
+      <view class="bind-illust">
+        <view class="bind-tv">TV</view>
+        <view class="bind-qr"></view>
+        <view class="bind-sprout">
+          <view class="sprout">
+            <view class="leaf leaf-left"></view>
+            <view class="leaf leaf-right"></view>
+            <view class="leaf leaf-bud"></view>
+            <view class="stem"></view>
+          </view>
+        </view>
+      </view>
+      <text class="card-title big">{{unboundTitle}}</text>
+      <text class="card-text">{{unboundLead}}</text>
+      <view class="mini-steps">
+        <view wx:for="{{unboundSteps}}" wx:key="*this" class="mini-step">
+          <text>{{item}}</text>
+        </view>
+      </view>
+      <button class="btn primary big" bindtap="onGoBind">{{unboundButton}}</button>
+      <text class="note">{{unboundNote}}</text>
+    </view>
+
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">{{defaultRulesTitle}}</text>
+        <text class="tag">{{modeName}}</text>
+      </view>
+      <text class="summary-sentence">{{modeSummary}}</text>
+      <text class="summary-detail">{{modeDescription}}</text>
+      <button class="link-btn mode-link" bindtap="onGoRules">{{viewRules}} ›</button>
+    </view>
+  </block>
+
+  <view style="height: 24rpx;"></view>
+</view>
+
+<qp-tabbar active="home" />
+
+<view wx:if="{{unlockModal}}" class="mask" bindtap="onCloseUnlock">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-head">
+      <text class="sheet-title">
+        {{unlockModal.mode === 'extend' ? unlockCopy.titleExtend : unlockCopy.titleNew}}
+      </text>
+      <button class="sheet-close" bindtap="onCloseUnlock" disabled="{{unlockModal.submitting}}">×</button>
+    </view>
+    <scroll-view class="sheet-scroll" scroll-y="{{true}}">
+      <text class="sheet-lead">
+        {{unlockModal.mode === 'extend' ? unlockCopy.leadExtend : unlockCopy.leadNew}}
+      </text>
+      <view wx:if="{{unlockModal.mode === 'extend'}}" class="active-unlock-note" style="margin-top: 18rpx;">
+        <text>{{unlockCopy.activeRemainingPrefix}} {{unlockModal.activeRemainingMinutes}} 分钟</text>
+        <text>{{unlockCopy.activeUntilPrefix}} {{unlockModal.activeUntilLabel}}</text>
+      </view>
+      <view class="duration-grid" style="margin-top: 18rpx;">
+        <view
+          wx:for="{{durationChoices}}"
+          wx:key="*this"
+          class="duration-chip {{!unlockModal.custom && unlockModal.duration == item ? 'is-active' : ''}}"
+          data-minutes="{{item}}"
+          bindtap="onPickDuration"
+        >
+          <text class="chip-main">{{item}}</text>
+          <text class="chip-sub">分钟</text>
+        </view>
+        <view
+          wx:if="{{memberActive}}"
+          class="duration-chip {{unlockModal.custom ? 'is-active' : ''}}"
+          data-custom="1"
+          bindtap="onPickDuration"
+        >
+          <text class="chip-main">{{unlockCopy.customChip}}</text>
+          <text class="chip-sub">{{unlockModal.customMinutes}} 分钟</text>
+        </view>
+      </view>
+      <view wx:if="{{memberActive && unlockModal.custom}}" class="custom-stepper">
+        <button
+          class="step-btn"
+          data-delta="-5"
+          bindtap="onCustomStep"
+          disabled="{{unlockModal.customMinutes <= 15 || unlockModal.submitting}}"
+        >−</button>
+        <view class="step-value">
+          <text class="step-number">{{unlockModal.customMinutes}}</text>
+          <text class="step-unit">分钟</text>
+        </view>
+        <button
+          class="step-btn"
+          data-delta="5"
+          bindtap="onCustomStep"
+          disabled="{{unlockModal.customMinutes >= 180 || unlockModal.submitting}}"
+        >＋</button>
+      </view>
+      <text wx:if="{{!memberActive}}" class="note">{{unlockCopy.freeNote}}</text>
+      <view wx:if="{{unlockModal.offline}}" class="banner offline" style="margin-top: 18rpx;">
+        <view class="banner-dot"></view>
+        <text class="banner-text">{{unlockCopy.offlineBanner}}</text>
+      </view>
+      <view wx:if="{{unlockModal.error}}" class="banner error" style="margin-top: 18rpx;">
+        <view class="banner-dot"></view>
+        <text class="banner-text">{{unlockModal.error}}</text>
+      </view>
+    </scroll-view>
+    <button
+      class="sheet-primary"
+      bindtap="onConfirmUnlock"
+      disabled="{{unlockModal.offline || unlockModal.submitting}}"
+    >
+      {{unlockModal.confirmLabel}}
+    </button>
+    <text class="sheet-note">{{unlockCopy.fineprint}}</text>
+  </view>
+</view>
+
+<view wx:if="{{endUnlockModal}}" class="mask" bindtap="onCloseEndUnlock">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-head">
+      <text class="sheet-title">{{unlockCopy.endConfirmTitle}}</text>
+      <button class="sheet-close" bindtap="onCloseEndUnlock" disabled="{{ending}}">×</button>
+    </view>
+    <text class="sheet-lead">{{unlockCopy.endConfirmBody}}</text>
+    <view class="sheet-actions two" style="margin-top: 12rpx;">
+      <button class="btn primary" bindtap="onCloseEndUnlock" disabled="{{ending}}">
+        {{unlockCopy.endConfirmKeep}}
+      </button>
+      <button class="btn secondary" bindtap="onConfirmEndUnlock" disabled="{{ending}}">
+        {{unlockCopy.endConfirmEnd}}
+      </button>
+    </view>
+  </view>
+</view>
+
+<qp-member-sheet show="{{memberModal}}" bind:close="onCloseMember" />
+<qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />

@@ -1,0 +1,140 @@
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 10rpx 16rpx calc(10rpx + env(safe-area-inset-bottom));
+  background: rgba(255, 252, 246, 0.97);
+  border-top: 2rpx solid #ebd5b8;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  padding: 8rpx 0;
+  color: #8b7461;
+}
+
+.tab.is-active {
+  color: #e5643b;
+}
+
+.tab-label {
+  font-size: 21rpx;
+  font-weight: 600;
+}
+
+.tab.is-active .tab-label {
+  font-weight: 800;
+}
+
+.tab-icon {
+  width: 44rpx;
+  height: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ico {
+  position: relative;
+  width: 36rpx;
+  height: 36rpx;
+}
+
+.ico-home .home-roof {
+  position: absolute;
+  left: 7rpx;
+  top: 1rpx;
+  width: 20rpx;
+  height: 20rpx;
+  border-left: 4rpx solid currentColor;
+  border-top: 4rpx solid currentColor;
+  border-radius: 3rpx;
+  transform: rotate(45deg);
+}
+
+.ico-home .home-body {
+  position: absolute;
+  left: 6rpx;
+  bottom: 3rpx;
+  width: 24rpx;
+  height: 18rpx;
+  border: 4rpx solid currentColor;
+  border-top: 0;
+  border-radius: 0 0 5rpx 5rpx;
+  box-sizing: border-box;
+}
+
+.ico-rules {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5rpx 2rpx;
+  box-sizing: border-box;
+}
+
+.rule-bar {
+  height: 4rpx;
+  border-radius: 4rpx;
+  background: currentColor;
+}
+
+.rule-bar:nth-child(2) {
+  width: 72%;
+}
+
+.ico-report {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 6rpx 3rpx 4rpx;
+  box-sizing: border-box;
+}
+
+.report-bar {
+  width: 6rpx;
+  border-radius: 4rpx 4rpx 2rpx 2rpx;
+  background: currentColor;
+}
+
+.report-bar.bar-1 {
+  height: 12rpx;
+}
+
+.report-bar.bar-2 {
+  height: 22rpx;
+}
+
+.report-bar.bar-3 {
+  height: 16rpx;
+}
+
+.ico-me .me-head {
+  position: absolute;
+  left: 11rpx;
+  top: 3rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  border: 4rpx solid currentColor;
+  box-sizing: border-box;
+}
+
+.ico-me .me-body {
+  position: absolute;
+  left: 4rpx;
+  bottom: 3rpx;
+  width: 28rpx;
+  height: 15rpx;
+  border: 4rpx solid currentColor;
+  border-bottom: 0;
+  border-radius: 16rpx 16rpx 0 0;
+  box-sizing: border-box;
+}

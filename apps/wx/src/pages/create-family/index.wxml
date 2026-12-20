@@ -1,0 +1,42 @@
+<view class="page">
+  <view class="page-head">
+    <text class="page-title">{{copy.title}}</text>
+    <text class="page-lead">{{copy.lead}}</text>
+  </view>
+
+  <view class="card">
+    <view class="field-label">{{copy.nicknameLabel}}</view>
+    <input
+      class="input"
+      maxlength="20"
+      value="{{nickname}}"
+      placeholder="{{copy.nicknamePlaceholder}}"
+      placeholder-class="input-placeholder"
+      bindinput="onNicknameInput"
+    />
+
+    <view class="field-label">
+      <text>{{copy.ageLabel}}</text>
+      <text class="required">{{copy.ageRequired}}</text>
+    </view>
+    <view class="age-cards">
+      <button
+        wx:for="{{ageChoices}}"
+        wx:key="tier"
+        class="age-card {{item.selected ? 'is-selected' : ''}}"
+        data-tier="{{item.tier}}"
+        bindtap="onPickAge"
+      >
+        <view class="age-card-inner">
+          <text class="age-name">{{item.title}}</text>
+          <text class="age-desc">{{item.description}}</text>
+        </view>
+      </button>
+    </view>
+  </view>
+
+  <button class="btn primary big" bindtap="onSubmit" disabled="{{!canSubmit}}">{{submitLabel}}</button>
+  <text class="mp-fineprint">{{fineprint}}</text>
+</view>
+
+<qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />

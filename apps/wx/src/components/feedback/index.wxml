@@ -1,0 +1,10 @@
+<view wx:if="{{toast}}" class="fb-toast" catchtouchmove="noop">
+  <view class="fb-dot"></view>
+  <text class="fb-toast-text">{{toast}}</text>
+</view>
+<view wx:if="{{loading}}" class="fb-mask" catchtap="noop" catchtouchmove="noop">
+  <view class="fb-loading">
+    <view class="fb-spinner"></view>
+    <text class="fb-loading-text">{{loadingText}}</text>
+  </view>
+</view>
