@@ -506,7 +506,7 @@ class GuardService : Service() {
 
     private fun resetForNewDay(now: Long) {
         cancelQuizFlow(keepGateId = false)
-        overlay.hideInteractive()
+        overlay.hideInteractive(resumePlayback = activeInVideo)
         overlay.hideBypassBadge()
         resetDay(engine, now.toDouble())
         engine.clockMs = now.toDouble()
@@ -655,7 +655,7 @@ class GuardService : Service() {
         if (engine.bypass?.active == true) {
             if (quizPhase != QuizPhase.NONE) cancelQuizFlow(keepGateId = true)
             lockShownKey = null
-            overlay.hideInteractive()
+            overlay.hideInteractive(resumePlayback = true)
             val ends = engine.bypass?.endsAt ?: 0.0
             val label = formatBypassBadge(formatHourMinute(ends.toLong(), utcOffsetMinutes))
             overlay.showBypassBadge(label)
@@ -687,7 +687,7 @@ class GuardService : Service() {
             startQuestionFlow()
             return
         }
-        if (overlay.isInteractiveShowing) overlay.hideInteractive()
+        if (overlay.isInteractiveShowing) overlay.hideInteractive(resumePlayback = true)
     }
 
     private fun startEventStream() {
@@ -1078,7 +1078,7 @@ class GuardService : Service() {
         currentQuestionOnline = false
         pendingAnswerInFlight = false
         activeGateId = null
-        overlay.hideInteractive()
+        overlay.hideInteractive(resumePlayback = true)
         stopNarrator()
         Log.i(TAG, "quiz dismissed after correct answer")
         logState("correctDismissed")
@@ -1492,7 +1492,7 @@ class GuardService : Service() {
                 result.log.minutes = minutes
                 cancelQuizFlow(keepGateId = true)
                 endSession()
-                overlay.hideInteractive()
+                overlay.hideInteractive(resumePlayback = true)
                 Log.i(TAG, "bypass activated until=$targetEndsAt minutes=$minutes")
             } else {
                 val active = engine.bypass

@@ -123,7 +123,7 @@ class OverlayController(
         setContent(OverlayKind.LOCK, content, null)
     }
 
-    fun hideInteractive() {
+    fun hideInteractive(resumePlayback: Boolean = false) {
         if (!attached) return
         val root = container
         attached = false
@@ -137,7 +137,7 @@ class OverlayController(
         }
         if (interactionHeld) {
             interactionHeld = false
-            interruption.release()
+            interruption.release(resumePlayback)
         }
         Log.i(TAG, "overlay removed")
     }
