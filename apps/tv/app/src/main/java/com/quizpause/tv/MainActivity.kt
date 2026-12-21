@@ -1017,20 +1017,9 @@ class MainActivity : Activity() {
         homeSignature = signature
         styleChip(
             views.statePill,
-            when {
-                suspended -> "会员已到期，请续费"
-                bypassActive -> "家长授权中"
-                else -> "守护中"
-            },
-            when {
-                suspended -> TvColors.warnSoft
-                bypassActive -> TvColors.warnSoft
-                else -> TvColors.greenSoft
-            },
-            when {
-                suspended || bypassActive -> TvColors.warn
-                else -> TvColors.green
-            },
+            if (suspended) "会员已到期，请续费" else "守护中",
+            if (suspended) TvColors.warnSoft else TvColors.greenSoft,
+            if (suspended) TvColors.warn else TvColors.green,
         )
         views.offlinePill.visibility = if (!snapshot.online) View.VISIBLE else View.GONE
         views.eyebrow.text = copy.title
