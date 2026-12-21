@@ -5,3 +5,7 @@ tasks:
     command: "bun scripts/debug-tv.ts"
     options:
       runInCI: false
+  test:
+    command: "bun scripts/test-tv.ts"
+    options:
+      runInCI: false

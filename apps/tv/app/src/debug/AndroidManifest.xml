@@ -9,6 +9,7 @@
                 <action android:name="com.quizpause.tv.DEBUG_SIMULATE" />
                 <action android:name="com.quizpause.tv.DEBUG_ADVANCE" />
                 <action android:name="com.quizpause.tv.DEBUG_ANSWER" />
+                <action android:name="com.quizpause.tv.DEBUG_OFFLINE" />
                 <action android:name="com.quizpause.tv.DEBUG_DUMP" />
             </intent-filter>
         </receiver>

@@ -35,6 +35,7 @@ export function usage(): string {
     "  correct              Answer the current question correctly",
     "  wrong                Answer the current question incorrectly",
     "  dump                 Print the current engine state JSON from the TV",
+    "  offline <on|off>     Simulate TV network offline/online",
     "  key <key>            Send a remote key (DPAD_CENTER/ok, up, down, left, right, back, home, or any KEYCODE_*)",
     "  launch               Open the QuizPause TV activity",
     "  help                 Show this help",
@@ -151,7 +152,7 @@ export function adbBinary(env: NodeJS.ProcessEnv = process.env): string {
   return "adb";
 }
 
-function runAdb(serial: string, args: string[]): string {
+export function runAdb(serial: string, args: string[]): string {
   const result = spawnSync(adbBinary(), ["-s", serial, ...args], { encoding: "utf8" });
   if (result.error) throw new Error(`Failed to run adb: ${result.error.message}`);
   if (result.status !== 0) {
@@ -170,7 +171,7 @@ export function listDevices(output: string): string[] {
     .map((parts) => parts[0] as string);
 }
 
-function resolveSerial(configured?: string): string {
+export function resolveSerial(configured?: string): string {
   const explicit =
     configured ?? process.env.TV_SERIAL?.trim() ?? process.env.ANDROID_SERIAL?.trim();
   if (explicit) return explicit;
@@ -187,7 +188,7 @@ function resolveSerial(configured?: string): string {
   );
 }
 
-function broadcast(serial: string, action: string, extra: string[] = []): void {
+export function broadcast(serial: string, action: string, extra: string[] = []): void {
   runAdb(serial, [
     "shell",
     "am",
@@ -207,7 +208,7 @@ function parseMinutes(raw: string | undefined, fallback: number): number {
   return value;
 }
 
-function sleep(ms: number): Promise<void> {
+export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -275,6 +276,16 @@ async function main(): Promise<void> {
     }
     case "dump": {
       printState(serial);
+      break;
+    }
+    case "offline": {
+      const raw = parsed.args[0]?.toLowerCase();
+      if (raw !== "on" && raw !== "off" && raw !== "true" && raw !== "false") {
+        throw new Error("offline requires `on` or `off`.");
+      }
+      const offline = raw === "on" || raw === "true";
+      broadcast(serial, "OFFLINE", ["--ez", "on", offline ? "true" : "false"]);
+      console.log(`Simulated network ${offline ? "offline" : "online"} on ${serial}.`);
       break;
     }
     case "key": {

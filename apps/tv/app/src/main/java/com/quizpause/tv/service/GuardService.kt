@@ -122,6 +122,9 @@ class GuardService : Service() {
     private var debugExtraPackages = setOf<String>()
     private var debugClockOffsetMs = 0L
     private var debugSimulatedForeground = false
+    private var lastTriggerEvent = "none"
+    private var lastTriggerSource = "none"
+    private var lastTriggerReason = ""
     private var configuredManageds = ArrayList<String>()
 
     private var activeGateId: String? = null
@@ -202,6 +205,7 @@ class GuardService : Service() {
                 ACTION_DEBUG_ADVANCE -> handleDebugAdvance(intent)
                 ACTION_DEBUG_SIMULATE -> handleDebugSimulate(intent)
                 ACTION_DEBUG_ANSWER -> handleDebugAnswer(intent)
+                ACTION_DEBUG_OFFLINE -> handleDebugOffline(intent)
                 ACTION_DEBUG_DUMP -> emitStateLog("debug_dump")
                 else -> Unit
             }
@@ -301,7 +305,7 @@ class GuardService : Service() {
                 val beforeGate = engine.stats.gateTriggers
                 val events = advance(engine, gapMin, watching = false)
                 engine.clockMs = now.toDouble()
-                processEngineEvents(events, beforeGate)
+                processEngineEvents(events, beforeGate, "elapsed_resume")
             }
         } else if (!prefs.isBound) {
             engine.clockMs = now.toDouble()
@@ -310,8 +314,11 @@ class GuardService : Service() {
         publishRuntime()
     }
 
-    private fun debugAdjustedRules(rules: RuleParams): RuleParams =
-        if (BuildConfig.DEBUG) rules.copy(S = 1, R = 1) else rules
+    private fun debugAdjustedRules(rules: RuleParams): RuleParams {
+        val interval = BuildConfig.DEBUG_INTERVAL_MINUTES
+        if (!BuildConfig.DEBUG || interval <= 0) return rules
+        return rules.copy(S = min(rules.S, interval))
+    }
 
     private fun currentUtcOffset(epochMs: Long): Int {
         val tz = TimeZone.getDefault()
@@ -353,7 +360,7 @@ class GuardService : Service() {
             prefs.sessionId = sessionId
         }
         lastLeftAtMs = 0.0
-        processEngineEvents(events, engine.stats.gateTriggers)
+        processEngineEvents(events, engine.stats.gateTriggers, "enter_video")
         logState("enterVideo")
         syncOverlayToState()
         persist()
@@ -418,7 +425,7 @@ class GuardService : Service() {
                 val parentDelta = (engine.parentMin - beforeParent) * MINUTE_MS
                 if (childDelta > 0) pendingChildMs += childDelta
                 if (parentDelta > 0) pendingParentMs += parentDelta
-                processEngineEvents(events, beforeGate)
+                processEngineEvents(events, beforeGate, "timer_tick")
             } else if (dtMs < -1000) {
                 engine.clockMs = now.toDouble()
             }
@@ -467,10 +474,15 @@ class GuardService : Service() {
         syncOverlayToState()
     }
 
-    private fun processEngineEvents(events: List<EngineEvent>, previousGateTriggers: Int) {
+    private fun processEngineEvents(
+        events: List<EngineEvent>,
+        previousGateTriggers: Int,
+        source: String = "state_change",
+    ) {
         for (event in events) {
             when (event) {
                 is EngineEvent.GateOpen -> {
+                    recordTrigger("gate_open", "continuous_or_quota", source)
                     if (engine.stats.gateTriggers > previousGateTriggers) {
                         activeGateId = newId("gate_")
                         enqueueEvent("gate_open", jsonObjectOf("gateId" to activeGateId))
@@ -480,6 +492,7 @@ class GuardService : Service() {
                     if (activeInVideo) syncOverlayToState()
                 }
                 is EngineEvent.Lock -> {
+                    recordTrigger("lock", event.reason, source)
                     enqueueEvent("lock", jsonObjectOf("reason" to event.reason))
                     activeGateId = null
                     cancelQuizFlow(keepGateId = false)
@@ -487,6 +500,7 @@ class GuardService : Service() {
                     if (activeInVideo) syncOverlayToState()
                 }
                 is EngineEvent.RestStart -> {
+                    recordTrigger("rest_start", "interval", source)
                     enqueueEvent(
                         "rest_start",
                         jsonObjectOf("minutesLabel" to event.minutesLabel, "restMinutes" to event.restMinutes),
@@ -529,6 +543,16 @@ class GuardService : Service() {
             }
         }
         if (events.isNotEmpty()) logState("events=${events.joinToString(",") { eventName(it) }}")
+    }
+
+    private fun recordTrigger(event: String, reason: String, source: String) {
+        lastTriggerEvent = event
+        lastTriggerReason = reason
+        lastTriggerSource = source
+        Log.i(
+            TAG,
+            "TRIGGER event=$event reason=$reason source=$source watchedMin=${engine.watchedMin} continuousMin=${engine.continuousMin} S=${engine.rules.S} R=${engine.rules.R} H=${engine.rules.H} gateOpen=${engine.gateOpen} locked=${engine.locked} restActive=${engine.restActive}",
+        )
     }
 
     private fun eventName(event: EngineEvent): String = when (event) {
@@ -1245,13 +1269,13 @@ class GuardService : Service() {
             )
             if (result.applied) {
                 prefs.appliedEpoch = config.epoch
-                processEngineEvents(result.events, beforeGate)
+                processEngineEvents(result.events, beforeGate, "config_reapply")
                 if (BuildConfig.DEBUG) {
                     val adjusted = debugAdjustedRules(engine.rules)
                     if (!adjusted.sameValues(engine.rules)) {
                         engine.rules = adjusted
                         val debugEvents = reevaluate(engine, activeInVideo && prefs.guarded)
-                        processEngineEvents(debugEvents, beforeGate)
+                        processEngineEvents(debugEvents, beforeGate, "config_reapply")
                     }
                 }
                 if (knownAge != config.family.ageTier) {
@@ -1264,6 +1288,16 @@ class GuardService : Service() {
             } else {
                 Log.w(TAG, "config apply rejected reason=${result.reason} epoch=${config.epoch}")
             }
+            persist()
+            syncOverlayToState()
+        }
+        val expectedRules = debugAdjustedRules(config.rules)
+        if (config.epoch == prefs.appliedEpoch && !expectedRules.sameValues(engine.rules)) {
+            val beforeGate = engine.stats.gateTriggers
+            engine.rules = expectedRules
+            Log.i(TAG, "rules normalized for current epoch rules=${engine.rules}")
+            val events = reevaluate(engine, activeInVideo && prefs.guarded)
+            processEngineEvents(events, beforeGate, "config_reapply")
             persist()
             syncOverlayToState()
         }
@@ -1315,7 +1349,7 @@ class GuardService : Service() {
                     val beforeGate = engine.stats.gateTriggers
                     val deltaMin = max(0.0, (endAt - engine.clockMs) / MINUTE_MS)
                     val events = advance(engine, deltaMin, watching = false)
-                    processEngineEvents(events, beforeGate)
+                    processEngineEvents(events, beforeGate, "bypass_expire")
                     if (engine.locked && engine.lockReason == "bypass") {
                         if (events.none { it is EngineEvent.BypassExpired }) {
                             enqueueEvent("lock", jsonObjectOf("reason" to "bypass"))
@@ -1548,6 +1582,7 @@ class GuardService : Service() {
             "gateSuspended" to engine.gateSuspended,
             "restActive" to engine.restActive,
             "restEndsAt" to engine.restEndsAt,
+            "rules" to engine.rules.toJsonObject(),
             "wrongStreak" to engine.wrongStreak,
             "bypassActive" to (engine.bypass?.active == true),
             "bypassEndsAt" to engine.bypass?.endsAt,
@@ -1557,6 +1592,10 @@ class GuardService : Service() {
             "questionId" to currentQuestion?.id,
             "overlayKind" to overlay.currentKind.name,
             "overlayError" to overlayError,
+            "lastTriggerEvent" to lastTriggerEvent,
+            "lastTriggerSource" to lastTriggerSource,
+            "lastTriggerReason" to lastTriggerReason,
+            "debugOffline" to api.debugOffline,
             "queueUsage" to usageQueue.size,
             "queueEvents" to eventQueue.size,
         )
@@ -1602,7 +1641,7 @@ class GuardService : Service() {
         val parentDelta = (engine.parentMin - beforeParent) * MINUTE_MS
         if (childDelta > 0) pendingChildMs += childDelta
         if (parentDelta > 0) pendingParentMs += parentDelta
-        processEngineEvents(events, beforeGate)
+        processEngineEvents(events, beforeGate, "debug_advance")
         if (pendingChildMs >= 1000 || pendingParentMs >= 1000 || engine.watchedMin > beforeWatched) {
             flushUsage(force = true)
         }
@@ -1632,6 +1671,24 @@ class GuardService : Service() {
             Log.i(TAG, "debug simulated foreground cleared")
         }
         logState("debugSimulate")
+        publishRuntime()
+    }
+
+    private fun handleDebugOffline(intent: Intent) {
+        if (!isDebuggable()) return
+        val offline = intent.getBooleanExtra("on", true)
+        api.debugOffline = offline
+        if (offline) {
+            online = false
+            lastNetworkError = "调试模拟离线"
+            Log.i(TAG, "debug offline on")
+            logState("debugOfflineOn")
+        } else {
+            lastSyncWallMs = 0
+            Log.i(TAG, "debug offline off")
+            logState("debugOfflineOff")
+            runNetworkIfNeeded()
+        }
         publishRuntime()
     }
 
@@ -1729,6 +1786,7 @@ class GuardService : Service() {
         const val ACTION_DEBUG_SIMULATE = "com.quizpause.tv.action.DEBUG_SIMULATE"
         const val ACTION_DEBUG_ADVANCE = "com.quizpause.tv.action.DEBUG_ADVANCE"
         const val ACTION_DEBUG_ANSWER = "com.quizpause.tv.action.DEBUG_ANSWER"
+        const val ACTION_DEBUG_OFFLINE = "com.quizpause.tv.action.DEBUG_OFFLINE"
         const val ACTION_DEBUG_DUMP = "com.quizpause.tv.action.DEBUG_DUMP"
 
         private const val CHANNEL_ID = "quizpause_guard"

@@ -29,6 +29,13 @@ fun readLocalEnv(name: String): String? {
     return null
 }
 
+val debugIntervalMinutes = (
+    (project.findProperty("quizpauseDebugIntervalMinutes") as String?)
+        ?: System.getenv("QUIZPAUSE_DEBUG_INTERVAL_MINUTES")
+        ?: readLocalEnv("QUIZPAUSE_DEBUG_INTERVAL_MINUTES")
+        ?: "1"
+    ).trim().toIntOrNull() ?: 1
+
 val apiBaseUrl = (project.findProperty("quizpauseApiBaseUrl") as String?)
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
@@ -56,6 +63,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("int", "DEBUG_INTERVAL_MINUTES", debugIntervalMinutes.toString())
     }
 
     buildTypes {

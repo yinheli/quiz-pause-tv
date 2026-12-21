@@ -11,6 +11,9 @@ import kotlinx.serialization.json.JsonElement
 class ApiClient(
     baseUrlProvider: () -> String = { BuildConfig.API_BASE_URL },
 ) {
+    @Volatile
+    var debugOffline: Boolean = false
+
     private val baseUrlProvider = baseUrlProvider
 
     private fun baseUrl(): String = baseUrlProvider().trim().trimEnd('/')
@@ -135,6 +138,7 @@ class ApiClient(
         body: JsonElement? = null,
         idempotencyKey: String? = null,
     ): JsonElement? {
+        if (debugOffline) throw ApiException("NETWORK_ERROR", "调试模拟离线", 0)
         val connection = try {
             (URL(baseUrl() + path).openConnection() as HttpURLConnection)
         } catch (e: Exception) {

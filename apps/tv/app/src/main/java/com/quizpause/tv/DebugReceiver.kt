@@ -46,6 +46,10 @@ class DebugReceiver : BroadcastReceiver() {
                 if (!prefs.isBound) return
                 sendService(context, GuardService.ACTION_DEBUG_DUMP)
             }
+            "offline" -> {
+                val on = intent.getBooleanExtra("on", true)
+                sendService(context, GuardService.ACTION_DEBUG_OFFLINE) { putExtra("on", on) }
+            }
         }
     }
 
@@ -53,6 +57,7 @@ class DebugReceiver : BroadcastReceiver() {
         "com.quizpause.tv.DEBUG_SIMULATE" -> "simulate"
         "com.quizpause.tv.DEBUG_ADVANCE" -> "advance"
         "com.quizpause.tv.DEBUG_ANSWER" -> "answer"
+        "com.quizpause.tv.DEBUG_OFFLINE" -> "offline"
         "com.quizpause.tv.DEBUG_DUMP" -> "dump"
         else -> null
     }

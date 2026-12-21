@@ -165,8 +165,16 @@ moon run tv:check       moon run tv:debug -- help
 ```
 
 TV debug helper: `moon run tv:debug -- <command>` reads `TV_SERIAL` from the ignored
-`apps/tv/.env.local`; commands include `quiz`, `advance`, `correct`, `wrong`, `dump`, `key`.
-Debug builds also override the challenge/gentle interval to 1 minute.
+`apps/tv/.env.local`; commands include `quiz`, `advance`, `correct`, `wrong`, `dump`, `offline`,
+`key`. Debug builds also shorten the challenge quiz interval to 1 minute (override with the
+`quizpauseDebugIntervalMinutes` Gradle property or `QUIZPAUSE_DEBUG_INTERVAL_MINUTES`).
+
+TV test harness: `moon run tv:test -- help` provides `setup`, `full`, `real-smoke`, `status`
+and parent actions. It reads `TV_SERIAL`, `QUIZPAUSE_API_BASE_URL`, `TV_TEST_DEV_USER_ID`, and
+`TV_TEST_VIDEO_PACKAGE` from the ignored `apps/tv/.env.local`; test context and screenshots stay
+under the ignored `.data/` directory. `full` resets the TV app and binds it to a dedicated local
+test family; `real-smoke` requires an already playing managed video and waits for a real
+`timer_tick` trigger without time acceleration.
 
 Commit messages:
 
