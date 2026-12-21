@@ -18,6 +18,40 @@ class ApiClient(
 
     private fun baseUrl(): String = baseUrlProvider().trim().trimEnd('/')
 
+    fun openEventStream(token: String, onEvent: () -> Unit, isCancelled: () -> Boolean) {
+        if (debugOffline) throw ApiException("NETWORK_ERROR", "调试模拟离线", 0)
+        val connection = try {
+            (URL(baseUrl() + "/api/tv/events").openConnection() as HttpURLConnection)
+        } catch (e: Exception) {
+            throw ApiException("NETWORK_ERROR", "无法连接服务器", 0)
+        }
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 3000
+            connection.readTimeout = 35000
+            connection.useCaches = false
+            connection.setRequestProperty("Accept", "text/event-stream")
+            connection.setRequestProperty("Authorization", "Bearer $token")
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                throw ApiException("NETWORK_ERROR", "SSE 连接失败（$status）", status)
+            }
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (!isCancelled()) {
+                    val line = reader.readLine() ?: break
+                    if (line.startsWith("data:")) onEvent()
+                }
+            }
+        } catch (e: ApiException) {
+            throw e
+        } catch (e: Exception) {
+            if (isCancelled()) return
+            throw ApiException("NETWORK_ERROR", e.message ?: "SSE 连接失败", 0)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun createBindingTicket(
         installationId: String,
         deviceName: String,

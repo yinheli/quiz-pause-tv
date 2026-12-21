@@ -3,6 +3,7 @@ import { Hono } from "hono";
 
 import type { Db } from "./db";
 import { ApiError } from "./errors";
+import { createEventHub, type TvEventHub } from "./events";
 import { type AppEnv, errorResponse, getNow, getRequestId, headerJson } from "./http";
 import { registerAdminRoutes } from "./routes/admin";
 import { registerAuthRoutes } from "./routes/auth";
@@ -20,11 +21,13 @@ export interface CreateAppOptions {
   clock?: () => number;
   wx?: WxGateway;
   allowDevLogin?: boolean;
+  events?: TvEventHub;
 }
 
 export function createApp(options: CreateAppOptions): Hono<AppEnv> {
   const { db } = options;
   const app = new Hono<AppEnv>();
+  const events = options.events ?? createEventHub();
 
   app.use("*", async (c, next) => {
     c.set("nowMs", options.clock ? options.clock() : Date.now());
@@ -73,11 +76,11 @@ export function createApp(options: CreateAppOptions): Hono<AppEnv> {
     allowDevLogin:
       options.allowDevLogin ?? (process.env.NODE_ENV ?? "development") !== "production",
   });
-  registerFamilyRoutes(app, db);
+  registerFamilyRoutes(app, db, events);
   registerBindingRoutes(app, db);
-  registerTvRoutes(app, db);
+  registerTvRoutes(app, db, events);
   registerQuizRoutes(app, db);
-  registerUnlockRoutes(app, db);
+  registerUnlockRoutes(app, db, events);
   registerReportRoutes(app, db);
   registerAdminRoutes(app, db);
 

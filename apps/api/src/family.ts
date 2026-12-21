@@ -1,5 +1,6 @@
 import {
   type DeviceConfigSnapshot,
+  type DeviceForceLockDto,
   type DeviceRuntimeSummaryDto,
   type DeviceSummaryDto,
   type FamilyDto,
@@ -186,6 +187,15 @@ export function isGuardedDevice(
   return orderedDevices[0]?.id === device.id;
 }
 
+export function forceLockDto(device: DeviceRow): DeviceForceLockDto {
+  return {
+    revision: device.forceLockRevision,
+    active: device.forceLockActive,
+    lockId: device.forceLockId,
+    startedAt: device.forceLockStartedAt ? toIso(device.forceLockStartedAt) : null,
+  };
+}
+
 export function unlockDto(row: UnlockRow): {
   id: string;
   deviceId: string;
@@ -328,6 +338,8 @@ export async function buildDeviceSummary(
     guarded,
     suspendReason: guarded ? null : "membership_expired",
     appliedEpoch: device.appliedEpoch,
+    strictLockEnabled: device.strictLockEnabled,
+    forceLock: forceLockDto(device),
     today: ledger ? ledgerSummary(ledger, family, rules) : null,
     activeUnlock: activeUnlock ? unlockDto(activeUnlock) : null,
   };
@@ -458,6 +470,7 @@ export async function buildConfigSnapshot(
       guarded,
       suspendReason: guarded ? null : "membership_expired",
       boundAt: toIso(device.boundAt),
+      strictLockEnabled: device.strictLockEnabled,
     },
     family: {
       id: family.id,
@@ -478,6 +491,7 @@ export async function buildConfigSnapshot(
       remainingSeconds,
       grantedMinutes: activeUnlock ? activeUnlock.minutes : null,
     },
+    forceLock: forceLockDto(device),
     today: ledger ? ledgerSummary(ledger, family, rules) : null,
   };
 }

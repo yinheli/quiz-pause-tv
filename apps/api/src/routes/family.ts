@@ -14,13 +14,16 @@ import type { Handler, Hono } from "hono";
 
 import type { Db } from "../db";
 import { fail, validationFailed } from "../errors";
+import type { TvEventHub } from "../events";
 import {
   buildDeviceSummary,
   buildFamilyDto,
   buildManagedAppsDto,
   bumpFamilyEpoch,
   deviceEffectList,
+  deviceIsOnline,
   expireAllUnlocks,
+  forceLockDto,
   loadActiveDevices,
   loadActiveUnlock,
   loadFamilyByParent,
@@ -69,7 +72,12 @@ function parseAgeTier(value: unknown, errors: string[]): AgeTier {
   return value as AgeTier;
 }
 
-export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db): void {
+async function publishFamily(events: TvEventHub, db: Db, familyId: string): Promise<void> {
+  const rows = await loadActiveDevices(db, familyId);
+  for (const device of rows) events.publish(device.id, "config");
+}
+
+export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db, events: TvEventHub): void {
   app.post("/api/family", async (c) => {
     const now = getNow(c);
     const auth = await requireParent(c, db);
@@ -158,6 +166,7 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db): void {
             .returning();
           updated = rows[0] ?? family;
         }
+        if (ageChanged) await publishFamily(events, db, updated.id);
         return { status: 200, body: await buildFamilyDto(db, updated, now) };
       },
     );
@@ -264,6 +273,7 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db): void {
           updated = rows[0] ?? family;
         }
         const deviceRows = await loadActiveDevices(db, family.id);
+        if (changed) await publishFamily(events, db, updated.id);
         return {
           status: 200,
           body: {
@@ -362,6 +372,7 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db): void {
             return bumpFamilyEpoch(tx, family.id, now);
           });
         }
+        if (changed) await publishFamily(events, db, updated.id);
         const deviceRows = await loadActiveDevices(db, family.id);
         const managedApps = await buildManagedAppsDto(db, updated);
         return {
@@ -373,6 +384,199 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db): void {
             serverTime: now.toISOString(),
           },
         };
+      },
+    );
+  });
+
+  async function findFamilyDevice(
+    tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
+    familyId: string,
+    deviceId: string,
+  ) {
+    const rows = await tx
+      .select()
+      .from(devices)
+      .where(
+        and(eq(devices.id, deviceId), eq(devices.familyId, familyId), isNull(devices.unboundAt)),
+      )
+      .for("update");
+    return rows[0] ?? null;
+  }
+
+  async function deviceResponse(
+    tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
+    device: typeof devices.$inferSelect,
+    family: typeof families.$inferSelect,
+    now: Date,
+  ) {
+    const deviceRows = await loadActiveDevices(tx, family.id);
+    return buildDeviceSummary(tx, device, family, deviceRows, now);
+  }
+
+  app.put("/api/family/devices/:deviceId/strict-lock", async (c) => {
+    const now = getNow(c);
+    const auth = await requireParent(c, db);
+    const body = await readJsonBody(c);
+    if (typeof body.enabled !== "boolean") {
+      validationFailed("请求参数校验失败", ["enabled 必须是布尔值"]);
+    }
+    const enabled = body.enabled as boolean;
+    const key = readIdempotencyKey(c, true);
+    return runWithIdempotency(
+      c,
+      db,
+      { identity: auth.parent.id, key, body, required: true },
+      async () => {
+        let changed = false;
+        const result = await db.transaction(async (tx) => {
+          const family = await loadFamilyByParent(tx, auth.parent.id, now);
+          if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
+          const device = await findFamilyDevice(tx, family.id, c.req.param("deviceId"));
+          if (!device) fail(404, "NOT_FOUND", "设备不存在");
+          if (device.strictLockEnabled !== enabled) {
+            changed = true;
+            const updated = await tx
+              .update(devices)
+              .set({ strictLockEnabled: enabled })
+              .where(eq(devices.id, device.id))
+              .returning();
+            const nextDevice = updated[0] ?? device;
+            const nextFamilyRows = await tx
+              .update(families)
+              .set({ epoch: sql`${families.epoch} + 1`, updatedAt: now })
+              .where(eq(families.id, family.id))
+              .returning();
+            const nextFamily = nextFamilyRows[0] ?? family;
+            return {
+              status: 200,
+              body: {
+                device: await deviceResponse(tx, nextDevice, nextFamily, now),
+                serverTime: now.toISOString(),
+              },
+            };
+          }
+          return {
+            status: 200,
+            body: {
+              device: await deviceResponse(tx, device, family, now),
+              serverTime: now.toISOString(),
+            },
+          };
+        });
+        if (changed) events.publish(c.req.param("deviceId"), "strict_lock");
+        return result;
+      },
+    );
+  });
+
+  app.post("/api/family/devices/:deviceId/force-lock", async (c) => {
+    const now = getNow(c);
+    const auth = await requireParent(c, db);
+    await readJsonBody(c, { allowEmpty: true });
+    const key = readIdempotencyKey(c, true);
+    return runWithIdempotency(
+      c,
+      db,
+      { identity: auth.parent.id, key, body: {}, required: true },
+      async () => {
+        let changed = false;
+        const result = await db.transaction(async (tx) => {
+          const family = await loadFamilyByParent(tx, auth.parent.id, now);
+          if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
+          const device = await findFamilyDevice(tx, family.id, c.req.param("deviceId"));
+          if (!device) fail(404, "NOT_FOUND", "设备不存在");
+          if (!deviceIsOnline(device, now)) {
+            fail(409, "DEVICE_OFFLINE", "电视当前离线，现在不能立即锁定。");
+          }
+          await expireAllUnlocks(tx, now);
+          const activeUnlock = await loadActiveUnlock(tx, device.id, now);
+          let bypassRevision = device.bypassRevision;
+          if (activeUnlock) {
+            changed = true;
+            const endsAt = toDate(activeUnlock.endsAt);
+            const endedEarly = now.getTime() < endsAt.getTime() - 1000;
+            await tx
+              .update(unlocks)
+              .set({ status: "ended", endedAt: now, endedEarly, updatedAt: now })
+              .where(eq(unlocks.id, activeUnlock.id));
+            bypassRevision += 1;
+          }
+          let updatedDevice = device;
+          if (!device.forceLockActive || activeUnlock) {
+            changed = true;
+            const rows = await tx
+              .update(devices)
+              .set({
+                ...(device.forceLockActive
+                  ? {}
+                  : {
+                      forceLockActive: true,
+                      forceLockId: randomId("flk"),
+                      forceLockStartedAt: now,
+                      forceLockRevision: device.forceLockRevision + 1,
+                    }),
+                bypassRevision,
+              })
+              .where(eq(devices.id, device.id))
+              .returning();
+            updatedDevice = rows[0] ?? device;
+          }
+          return {
+            status: 200,
+            body: {
+              device: await deviceResponse(tx, updatedDevice, family, now),
+              forceLock: forceLockDto(updatedDevice),
+              serverTime: now.toISOString(),
+            },
+          };
+        });
+        if (changed) events.publish(c.req.param("deviceId"), "force_lock");
+        return result;
+      },
+    );
+  });
+
+  app.delete("/api/family/devices/:deviceId/force-lock", async (c) => {
+    const now = getNow(c);
+    const auth = await requireParent(c, db);
+    const key = readIdempotencyKey(c, true);
+    return runWithIdempotency(
+      c,
+      db,
+      { identity: auth.parent.id, key, body: {}, required: true },
+      async () => {
+        let changed = false;
+        const result = await db.transaction(async (tx) => {
+          const family = await loadFamilyByParent(tx, auth.parent.id, now);
+          if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
+          const device = await findFamilyDevice(tx, family.id, c.req.param("deviceId"));
+          if (!device) fail(404, "NOT_FOUND", "设备不存在");
+          let updatedDevice = device;
+          if (device.forceLockActive) {
+            changed = true;
+            const rows = await tx
+              .update(devices)
+              .set({
+                forceLockActive: false,
+                forceLockId: null,
+                forceLockStartedAt: null,
+                forceLockRevision: device.forceLockRevision + 1,
+              })
+              .where(eq(devices.id, device.id))
+              .returning();
+            updatedDevice = rows[0] ?? device;
+          }
+          return {
+            status: 200,
+            body: {
+              device: await deviceResponse(tx, updatedDevice, family, now),
+              forceLock: forceLockDto(updatedDevice),
+              serverTime: now.toISOString(),
+            },
+          };
+        });
+        if (changed) events.publish(c.req.param("deviceId"), "force_unlock");
+        return result;
       },
     );
   });
@@ -486,6 +690,7 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db): void {
             .where(eq(families.id, family.id));
           return { deviceId: device.id, unboundAt: now.toISOString() };
         });
+        events.publish(result.deviceId, "unbind");
         return {
           status: 200,
           body: { ok: true, deviceId: result.deviceId, unboundAt: result.unboundAt },

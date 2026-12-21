@@ -119,6 +119,22 @@ export const APP_COPY = {
     sourceBuiltin: "内置",
     sourceCustom: "自定义",
   },
+  lock: {
+    title: "锁定控制",
+    strictTitle: "到点强制全屏锁定",
+    strictDesc:
+      "默认关闭。开启后，当天达到绝对硬上限时，电视会进入全屏锁定，即使离开视频 App 也会继续显示。",
+    strictOnToast: "已开启到点强制全屏锁定",
+    strictOffToast: "已关闭到点强制全屏锁定",
+    forceLockButton: "立即锁定",
+    releaseForceLockButton: "解除锁定",
+    forceLockActiveTag: "已锁定",
+    forceLockActiveDesc:
+      "电视当前已被家长立即锁定，计时暂停；解除后按原来的规则继续，不会额外增加时长。",
+    forceLockedToast: "已发送立即锁定",
+    forceUnlockedToast: "已解除锁定",
+    forceLockOffline: "电视当前离线，现在不能立即锁定。",
+  },
   unlock: {
     titleNew: "临时解除",
     titleExtend: "延长临时解除",

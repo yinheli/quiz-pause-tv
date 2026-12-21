@@ -37,12 +37,21 @@ interface UnlockDto {
   endsAt: string;
 }
 
+interface ForceLockDto {
+  revision: number;
+  active: boolean;
+  lockId: string | null;
+  startedAt: string | null;
+}
+
 interface DeviceSummary {
   id: string;
   name: string;
   online: boolean;
   guarded: boolean;
   appliedEpoch: number | null;
+  strictLockEnabled: boolean;
+  forceLock: ForceLockDto;
   today: TodaySummary | null;
   activeUnlock: UnlockDto | null;
 }
@@ -67,6 +76,12 @@ interface ClaimResponse {
 
 interface UnlockResponse {
   unlock: UnlockDto;
+}
+
+interface DeviceLockResponse {
+  device: DeviceSummary;
+  forceLock?: ForceLockDto;
+  serverTime: string;
 }
 
 interface QuestionAsset {
@@ -107,6 +122,9 @@ interface TvState {
   lastTriggerSource: string;
   lastTriggerReason: string;
   debugOffline: boolean;
+  strictLockEnabled: boolean;
+  forceLockActive: boolean;
+  forceLockRevision: number;
 }
 
 interface TestContext {
@@ -147,6 +165,9 @@ export function usage(): string {
     "  end-unlock [id]      Parent ends the active temporary unlock",
     "  mode <mode>          Parent switches mode (challenge|gentle)",
     "  tier <tier>          Parent switches age tier (3-5|6-8|9-10)",
+    "  strict-lock <on|off> Toggle full-screen lock at hard cap",
+    "  force-lock           Immediately lock the TV until released",
+    "  release-lock         Release the immediate lock",
     "  help                 Show this help",
     "",
     "Options:",
@@ -514,6 +535,37 @@ async function updateFamily(context: TestContext, body: Record<string, unknown>)
   await api(context.apiBaseUrl, context.parentToken, "PUT", "/api/family", body);
 }
 
+async function setStrictLock(context: TestContext, enabled: boolean): Promise<DeviceLockResponse> {
+  return api<DeviceLockResponse>(
+    context.apiBaseUrl,
+    context.parentToken,
+    "PUT",
+    `/api/family/devices/${context.deviceId}/strict-lock`,
+    { enabled },
+  );
+}
+
+async function forceLock(context: TestContext): Promise<DeviceLockResponse> {
+  await waitDevice(context, (device) => device.online, "TV online before force lock");
+  return api<DeviceLockResponse>(
+    context.apiBaseUrl,
+    context.parentToken,
+    "POST",
+    `/api/family/devices/${context.deviceId}/force-lock`,
+    {},
+  );
+}
+
+async function releaseForceLock(context: TestContext): Promise<DeviceLockResponse> {
+  return api<DeviceLockResponse>(
+    context.apiBaseUrl,
+    context.parentToken,
+    "DELETE",
+    `/api/family/devices/${context.deviceId}/force-lock`,
+    {},
+  );
+}
+
 async function scenarioFull(context: TestContext): Promise<void> {
   const serial = context.serial;
   const videoPackage = process.env.TV_TEST_VIDEO_PACKAGE?.trim() || VIDEO_PACKAGE_DEFAULT;
@@ -647,7 +699,46 @@ async function scenarioFull(context: TestContext): Promise<void> {
   await waitLog(serial, /quiz dismissed after correct answer/u, 10000, "tier correct dismissed");
   console.log("  ✓ 年龄档变更由家长 API 下发、TV 配置 epoch 应用");
 
-  console.log("6) 离线模拟：本地弹题/作答入队，恢复网络后补报");
+  console.log("6) 立即锁定 / 解除，以及到点强制全屏锁定开关（SSE 即时下发）");
+  clearLog(serial);
+  const forceStarted = Date.now();
+  await forceLock(context);
+  await waitLog(serial, /force lock activated/u, 5000, "force lock activated");
+  await waitLog(serial, /lock overlay shown reason=force_lock/u, 5000, "force lock overlay");
+  const forceState = await waitState(
+    serial,
+    (state) => state.forceLockActive && state.overlayKind === "LOCK",
+    "force lock state",
+  );
+  assert(forceState.locked === false, "immediate lock should not change rule lock state");
+  assert(Date.now() - forceStarted < 3000, "force lock should reach TV quickly via SSE");
+  screenshot(serial, runDir, "04-force-lock.png");
+  clearLog(serial);
+  const releaseStarted = Date.now();
+  await releaseForceLock(context);
+  await waitLog(serial, /force lock ended/u, 5000, "force lock ended");
+  await waitState(
+    serial,
+    (state) => !state.forceLockActive && state.overlayKind === "NONE",
+    "force lock released",
+  );
+  assert(Date.now() - releaseStarted < 3000, "force unlock should reach TV quickly via SSE");
+
+  clearLog(serial);
+  const strictStarted = Date.now();
+  await setStrictLock(context, true);
+  await waitLog(serial, /config applied epoch=/u, 5000, "strict lock config applied");
+  const strictState = await waitState(
+    serial,
+    (state) => state.strictLockEnabled,
+    "strict lock enabled state",
+  );
+  assert(Date.now() - strictStarted < 3000, "strict lock toggle should reach TV quickly via SSE");
+  console.log(
+    `  ✓ 立即锁定/解除与强制锁屏开关即时生效（force=${Date.now() - forceStarted}ms，strict=${Date.now() - strictStarted}ms，strict=${strictState.strictLockEnabled}）`,
+  );
+
+  console.log("7) 离线模拟：本地弹题/作答入队，恢复网络后补报");
   clearLog(serial);
   broadcast(serial, "OFFLINE", ["--ez", "on", "true"]);
   await waitLog(serial, /debug offline on/u, 5000, "offline on");
@@ -691,7 +782,7 @@ async function scenarioFull(context: TestContext): Promise<void> {
   );
   console.log("  ✓ 离线队列与联网补报已被服务端接受");
 
-  console.log("7) 温馨提醒模式：休息倒计时、自动恢复、硬上限锁定、家长解除与到期重锁");
+  console.log("8) 温馨提醒模式：休息倒计时、自动恢复、硬上限锁定、家长解除与到期重锁");
   clearLog(serial);
   await updateRules(context, { mode: "gentle" });
   await waitLog(serial, /config applied epoch=.*mode=gentle/u, 15000, "gentle config applied");
@@ -782,7 +873,51 @@ async function scenarioFull(context: TestContext): Promise<void> {
   );
   screenshot(serial, runDir, "06-lock-bypass.png");
   await waitDevice(context, (device) => (device.today?.lockEvents ?? 0) >= 1, "lock event synced");
-  console.log(`  ✓ 最终状态：locked=${finalState.locked} reason=${finalState.lockReason}`);
+  console.log(`  ✓ 锁定状态：locked=${finalState.locked} reason=${finalState.lockReason}`);
+
+  clearLog(serial);
+  broadcast(serial, "SIMULATE");
+  await waitState(
+    serial,
+    (state) => !state.inVideo && state.locked && state.overlayKind === "LOCK",
+    "strict fullscreen lock persists outside video",
+  );
+  screenshot(serial, runDir, "07-strict-fullscreen-lock.png");
+  clearLog(serial);
+  await setStrictLock(context, false);
+  await waitLog(serial, /config applied epoch=/u, 5000, "strict lock off applied");
+  await waitState(
+    serial,
+    (state) =>
+      !state.strictLockEnabled && !state.inVideo && state.locked && state.overlayKind === "NONE",
+    "strict lock off hides overlay outside video",
+  );
+  console.log("  ✓ 强制锁屏开启时离开视频仍全屏锁定；关闭后恢复仅在受管视频内锁屏");
+
+  clearLog(serial);
+  await forceLock(context);
+  await waitLog(serial, /force lock activated/u, 5000, "outside-video force lock");
+  await waitLog(
+    serial,
+    /lock overlay shown reason=force_lock/u,
+    5000,
+    "outside-video lock overlay",
+  );
+  await waitState(
+    serial,
+    (state) => !state.inVideo && state.forceLockActive && state.overlayKind === "LOCK",
+    "force lock works outside video",
+  );
+  screenshot(serial, runDir, "08-force-lock-outside-video.png");
+  clearLog(serial);
+  await releaseForceLock(context);
+  await waitLog(serial, /force lock ended/u, 5000, "outside-video force unlock");
+  await waitState(
+    serial,
+    (state) => !state.forceLockActive && !state.inVideo && state.overlayKind === "NONE",
+    "force unlock outside video",
+  );
+  console.log("  ✓ 立即锁定在非视频前台同样生效并可按原规则解除");
   console.log(`\nFULL FLOW PASSED\nScreenshots: ${runDir}`);
 }
 
@@ -872,7 +1007,10 @@ async function main(): Promise<void> {
     case "unlock":
     case "end-unlock":
     case "mode":
-    case "tier": {
+    case "tier":
+    case "strict-lock":
+    case "force-lock":
+    case "release-lock": {
       const context = loadContext(serial);
       if (!context) {
         throw new Error("No saved test context. Run `moon run tv:test -- setup` first.");
@@ -885,7 +1023,7 @@ async function main(): Promise<void> {
           `unlock created: ${unlock.id} minutes=${unlock.minutes} endsAt=${unlock.endsAt}`,
         );
       } else if (options.command === "end-unlock") {
-        let unlockId = options.args[0];
+        let unlockId: string | undefined = options.args[0];
         if (!unlockId) {
           const family = await getFamily(context);
           const device = family.devices.find((item) => item.id === context.deviceId);
@@ -901,6 +1039,17 @@ async function main(): Promise<void> {
         }
         await updateRules(context, { mode });
         console.log(`mode switched to ${mode}`);
+      } else if (options.command === "strict-lock") {
+        const raw = options.args[0];
+        if (raw !== "on" && raw !== "off") throw new Error("strict-lock requires on or off");
+        const response = await setStrictLock(context, raw === "on");
+        console.log(`strict lock ${raw}; device=${response.device.id}`);
+      } else if (options.command === "force-lock") {
+        const response = await forceLock(context);
+        console.log(`force lock active=${response.forceLock?.active}`);
+      } else if (options.command === "release-lock") {
+        const response = await releaseForceLock(context);
+        console.log(`force lock active=${response.forceLock?.active}`);
       } else {
         const tier = options.args[0];
         if (tier !== "3-5" && tier !== "6-8" && tier !== "9-10") {

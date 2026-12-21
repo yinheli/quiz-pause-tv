@@ -3,6 +3,7 @@ import type {
   CreateFamilyRequest,
   CreateUnlockRequest,
   LoginResponse,
+  DeviceLockResponse,
   ExtendUnlockRequest,
   FamilyDto,
   ManagedAppsDto,
@@ -16,6 +17,7 @@ import type {
   UnlockStateResponse,
   UpdateFamilyRequest,
   UpdateRulesRequest,
+  UpdateStrictLockRequest,
   UpdateRulesResponse,
 } from "../core/types";
 import { request } from "./request";
@@ -111,6 +113,27 @@ export const api = {
     return request<UnlockResponse>(
       `/api/family/devices/${encodeURIComponent(deviceId)}/unlocks/${encodeURIComponent(unlockId)}/end`,
       { method: "POST", body: {} },
+    );
+  },
+
+  setStrictLock(deviceId: string, body: UpdateStrictLockRequest): Promise<DeviceLockResponse> {
+    return request<DeviceLockResponse>(
+      `/api/family/devices/${encodeURIComponent(deviceId)}/strict-lock`,
+      { method: "PUT", body },
+    );
+  },
+
+  forceLock(deviceId: string): Promise<DeviceLockResponse> {
+    return request<DeviceLockResponse>(
+      `/api/family/devices/${encodeURIComponent(deviceId)}/force-lock`,
+      { method: "POST", body: {} },
+    );
+  },
+
+  releaseForceLock(deviceId: string): Promise<DeviceLockResponse> {
+    return request<DeviceLockResponse>(
+      `/api/family/devices/${encodeURIComponent(deviceId)}/force-lock`,
+      { method: "DELETE", body: {} },
     );
   },
 

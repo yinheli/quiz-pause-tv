@@ -7,6 +7,16 @@ const root = resolve(import.meta.dir, "..");
 const composeDir = resolve(root, "docker");
 const composeFile = resolve(composeDir, "docker-compose.yml");
 
+function resolveValkeyDataDir(): string {
+  const configured = process.env.QP_VALKEY_DATA?.trim() || "../.data/valkey";
+  const dataDir = isAbsolute(configured) ? resolve(configured) : resolve(composeDir, configured);
+  const forbidden = new Set([resolve("/"), root, composeDir]);
+  if (forbidden.has(dataDir)) {
+    throw new Error(`Refusing to use ${dataDir} as QP_VALKEY_DATA`);
+  }
+  return dataDir;
+}
+
 function resolveDataDir(): string {
   const configured = process.env.QP_PG_DATA?.trim() || "../.data/pg";
   const dataDir = isAbsolute(configured) ? resolve(configured) : resolve(composeDir, configured);
@@ -63,7 +73,7 @@ function parseContainers(raw: string): Container[] {
 function status(): void {
   const containers = parseContainers(compose(["ps", "--all", "--format", "json"]));
   if (containers.length === 0) {
-    console.log("postgres: stopped");
+    console.log("postgres/valkey: stopped");
     return;
   }
   for (const container of containers) {
@@ -76,9 +86,11 @@ function status(): void {
 
 function up(): void {
   const dataDir = resolveDataDir();
+  const valkeyDir = resolveValkeyDataDir();
   mkdirSync(dataDir, { recursive: true });
-  compose(["up", "-d", "--wait", "postgres"]);
-  console.log(`[infra] data dir: ${dataDir}`);
+  mkdirSync(valkeyDir, { recursive: true });
+  compose(["up", "-d", "--wait", "postgres", "valkey"]);
+  console.log(`[infra] data dirs: ${dataDir}, ${valkeyDir}`);
   status();
 }
 
@@ -88,8 +100,8 @@ function down(): void {
 }
 
 function stop(): void {
-  compose(["stop", "postgres"]);
-  console.log("[infra] postgres stopped");
+  compose(["stop", "postgres", "valkey"]);
+  console.log("[infra] postgres and valkey stopped");
 }
 
 function clearDataDir(dataDir: string): void {
@@ -129,8 +141,11 @@ function reset(): void {
 }
 
 function logs(args: string[]): void {
-  const extra = args.length > 0 ? args : ["--tail", "200", "-f"];
-  composeInherit(["logs", ...extra, "postgres"]);
+  if (args.length > 0) {
+    composeInherit(["logs", ...args]);
+  } else {
+    composeInherit(["logs", "--tail", "200", "-f", "postgres", "valkey"]);
+  }
 }
 
 const [command, ...args] = process.argv.slice(2);

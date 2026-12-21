@@ -82,6 +82,24 @@ class AppPrefs(context: Context) {
             prefs.edit().putInt("bypass_revision", value).apply()
         }
 
+    var strictLockEnabled: Boolean
+        get() = prefs.getBoolean("strict_lock_enabled", false)
+        set(value) {
+            prefs.edit().putBoolean("strict_lock_enabled", value).apply()
+        }
+
+    var forceLockActive: Boolean
+        get() = prefs.getBoolean("force_lock_active", false)
+        set(value) {
+            prefs.edit().putBoolean("force_lock_active", value).apply()
+        }
+
+    var forceLockRevision: Int
+        get() = prefs.getInt("force_lock_revision", 0)
+        set(value) {
+            prefs.edit().putInt("force_lock_revision", value).apply()
+        }
+
     var ageTier: String
         get() = prefs.getString("age_tier", "6-8") ?: "6-8"
         set(value) {
@@ -258,6 +276,9 @@ class AppPrefs(context: Context) {
             .remove("current_day")
             .remove("session_id")
             .remove("server_base_url")
+            .remove("strict_lock_enabled")
+            .remove("force_lock_active")
+            .remove("force_lock_revision")
             .putBoolean("guarded", true)
             .remove("suspend_reason")
             .apply()

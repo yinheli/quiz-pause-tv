@@ -6,7 +6,8 @@
     "name": "客厅电视",
     "guarded": true,
     "suspendReason": null,
-    "boundAt": "2026-12-20T12:04:00.000Z"
+    "boundAt": "2026-12-20T12:04:00.000Z",
+    "strictLockEnabled": true
   },
   "family": {
     "id": "fam_1",
@@ -33,6 +34,12 @@
     "endsAt": "2026-12-20T12:32:00.000Z",
     "remainingSeconds": 1620,
     "grantedMinutes": 30
+  },
+  "forceLock": {
+    "revision": 4,
+    "active": true,
+    "lockId": "flk_1",
+    "startedAt": "2026-12-20T12:03:00.000Z"
   },
   "today": {
     "day": "2026-12-20",

@@ -13,6 +13,7 @@ import com.quizpause.tv.core.formatDateKey
 import com.quizpause.tv.core.formatHourMinute
 import com.quizpause.tv.core.formatLockCopy
 import com.quizpause.tv.core.formatModeRuleCardLine
+import com.quizpause.tv.core.formatParentLockCopy
 import com.quizpause.tv.core.formatPairCode
 import com.quizpause.tv.core.formatQuestionReadAloud
 import com.quizpause.tv.core.formatRestCopy
@@ -93,6 +94,10 @@ class CopyTest {
         assertEquals("家长授权结束啦", lock.tag)
         assertEquals(LockCopyText.title, lock.title)
         assertNull(formatLockCopy("hardcap").tag)
+        val parentLock = formatParentLockCopy()
+        assertNull(parentLock.tag)
+        assertEquals("现在先休息一下", parentLock.title)
+        assertEquals("家长暂时锁定了这台电视；解锁后会按原来的规则继续。", parentLock.detail)
         assertEquals("05:00", formatCountdown(300.0))
         assertEquals("00:00", formatCountdown(0.0))
         assertEquals("00:59", formatCountdown(59.9))

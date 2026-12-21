@@ -145,6 +145,12 @@ fun formatLockCopy(reason: String?): LockCopy = LockCopy(
     detail = "如果今天有特别安排，可以请爸爸妈妈在手机上帮忙。",
 )
 
+fun formatParentLockCopy(): LockCopy = LockCopy(
+    tag = null,
+    title = "现在先休息一下",
+    detail = "家长暂时锁定了这台电视；解锁后会按原来的规则继续。",
+)
+
 fun formatBypassBadge(untilLabel: String): String = "家长授权中 · 至 $untilLabel"
 
 fun formatBypassValidity(untilLabel: String): String = "授权至 $untilLabel"

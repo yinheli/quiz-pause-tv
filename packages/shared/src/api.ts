@@ -164,6 +164,13 @@ export interface UnlockRecordDto {
   extensionCount: number;
 }
 
+export interface DeviceForceLockDto {
+  revision: number;
+  active: boolean;
+  lockId: string | null;
+  startedAt: string | null;
+}
+
 export interface DeviceSummaryDto {
   id: string;
   name: string;
@@ -176,6 +183,8 @@ export interface DeviceSummaryDto {
   guarded: boolean;
   suspendReason: "membership_expired" | null;
   appliedEpoch: number | null;
+  strictLockEnabled: boolean;
+  forceLock: DeviceForceLockDto;
   today: DeviceRuntimeSummaryDto | null;
   activeUnlock: UnlockRecordDto | null;
 }
@@ -244,6 +253,7 @@ export interface DeviceConfigIdentityDto {
   guarded: boolean;
   suspendReason: "membership_expired" | null;
   boundAt: string;
+  strictLockEnabled: boolean;
 }
 
 export interface DeviceBypassStateDto {
@@ -271,7 +281,18 @@ export interface DeviceConfigSnapshot {
   customRulesActive: boolean;
   managedApps: ManagedAppDto[];
   bypass: DeviceBypassStateDto;
+  forceLock: DeviceForceLockDto;
   today: DeviceRuntimeSummaryDto | null;
+}
+
+export interface UpdateStrictLockRequest {
+  enabled: boolean;
+}
+
+export interface DeviceLockResponse {
+  device: DeviceSummaryDto;
+  forceLock?: DeviceForceLockDto;
+  serverTime: string;
 }
 
 export interface CreateBindingTicketRequest {

@@ -6,6 +6,7 @@ import type { Hono } from "hono";
 import { createApp } from "../src/app";
 import type { Database } from "../src/db";
 import { fail } from "../src/errors";
+import { createEventHub } from "../src/events";
 import type { AppEnv } from "../src/http";
 import { resetDatabase } from "../src/reset";
 import type { WxGateway } from "../src/wx";
@@ -103,7 +104,7 @@ async function bindDevice(
 
 beforeAll(async () => {
   database = await prepareTestDatabase();
-  app = createApp({ db: database.db, clock: () => nowMs });
+  app = createApp({ db: database.db, clock: () => nowMs, allowDevLogin: true });
 });
 
 afterAll(async () => {
@@ -1595,4 +1596,152 @@ test("dev-login is disabled when not allowed while wx-login keeps working", asyn
   const wxToken = wxLogin.body.token as string;
   const me = await api(gated, "GET", "/api/me", { token: wxToken });
   expect(me.status).toBe(200);
+});
+
+test("strict full-screen lock toggle and immediate lock override temporary unlock", async () => {
+  const token = await loginParent("dev-parent-lock", "锁定测试家长");
+  const family = await createFamilyFor(token, "3-5", "锁锁");
+  const bound = await bindDevice(token, "install-lock-device", "客厅电视");
+  const deviceId = bound.deviceId;
+
+  const initialConfig = await api(app, "GET", "/api/tv/config", { token: bound.deviceToken });
+  expect(initialConfig.status).toBe(200);
+  expect((initialConfig.body.device as { strictLockEnabled: boolean }).strictLockEnabled).toBe(
+    false,
+  );
+  expect((initialConfig.body.forceLock as { active: boolean }).active).toBe(false);
+
+  const unlock = await api(app, "POST", `/api/family/devices/${deviceId}/unlocks`, {
+    token,
+    body: { minutes: 30 },
+  });
+  expect(unlock.status).toBe(201);
+
+  const invalidStrict = await api(app, "PUT", `/api/family/devices/${deviceId}/strict-lock`, {
+    token,
+    body: { enabled: "yes" },
+  });
+  expect(invalidStrict.status).toBe(422);
+
+  const strict = await api(app, "PUT", `/api/family/devices/${deviceId}/strict-lock`, {
+    token,
+    body: { enabled: true },
+  });
+  expect(strict.status).toBe(200);
+  expect((strict.body.device as { strictLockEnabled: boolean }).strictLockEnabled).toBe(true);
+  const familyAfterStrict = await api(app, "GET", "/api/family", { token });
+  expect(familyAfterStrict.body.epoch as number).toBeGreaterThan(family.epoch);
+  const strictAgain = await api(app, "PUT", `/api/family/devices/${deviceId}/strict-lock`, {
+    token,
+    body: { enabled: true },
+  });
+  expect(strictAgain.status).toBe(200);
+  const familyAfterStrictAgain = await api(app, "GET", "/api/family", { token });
+  expect(familyAfterStrictAgain.body.epoch as number).toBe(familyAfterStrict.body.epoch as number);
+
+  const force = await api(app, "POST", `/api/family/devices/${deviceId}/force-lock`, {
+    token,
+    body: {},
+  });
+  expect(force.status).toBe(200);
+  expect((force.body.forceLock as { active: boolean }).active).toBe(true);
+  expect((force.body.device as { forceLock: { active: boolean } }).forceLock.active).toBe(true);
+  expect((force.body.device as { activeUnlock: unknown }).activeUnlock).toBeNull();
+
+  const forceAgain = await api(app, "POST", `/api/family/devices/${deviceId}/force-lock`, {
+    token,
+    body: {},
+  });
+  expect(forceAgain.status).toBe(200);
+  expect((forceAgain.body.forceLock as { revision: number }).revision).toBe(
+    (force.body.forceLock as { revision: number }).revision,
+  );
+  const blockedUnlock = await api(app, "POST", `/api/family/devices/${deviceId}/unlocks`, {
+    token,
+    body: { minutes: 15 },
+  });
+  expect(blockedUnlock.status).toBe(409);
+  expect((blockedUnlock.body.error as { code: string }).code).toBe("CONFLICT");
+
+  const lockedConfig = await api(app, "GET", "/api/tv/config", { token: bound.deviceToken });
+  expect(lockedConfig.status).toBe(200);
+  expect((lockedConfig.body.device as { strictLockEnabled: boolean }).strictLockEnabled).toBe(true);
+  expect((lockedConfig.body.forceLock as { active: boolean }).active).toBe(true);
+  expect((lockedConfig.body.bypass as { active: boolean }).active).toBe(false);
+
+  const release = await api(app, "DELETE", `/api/family/devices/${deviceId}/force-lock`, {
+    token,
+    body: {},
+  });
+  expect(release.status).toBe(200);
+  expect((release.body.forceLock as { active: boolean }).active).toBe(false);
+  const releaseAgain = await api(app, "DELETE", `/api/family/devices/${deviceId}/force-lock`, {
+    token,
+    body: {},
+  });
+  expect(releaseAgain.status).toBe(200);
+  expect((releaseAgain.body.forceLock as { revision: number }).revision).toBe(
+    (release.body.forceLock as { revision: number }).revision,
+  );
+
+  const unlockedConfig = await api(app, "GET", "/api/tv/config", { token: bound.deviceToken });
+  expect((unlockedConfig.body.forceLock as { active: boolean }).active).toBe(false);
+  expect((unlockedConfig.body.device as { strictLockEnabled: boolean }).strictLockEnabled).toBe(
+    true,
+  );
+});
+
+test("tv SSE stream requires device auth and delivers parent invalidation events", async () => {
+  const token = await loginParent("dev-parent-sse", "SSE 测试家长");
+  await createFamilyFor(token, "3-5", "流流");
+  const bound = await bindDevice(token, "install-sse-device", "客厅电视");
+  const events = createEventHub("");
+  const sseApp = createApp({
+    db: database.db,
+    clock: () => nowMs,
+    allowDevLogin: true,
+    events,
+  });
+
+  const unauthorized = await sseApp.request(new Request("http://localhost/api/tv/events"));
+  expect(unauthorized.status).toBe(401);
+
+  const response = await sseApp.request(
+    new Request("http://localhost/api/tv/events", {
+      headers: { Authorization: `Bearer ${bound.deviceToken}` },
+    }),
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("text/event-stream");
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("SSE response body missing");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const readUntil = async (target: string): Promise<void> => {
+    const deadline = Date.now() + 3000;
+    while (!buffer.includes(target)) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error(`timed out waiting for SSE ${target}`);
+      const chunk = await Promise.race([
+        reader.read().then((result) => ({ result })),
+        Bun.sleep(remaining).then(() => null),
+      ]);
+      if (chunk === null) continue;
+      if (chunk.result.done) throw new Error(`SSE stream ended before ${target}`);
+      buffer += decoder.decode(chunk.result.value, { stream: true });
+    }
+  };
+
+  try {
+    await readUntil("event: ready");
+    const force = await api(sseApp, "POST", `/api/family/devices/${bound.deviceId}/force-lock`, {
+      token,
+      body: {},
+    });
+    expect(force.status).toBe(200);
+    await readUntil("event: change");
+  } finally {
+    await reader.cancel();
+    events.close();
+  }
 });

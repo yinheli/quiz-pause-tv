@@ -151,6 +151,8 @@ function device(overrides: Partial<DeviceSummaryDto> = {}): DeviceSummaryDto {
     guarded: true,
     suspendReason: null,
     appliedEpoch: 1,
+    strictLockEnabled: false,
+    forceLock: { revision: 0, active: false, lockId: null, startedAt: null },
     today: null,
     activeUnlock: null,
     ...overrides,

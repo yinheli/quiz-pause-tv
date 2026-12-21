@@ -4,6 +4,7 @@ import type { Hono } from "hono";
 
 import type { Db, Queryable } from "../db";
 import { fail } from "../errors";
+import type { TvEventHub } from "../events";
 import {
   buildDeviceSummary,
   type DeviceRow,
@@ -60,7 +61,7 @@ async function deviceResponse(db: Queryable, device: DeviceRow, family: FamilyRo
   return buildDeviceSummary(db, device, family, deviceRows, now);
 }
 
-export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db): void {
+export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db, events: TvEventHub): void {
   app.post("/api/family/devices/:deviceId/unlocks", async (c) => {
     const now = getNow(c);
     const auth = await requireParent(c, db);
@@ -70,8 +71,8 @@ export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db): void {
       c,
       db,
       { identity: auth.parent.id, key, body, required: true },
-      async () =>
-        db.transaction(async (tx) => {
+      async () => {
+        const result = await db.transaction(async (tx) => {
           const family = await loadFamilyByParent(tx, auth.parent.id, now);
           if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
           const device = await findDevice(tx, family, c.req.param("deviceId"), {
@@ -85,6 +86,9 @@ export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db): void {
           }
           if (!deviceIsOnline(device, now)) {
             fail(409, "DEVICE_OFFLINE", "电视当前离线，现在不能远程解除。");
+          }
+          if (device.forceLockActive) {
+            fail(409, "CONFLICT", "电视当前处于立即锁定状态，请先解除立即锁定。");
           }
           await expireAllUnlocks(tx, now);
           const active = await loadActiveUnlock(tx, device.id, now);
@@ -128,7 +132,10 @@ export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db): void {
               serverTime: now.toISOString(),
             },
           };
-        }),
+        });
+        events.publish(c.req.param("deviceId"), "bypass");
+        return result;
+      },
     );
   });
 
@@ -141,8 +148,8 @@ export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db): void {
       c,
       db,
       { identity: auth.parent.id, key, body, required: true },
-      async () =>
-        db.transaction(async (tx) => {
+      async () => {
+        const result = await db.transaction(async (tx) => {
           const family = await loadFamilyByParent(tx, auth.parent.id, now);
           if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
           const device = await findDevice(tx, family, c.req.param("deviceId"), { forUpdate: true });
@@ -197,7 +204,10 @@ export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db): void {
               serverTime: now.toISOString(),
             },
           };
-        }),
+        });
+        events.publish(c.req.param("deviceId"), "bypass");
+        return result;
+      },
     );
   });
 
@@ -210,8 +220,8 @@ export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db): void {
       c,
       db,
       { identity: auth.parent.id, key, body: {}, required: true },
-      async () =>
-        db.transaction(async (tx) => {
+      async () => {
+        const result = await db.transaction(async (tx) => {
           const family = await loadFamilyByParent(tx, auth.parent.id, now);
           if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
           const device = await findDevice(tx, family, c.req.param("deviceId"), { forUpdate: true });
@@ -259,7 +269,10 @@ export function registerUnlockRoutes(app: Hono<AppEnv>, db: Db): void {
               serverTime: now.toISOString(),
             },
           };
-        }),
+        });
+        events.publish(c.req.param("deviceId"), "bypass");
+        return result;
+      },
     );
   });
 

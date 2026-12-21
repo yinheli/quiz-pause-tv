@@ -93,6 +93,11 @@ interface HomeData {
   ending: boolean;
   memberModal: boolean;
   modeBusy: boolean;
+  strictLockEnabled: boolean;
+  forceLockActive: boolean;
+  strictLockBusy: boolean;
+  forceLockBusy: boolean;
+  lockCopy: typeof APP_COPY.lock;
   homeCopy: typeof APP_COPY.home;
   unlockCopy: typeof APP_COPY.unlock;
   rulesCopy: typeof APP_COPY.rules;
@@ -169,6 +174,11 @@ Page({
     ending: false,
     memberModal: false,
     modeBusy: false,
+    strictLockEnabled: false,
+    forceLockActive: false,
+    strictLockBusy: false,
+    forceLockBusy: false,
+    lockCopy: APP_COPY.lock,
     homeCopy: APP_COPY.home,
     unlockCopy: APP_COPY.unlock,
     rulesCopy: APP_COPY.rules,
@@ -384,6 +394,8 @@ Page({
       deviceStatusDot: deviceStatus.dotClass,
       deviceLastSeenLabel: deviceStatus.lastSeenLabel,
       deviceOnline: device.online,
+      strictLockEnabled: device.strictLockEnabled,
+      forceLockActive: device.forceLock?.active === true,
       deviceModeName: formatModeName(mode),
       today: status,
       mode,
@@ -570,6 +582,65 @@ Page({
         await this.refresh(false);
       } finally {
         this.setData({ ending: false });
+      }
+    })();
+  },
+
+  onToggleStrictLock(event: WechatMiniprogram.SwitchChange) {
+    const device = this.currentDevice;
+    if (!device || this.data.strictLockBusy) return;
+    const previous = device.strictLockEnabled === true;
+    const enabled = Boolean(event.detail.value);
+    if (enabled === previous) return;
+    this.setData({ strictLockEnabled: enabled, strictLockBusy: true });
+    void (async () => {
+      try {
+        await api.setStrictLock(device.id, { enabled });
+        this.showToast(enabled ? APP_COPY.lock.strictOnToast : APP_COPY.lock.strictOffToast);
+        await this.refresh(false);
+      } catch (error) {
+        this.setData({ strictLockEnabled: previous });
+        this.showToast(errorText(error));
+      } finally {
+        this.setData({ strictLockBusy: false });
+      }
+    })();
+  },
+
+  onForceLock() {
+    const device = this.currentDevice;
+    if (!device || this.data.forceLockBusy) return;
+    if (!device.online) {
+      this.showToast(APP_COPY.lock.forceLockOffline);
+      return;
+    }
+    this.setData({ forceLockBusy: true });
+    void (async () => {
+      try {
+        await api.forceLock(device.id);
+        this.showToast(APP_COPY.lock.forceLockedToast);
+        await this.refresh(false);
+      } catch (error) {
+        this.showToast(errorText(error));
+      } finally {
+        this.setData({ forceLockBusy: false });
+      }
+    })();
+  },
+
+  onReleaseForceLock() {
+    const device = this.currentDevice;
+    if (!device || this.data.forceLockBusy) return;
+    this.setData({ forceLockBusy: true });
+    void (async () => {
+      try {
+        await api.releaseForceLock(device.id);
+        this.showToast(APP_COPY.lock.forceUnlockedToast);
+        await this.refresh(false);
+      } catch (error) {
+        this.showToast(errorText(error));
+      } finally {
+        this.setData({ forceLockBusy: false });
       }
     })();
   },

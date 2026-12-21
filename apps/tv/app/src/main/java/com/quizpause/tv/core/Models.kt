@@ -55,6 +55,15 @@ data class DeviceIdentity(
     val guarded: Boolean,
     val suspendReason: String?,
     val boundAt: String,
+    val strictLockEnabled: Boolean = false,
+)
+
+@Serializable
+data class ForceLockDto(
+    val revision: Int = 0,
+    val active: Boolean = false,
+    val lockId: String? = null,
+    val startedAt: String? = null,
 )
 
 @Serializable
@@ -104,6 +113,7 @@ data class ConfigSnapshot(
     val managedApps: List<ManagedApp>,
     val bypass: BypassSnapshotDto,
     val today: TodaySummaryDto?,
+    val forceLock: ForceLockDto = ForceLockDto(),
 )
 
 @Serializable
@@ -248,6 +258,7 @@ object ModelParser {
         val familyMap = map.map("family") ?: EmptyJsonObject
         val membershipMap = familyMap.map("membership") ?: EmptyJsonObject
         val bypassMap = map.map("bypass") ?: EmptyJsonObject
+        val forceLockMap = map.map("forceLock") ?: EmptyJsonObject
         val apps = map.list("managedApps").orEmpty().mapNotNull { item ->
             val appMap = item.asJsonObject() ?: return@mapNotNull null
             ManagedApp(
@@ -283,6 +294,7 @@ object ModelParser {
                 guarded = deviceMap.bool("guarded") ?: true,
                 suspendReason = deviceMap.str("suspendReason"),
                 boundAt = deviceMap.str("boundAt").orEmpty(),
+                strictLockEnabled = deviceMap.bool("strictLockEnabled") ?: false,
             ),
             family = FamilyInfo(
                 id = familyMap.str("id").orEmpty(),
@@ -309,6 +321,12 @@ object ModelParser {
                 grantedMinutes = bypassMap.int("grantedMinutes"),
             ),
             today = today,
+            forceLock = ForceLockDto(
+                revision = forceLockMap.int("revision") ?: 0,
+                active = forceLockMap.bool("active") ?: false,
+                lockId = forceLockMap.str("lockId"),
+                startedAt = forceLockMap.str("startedAt"),
+            ),
         )
     }
 

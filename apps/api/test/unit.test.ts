@@ -227,3 +227,33 @@ test("wx gateway maps code2session results and errors", async () => {
     expect(apiError.code).toBe("WX_UPSTREAM_ERROR");
   }
 });
+
+test("local event hub scopes notifications per device", async () => {
+  const { createEventHub } = await import("../src/events");
+  const hub = createEventHub("");
+  let hits = 0;
+  const off = hub.subscribe("dev_a", () => {
+    hits += 1;
+  });
+  hub.publish("dev_b", "config");
+  expect(hits).toBe(0);
+  hub.publish("dev_a", "config");
+  expect(hits).toBe(1);
+  off();
+  hub.publish("dev_a", "config");
+  expect(hits).toBe(1);
+  hub.close();
+});
+
+test("event hub falls back to local wakeups when VALKEY_URL is invalid", async () => {
+  const { createEventHub } = await import("../src/events");
+  const hub = createEventHub("http://127.0.0.1:6380");
+  let hits = 0;
+  const off = hub.subscribe("dev_bad", () => {
+    hits += 1;
+  });
+  hub.publish("dev_bad", "config");
+  expect(hits).toBe(1);
+  off();
+  hub.close();
+});

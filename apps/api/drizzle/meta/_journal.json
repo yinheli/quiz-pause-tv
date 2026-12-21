@@ -15,6 +15,13 @@
       "when": 1797793651534,
       "tag": "0001_lumpy_komodo",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797830867390,
+      "tag": "0002_keen_thor_girl",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { createConnection } from "node:net";
 import { join, resolve } from "node:path";
 
 import {
@@ -10,6 +11,31 @@ import {
   resolveAndroidHome,
   resolveJavaHome,
 } from "./verify";
+
+function tcpReachable(host: string, port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = createConnection({ host, port });
+    const finish = (ok: boolean) => {
+      socket.removeAllListeners();
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.setTimeout(1000, () => finish(false));
+    socket.once("connect", () => finish(true));
+    socket.once("error", () => finish(false));
+  });
+}
+
+async function valkeyReachable(env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
+  const raw = env.VALKEY_URL?.trim() || "redis://127.0.0.1:6380";
+  try {
+    const url = new URL(raw);
+    const port = url.port ? Number(url.port) : 6379;
+    return await tcpReachable(url.hostname || "127.0.0.1", port);
+  } catch {
+    return false;
+  }
+}
 
 const ROOT = resolve(import.meta.dir, "..");
 
@@ -173,6 +199,18 @@ async function runChecks(): Promise<CheckResult[]> {
       level: "warn",
       detail: `${databaseUrl()} is not reachable`,
       fix: "Run moon run root:infra-up (verify starts it automatically when Docker is available)",
+    });
+  }
+
+  const valkeyUrl = process.env.VALKEY_URL?.trim() || "redis://127.0.0.1:6380";
+  if (await valkeyReachable()) {
+    results.push({ name: "valkey", level: "ok", detail: valkeyUrl });
+  } else {
+    results.push({
+      name: "valkey",
+      level: "warn",
+      detail: `${valkeyUrl} is not reachable (SSE falls back to local wakeups and 3s polling)`,
+      fix: "Run moon run root:infra-up (starts PostgreSQL and Valkey)",
     });
   }
 

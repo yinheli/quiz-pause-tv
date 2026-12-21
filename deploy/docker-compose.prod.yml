@@ -20,6 +20,19 @@ services:
     networks:
       - backend
 
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - backend
+
   api:
     image: ${API_IMAGE:-quiz-pause-tv-api:local}
     build:
@@ -33,9 +46,12 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Shanghai}
       NODE_ENV: production
       RUN_SEED: ${RUN_SEED:-1}
+      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
       TZ: UTC
     depends_on:
       postgres:
+        condition: service_healthy
+      valkey:
         condition: service_healthy
     expose:
       - "8787"
@@ -79,6 +95,7 @@ services:
 
 volumes:
   pg_data:
+  valkey_data:
   caddy_data:
   caddy_config:
 

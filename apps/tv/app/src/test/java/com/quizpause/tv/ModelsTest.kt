@@ -48,6 +48,11 @@ class ModelsTest {
         assertTrue(config.bypass.active)
         assertEquals(30, config.bypass.grantedMinutes)
         assertTrue(config.device.guarded)
+        assertTrue(config.device.strictLockEnabled)
+        assertEquals(4, config.forceLock.revision)
+        assertTrue(config.forceLock.active)
+        assertEquals("flk_1", config.forceLock.lockId)
+        assertEquals("2026-12-20T12:03:00.000Z", config.forceLock.startedAt)
         assertEquals("2026-12-20", config.today?.day)
     }
 
@@ -64,6 +69,9 @@ class ModelsTest {
         assertEquals(listOf("use_old"), response.duplicateUsageIds)
         assertTrue(response.duplicateEventIds.isEmpty())
         assertEquals(3, response.config.epoch)
+        assertFalse(response.config.device.strictLockEnabled)
+        assertEquals(0, response.config.forceLock.revision)
+        assertFalse(response.config.forceLock.active)
 
         val request = DeviceSyncRequest(
             day = "2026-12-20",

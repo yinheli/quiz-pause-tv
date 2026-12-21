@@ -65,6 +65,7 @@ import com.quizpause.tv.core.formatDateKey
 import com.quizpause.tv.core.formatHourMinute
 import com.quizpause.tv.core.formatIsoUtc
 import com.quizpause.tv.core.formatLockCopy
+import com.quizpause.tv.core.formatParentLockCopy
 import com.quizpause.tv.core.floorMinutes
 import com.quizpause.tv.core.formatRestCopy
 import com.quizpause.tv.core.EmptyJsonObject
@@ -122,6 +123,14 @@ class GuardService : Service() {
     private var debugExtraPackages = setOf<String>()
     private var debugClockOffsetMs = 0L
     private var debugSimulatedForeground = false
+    private var strictLockEnabled = false
+    private var forceLockActive = false
+    private var forceLockRevision = 0
+    private var lockShownKey: String? = null
+    private val sseExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    @Volatile private var sseCancelled = false
+    private var sseStarted = false
+    private var sseRefreshPending = false
     private var lastTriggerEvent = "none"
     private var lastTriggerSource = "none"
     private var lastTriggerReason = ""
@@ -163,11 +172,13 @@ class GuardService : Service() {
                     Log.i(TAG, "screen off; timer paused")
                     refreshVideoPresence()
                     disableActiveVideo()
+                    syncOverlayToState()
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     screenOn = true
                     Log.i(TAG, "screen on; timer resumed")
                     refreshVideoPresence()
+                    syncOverlayToState()
                 }
             }
         }
@@ -227,6 +238,9 @@ class GuardService : Service() {
         overlay.hideInteractive()
         overlay.hideBypassBadge()
         interruption.release()
+        sseCancelled = true
+        sseRefreshPending = false
+        sseExecutor.shutdownNow()
         ioExecutor.shutdownNow()
         if (instance === this) instance = null
         Log.i(TAG, "service destroyed")
@@ -241,6 +255,7 @@ class GuardService : Service() {
             refreshVideoPresence()
             handler.post(tickRunnable)
             handler.postDelayed(networkRunnable, 400)
+            startEventStream()
             Log.i(TAG, "runtime started")
         }
     }
@@ -290,6 +305,9 @@ class GuardService : Service() {
         if (BuildConfig.DEBUG) {
             engine.rules = debugAdjustedRules(engine.rules)
         }
+        strictLockEnabled = prefs.strictLockEnabled
+        forceLockActive = prefs.forceLockActive
+        forceLockRevision = prefs.forceLockRevision
         currentDay = prefs.currentDay.takeIf { it.isNotEmpty() } ?: formatDateKey(now, currentUtcOffset(now))
         prefs.currentDay = currentDay
         pendingChildMs = prefs.pendingChildMs.toDouble()
@@ -418,7 +436,7 @@ class GuardService : Service() {
             val dtMs = now - engine.clockMs
             if (dtMs > 0.5) {
                 val dtMin = dtMs / MINUTE_MS
-                val watching = activeInVideo && prefs.guarded && quizPhase == QuizPhase.NONE && !overlay.isInteractiveShowing
+                val watching = activeInVideo && prefs.guarded && !forceLockActive && quizPhase == QuizPhase.NONE && !overlay.isInteractiveShowing
                 val events = advance(engine, dtMin, watching = watching)
                 engine.clockMs = now.toDouble()
                 val childDelta = (engine.watchedMin - beforeWatched) * MINUTE_MS
@@ -571,14 +589,39 @@ class GuardService : Service() {
     }
 
     private fun syncOverlayToState() {
-        val canOverlay = prefs.isBound && activeInVideo && prefs.guarded
-        if (!canOverlay) {
+        val boundGuarded = prefs.isBound && prefs.guarded
+        val forceVisible = boundGuarded && screenOn && forceLockActive
+        if (forceVisible) {
+            overlay.hideBypassBadge()
+            if (overlay.currentKind != OverlayKind.LOCK || lockShownKey != "force") {
+                cancelQuizFlow(keepGateId = true)
+                overlay.showLock(formatParentLockCopy())
+                lockShownKey = "force"
+                Log.i(TAG, "lock overlay shown reason=force_lock")
+            }
+            return
+        }
+        val strictVisible = boundGuarded && screenOn && engine.locked && strictLockEnabled && engine.bypass?.active != true
+        val canOverlay = boundGuarded && activeInVideo
+        if (!canOverlay && !strictVisible) {
+            lockShownKey = null
             overlay.hideInteractive()
             overlay.hideBypassBadge()
             return
         }
+        if (!canOverlay && strictVisible) {
+            overlay.hideBypassBadge()
+            val key = "rule:${engine.lockReason}"
+            if (overlay.currentKind != OverlayKind.LOCK || lockShownKey != key) {
+                overlay.showLock(formatLockCopy(engine.lockReason))
+                lockShownKey = key
+                Log.i(TAG, "lock overlay shown reason=${engine.lockReason} strict=true")
+            }
+            return
+        }
         if (engine.bypass?.active == true) {
             if (quizPhase != QuizPhase.NONE) cancelQuizFlow(keepGateId = true)
+            lockShownKey = null
             overlay.hideInteractive()
             val ends = engine.bypass?.endsAt ?: 0.0
             val label = formatBypassBadge(formatHourMinute(ends.toLong(), utcOffsetMinutes))
@@ -587,12 +630,15 @@ class GuardService : Service() {
         }
         overlay.hideBypassBadge()
         if (engine.locked) {
-            if (overlay.currentKind != OverlayKind.LOCK) {
+            val key = "rule:${engine.lockReason}"
+            if (overlay.currentKind != OverlayKind.LOCK || lockShownKey != key) {
                 overlay.showLock(formatLockCopy(engine.lockReason))
+                lockShownKey = key
                 Log.i(TAG, "lock overlay shown reason=${engine.lockReason}")
             }
             return
         }
+        lockShownKey = null
         if (engine.restActive && engine.mode == MODE_GENTLE) {
             val ends = engine.restEndsAt
             val remaining = if (ends != null) max(0.0, (ends - engine.clockMs) / 1000.0) else 0.0
@@ -609,6 +655,46 @@ class GuardService : Service() {
             return
         }
         if (overlay.isInteractiveShowing) overlay.hideInteractive()
+    }
+
+    private fun startEventStream() {
+        if (sseStarted) return
+        sseStarted = true
+        sseExecutor.execute {
+            var backoffMs = 1000L
+            while (!sseCancelled) {
+                val token = prefs.deviceToken
+                if (!prefs.isBound || token.isNullOrBlank()) {
+                    try {
+                        Thread.sleep(1000)
+                    } catch (e: InterruptedException) {
+                        break
+                    }
+                    continue
+                }
+                try {
+                    Log.i(TAG, "sse connecting")
+                    api.openEventStream(
+                        token,
+                        onEvent = {
+                            handler.post { requestImmediateRefresh() }
+                        },
+                        isCancelled = { sseCancelled || !prefs.isBound },
+                    )
+                    backoffMs = 1000L
+                } catch (e: Exception) {
+                    if (sseCancelled) break
+                    Log.w(TAG, "sse disconnected: ${e.message}")
+                }
+                if (sseCancelled) break
+                try {
+                    Thread.sleep(backoffMs)
+                } catch (e: InterruptedException) {
+                    break
+                }
+                backoffMs = min(backoffMs * 2, 10000L)
+            }
+        }
     }
 
     private fun startQuestionFlow() {
@@ -1118,6 +1204,23 @@ class GuardService : Service() {
         prefs.saveQueuedEvents(eventQueue)
     }
 
+    private fun requestImmediateRefresh() {
+        if (sseCancelled) return
+        lastSyncWallMs = 0
+        if (networkInFlight) {
+            sseRefreshPending = true
+            return
+        }
+        runNetworkIfNeeded()
+    }
+
+    private fun flushPendingServerRefresh() {
+        if (sseCancelled || !sseRefreshPending) return
+        sseRefreshPending = false
+        lastSyncWallMs = 0
+        runNetworkIfNeeded()
+    }
+
     private fun runNetworkIfNeeded() {
         if (!prefs.isBound || networkInFlight) return
         val token = prefs.deviceToken ?: return
@@ -1146,6 +1249,7 @@ class GuardService : Service() {
                         onSuccess = { response -> handleSyncSuccess(response) },
                         onFailure = { handleNetworkFailure(it) },
                     )
+                    flushPendingServerRefresh()
                 }
             }
         } else {
@@ -1158,6 +1262,7 @@ class GuardService : Service() {
                         onSuccess = { config -> handleConfigSuccess(config) },
                         onFailure = { handleNetworkFailure(it) },
                     )
+                    flushPendingServerRefresh()
                 }
             }
         }
@@ -1235,6 +1340,28 @@ class GuardService : Service() {
     }
 
     private fun applyConfigSnapshot(config: ConfigSnapshot) {
+        var overlayDirty = false
+        if (strictLockEnabled != config.device.strictLockEnabled) {
+            strictLockEnabled = config.device.strictLockEnabled
+            prefs.strictLockEnabled = strictLockEnabled
+            Log.i(TAG, "strict lock enabled=$strictLockEnabled")
+            overlayDirty = true
+        }
+        val forceLock = config.forceLock
+        if (forceLock.revision > forceLockRevision) {
+            val wasActive = forceLockActive
+            forceLockRevision = forceLock.revision
+            forceLockActive = forceLock.active
+            prefs.forceLockRevision = forceLockRevision
+            prefs.forceLockActive = forceLockActive
+            if (forceLockActive && !wasActive) {
+                cancelQuizFlow(keepGateId = true)
+                Log.i(TAG, "force lock activated id=${forceLock.lockId}")
+            } else if (!forceLockActive && wasActive) {
+                Log.i(TAG, "force lock ended")
+            }
+            overlayDirty = true
+        }
         if (config.epoch > prefs.appliedEpoch) {
             val knownAge = prefs.ageTier
             prefs.ageTier = config.family.ageTier
@@ -1304,6 +1431,10 @@ class GuardService : Service() {
         if (config.bypass.revision > prefs.bypassRevision) {
             prefs.bypassRevision = config.bypass.revision
             applyBypass(config)
+            persist()
+            syncOverlayToState()
+        }
+        if (overlayDirty) {
             persist()
             syncOverlayToState()
         }
@@ -1379,6 +1510,11 @@ class GuardService : Service() {
         overlay.hideBypassBadge()
         interruption.release()
         prefs.clearDevice()
+        strictLockEnabled = false
+        forceLockActive = false
+        forceLockRevision = 0
+        lockShownKey = null
+        sseRefreshPending = false
         usageQueue.clear()
         eventQueue.clear()
         sessionId = null
@@ -1583,6 +1719,9 @@ class GuardService : Service() {
             "restActive" to engine.restActive,
             "restEndsAt" to engine.restEndsAt,
             "rules" to engine.rules.toJsonObject(),
+            "strictLockEnabled" to strictLockEnabled,
+            "forceLockActive" to forceLockActive,
+            "forceLockRevision" to forceLockRevision,
             "wrongStreak" to engine.wrongStreak,
             "bypassActive" to (engine.bypass?.active == true),
             "bypassEndsAt" to engine.bypass?.endsAt,
@@ -1635,7 +1774,7 @@ class GuardService : Service() {
         val beforeGate = engine.stats.gateTriggers
         val beforeWatched = engine.watchedMin
         val beforeParent = engine.parentMin
-        val watching = activeInVideo && prefs.guarded && quizPhase == QuizPhase.NONE && !overlay.isInteractiveShowing
+        val watching = activeInVideo && prefs.guarded && !forceLockActive && quizPhase == QuizPhase.NONE && !overlay.isInteractiveShowing
         val events = advance(engine, minutes, watching = watching)
         val childDelta = (engine.watchedMin - beforeWatched) * MINUTE_MS
         val parentDelta = (engine.parentMin - beforeParent) * MINUTE_MS
@@ -1684,10 +1823,9 @@ class GuardService : Service() {
             Log.i(TAG, "debug offline on")
             logState("debugOfflineOn")
         } else {
-            lastSyncWallMs = 0
             Log.i(TAG, "debug offline off")
             logState("debugOfflineOff")
-            runNetworkIfNeeded()
+            requestImmediateRefresh()
         }
         publishRuntime()
     }

@@ -3,6 +3,7 @@ import type { Hono } from "hono";
 
 import type { Db } from "../db";
 import { fail, validationFailed } from "../errors";
+import type { TvEventHub } from "../events";
 import { buildConfigSnapshot, effectiveRules, ensureLedger, loadFamilyById } from "../family";
 import { type AppEnv, getNow, headerJson, readJsonBody, requireDevice } from "../http";
 import { deviceDailyLedgers, deviceEvents, deviceUsage, devices, quizAttempts } from "../schema";
@@ -251,7 +252,59 @@ function parseState(raw: unknown, errors: string[]): StateInput | null {
   };
 }
 
-export function registerTvRoutes(app: Hono<AppEnv>, db: Db): void {
+export function registerTvRoutes(app: Hono<AppEnv>, db: Db, events: TvEventHub): void {
+  app.get("/api/tv/events", async (c) => {
+    const now = getNow(c);
+    const device = await requireDevice(c, db, now);
+    const encoder = new TextEncoder();
+    let cleanup = () => {};
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        let closed = false;
+        const send = (chunk: string) => {
+          if (closed) return;
+          try {
+            controller.enqueue(encoder.encode(chunk));
+          } catch {
+            closed = true;
+          }
+        };
+        send(
+          `event: ready\ndata: ${JSON.stringify({ deviceId: device.id, serverTime: now.toISOString() })}\n\n`,
+        );
+        const unsubscribe = events.subscribe(device.id, () => {
+          send(
+            `event: change\ndata: ${JSON.stringify({ reason: "state_changed", serverTime: new Date().toISOString() })}\n\n`,
+          );
+        });
+        const heartbeat = setInterval(() => send(": ping\n\n"), 15000);
+        cleanup = () => {
+          if (closed) return;
+          closed = true;
+          clearInterval(heartbeat);
+          unsubscribe();
+          try {
+            controller.close();
+          } catch {
+            // Stream may already be closed by the client.
+          }
+        };
+        c.req.raw.signal.addEventListener("abort", () => cleanup(), { once: true });
+      },
+      cancel() {
+        cleanup();
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      },
+    });
+  });
+
   app.get("/api/tv/config", async (c) => {
     const now = getNow(c);
     const device = await requireDevice(c, db, now);

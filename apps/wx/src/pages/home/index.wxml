@@ -99,6 +99,39 @@
 
     <view class="card">
       <view class="card-head">
+        <text class="card-title">{{lockCopy.title}}</text>
+        <text wx:if="{{forceLockActive}}" class="tag warn">{{lockCopy.forceLockActiveTag}}</text>
+      </view>
+      <view class="lock-row">
+        <view class="lock-row-text">
+          <text class="lock-row-title">{{lockCopy.strictTitle}}</text>
+          <text class="lock-row-desc">{{lockCopy.strictDesc}}</text>
+        </view>
+        <switch
+          checked="{{strictLockEnabled}}"
+          disabled="{{strictLockBusy}}"
+          bindchange="onToggleStrictLock"
+        />
+      </view>
+      <text wx:if="{{forceLockActive}}" class="note">{{lockCopy.forceLockActiveDesc}}</text>
+      <view class="lock-actions">
+        <button
+          wx:if="{{!forceLockActive}}"
+          class="btn secondary small"
+          bindtap="onForceLock"
+          disabled="{{forceLockBusy || !deviceOnline}}"
+        >{{lockCopy.forceLockButton}}</button>
+        <button
+          wx:else
+          class="btn secondary small"
+          bindtap="onReleaseForceLock"
+          disabled="{{forceLockBusy}}"
+        >{{lockCopy.releaseForceLockButton}}</button>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-head">
         <text class="card-title">{{homeCopy.currentModeTitle}}</text>
         <text wx:if="{{modeTag}}" class="tag">{{modeTag}}</text>
       </view>

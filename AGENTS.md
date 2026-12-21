@@ -15,7 +15,7 @@ packages/
   quiz-bank/          question bank schema, sample questions, illustrations
 apps/
   site/               Vite static landing page
-  api/                Bun + Hono + postgres.js + Drizzle ORM API, Drizzle migrations
+  api/                Bun + Hono + postgres.js + Drizzle ORM API, Valkey pub/sub, SSE, migrations
   console/            React 19 + Vite + Tailwind v4 + shadcn/ui admin console
   wx/                 native WeChat mini-program + TypeScript
   tv/                 Kotlin Android TV app (platform views, no AndroidX; ZXing,
@@ -49,6 +49,12 @@ Module boundaries are one-way:
 - `packages/rules` is pure: inject time and never read the system clock inside the engine.
 - The server clock is authoritative for sync and reports; client offline replay is idempotent per
   epoch.
+- TV realtime updates use SSE (`GET /api/tv/events`, device token). Mutating parent actions publish
+  per-device invalidation events through Valkey when `VALKEY_URL` is set (in-process wakeups remain
+  the fallback), while the TV keeps its 3-second config poll and periodic sync for reconciliation.
+- Per-device controls: `strictLockEnabled` (default off) makes the hard-cap lock full-screen across
+  all apps; `forceLock` is a parent-initiated immediate lock that pauses timing, overrides temporary
+  unlock, and returns to normal rules when released.
 - API persistence uses Drizzle ORM with PostgreSQL. Schema lives in `apps/api/src/schema.ts`,
   `apps/api/drizzle.config.ts` points at generated migrations in `apps/api/drizzle/`, and
   `apps/api/src/migrate.ts` runs `drizzle-orm/postgres-js/migrator` with metadata table
@@ -72,7 +78,9 @@ Module boundaries are one-way:
   ignore scope. Tailwind v4 lives in `apps/console`.
 - Local PostgreSQL 18 runs via Docker Compose on `127.0.0.1:${QP_PG_PORT:-5439}` (default port
   5439, database/user `quizpause`, password `quizpause_local`). Default connection string:
-  `postgres://quizpause:quizpause_local@127.0.0.1:5439/quizpause`.
+  `postgres://quizpause:quizpause_local@127.0.0.1:5439/quizpause`. Local Valkey 8 runs on
+  `127.0.0.1:${QP_VALKEY_PORT:-6380}` (`VALKEY_URL=redis://127.0.0.1:6380`); API SSE falls back
+  to in-process wakeups and TV polling when Valkey is not configured.
 - Drizzle migrations: after editing `apps/api/src/schema.ts`, generate migrations with
   `bun run --cwd apps/api db:generate` (or `bunx drizzle-kit generate` in `apps/api`) and check
   with `bun run --cwd apps/api db:check`; apply with `bun run --cwd apps/api migrate` and seed
@@ -99,11 +107,11 @@ moon run root:lint          # oxlint --deny-warnings && oxfmt --check .
 moon run root:format        # oxfmt --write . (not run in CI)
 moon run root:check-commits # validate HEAD commit message
 moon run root:test-scripts  # run bin/*.test.ts
-moon run root:infra-up      # start local PostgreSQL and wait for healthy
+moon run root:infra-up      # start local PostgreSQL and Valkey and wait for healthy
 moon run root:infra-status  # show container state
-moon run root:infra-logs    # follow PostgreSQL logs
-moon run root:infra-stop    # stop the container, keep data
-moon run root:infra-down    # remove the container and network, keep data
+moon run root:infra-logs    # follow PostgreSQL and Valkey logs
+moon run root:infra-stop    # stop the containers, keep data
+moon run root:infra-down    # remove the containers and network, keep data
 moon run root:infra-reset   # delete local data directory and recreate (destructive)
 moon run root:db-reset      # drop/recreate local schema, migrate and seed (destructive, fast)
 ```
