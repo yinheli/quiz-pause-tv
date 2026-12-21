@@ -5,6 +5,7 @@
 !.prototools
 !.moon/
 !.github/
+!.husky/
 !.oxlintrc.json
 !.oxfmtrc.json
 

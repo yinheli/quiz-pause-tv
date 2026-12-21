@@ -36,6 +36,7 @@ const SCOPE_SET = new Set<string>(ALLOWED_SCOPES);
 const SUBJECT_PATTERN =
   /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\(([^()\r\n]+)\))?(!)?: (.+)$/u;
 const EXEMPT_PATTERN = /^(?:merge\b|revert\s+".*"|initial\s+commit\b|init\b)/iu;
+const MAX_BODY_LINE_LENGTH = 100;
 const LOG_FORMAT = "--format=%an%x00%cn%x00%B%x00";
 
 export interface Options {
@@ -106,6 +107,29 @@ export function subjectError(subject: string): string | null {
   return null;
 }
 
+export function bodyErrors(message: string): string[] {
+  const lines = message.split(/\r?\n/u);
+  const subject = lines[0]?.trim() ?? "";
+  if (EXEMPT_PATTERN.test(subject)) return [];
+  const errors: string[] = [];
+  for (let index = 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    if (line.length > MAX_BODY_LINE_LENGTH) {
+      errors.push(
+        `body line ${index} is ${line.length} characters; wrap at ${MAX_BODY_LINE_LENGTH}`,
+      );
+    }
+  }
+  return errors;
+}
+
+export function messageErrors(message: string): string[] {
+  const subject = message.split(/\r?\n/u, 1)[0] ?? "";
+  const subjectIssue = subjectError(subject);
+  if (subjectIssue !== null) return [subjectIssue];
+  return bodyErrors(message);
+}
+
 export function parseLog(raw: string): string[] {
   const fields = raw.split("\0");
   const messages: string[] = [];
@@ -121,9 +145,7 @@ export function parseLog(raw: string): string[] {
 export function findErrors(messages: string[]): string[] {
   const errors: string[] = [];
   for (const message of messages) {
-    const subject = message.split(/\r?\n/u, 1)[0] ?? "";
-    const error = subjectError(subject);
-    if (error !== null) errors.push(error);
+    errors.push(...messageErrors(message));
   }
   return errors;
 }

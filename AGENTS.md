@@ -23,7 +23,8 @@ apps/
 ```
 
 Root files include `README.md` (intentionally only the project title), `AGENTS.md` (this
-contract), `moon.yml`, `.oxlintrc.json` / `.oxfmtrc.json`, `typos.toml`, and the workspace config.
+contract), `moon.yml`, `.husky/` (local git hooks), `.oxlintrc.json` / `.oxfmtrc.json`,
+`typos.toml`, and the workspace config.
 
 Module boundaries are one-way:
 
@@ -190,6 +191,10 @@ Commit messages:
 bun bin/check-commits.ts --message <file-or-text>
 bun bin/check-commits.ts --range <base>..<head>
 ```
+
+`bun install` installs the husky `prepare` hook; `.husky/commit-msg` runs the same checker locally,
+enforcing the subject format and 100-character body line limit before a commit is created. The
+checker is also run for HEAD and PR/push ranges in CI.
 
 ## Definition of done
 

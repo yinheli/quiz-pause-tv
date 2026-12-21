@@ -4,7 +4,14 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { findErrors, parseArgs, parseLog, subjectError } from "./check-commits";
+import {
+  bodyErrors,
+  findErrors,
+  messageErrors,
+  parseArgs,
+  parseLog,
+  subjectError,
+} from "./check-commits";
 
 const script = resolve(import.meta.dir, "check-commits.ts");
 
@@ -41,6 +48,20 @@ describe("commit subject rules", () => {
     ]) {
       expect(subjectError(subject)).not.toBeNull();
     }
+  });
+});
+
+describe("commit body rules", () => {
+  test("accepts body lines up to 100 characters and exempts merge commits", () => {
+    const line = "x".repeat(100);
+    expect(bodyErrors(`feat(repo): add scaffold\n\n${line}`)).toEqual([]);
+    expect(bodyErrors(`Merge branch 'main'\n\n${"x".repeat(120)}`)).toEqual([]);
+  });
+
+  test("rejects body lines wider than 100 characters", () => {
+    const message = `feat(repo): add scaffold\n\n${"x".repeat(101)}`;
+    expect(bodyErrors(message)).toEqual(["body line 2 is 101 characters; wrap at 100"]);
+    expect(messageErrors(message)).toEqual(["body line 2 is 101 characters; wrap at 100"]);
   });
 });
 
@@ -89,6 +110,12 @@ describe("command line modes", () => {
         encoding: "utf8",
       });
       expect(invalid.status).toBe(1);
+      writeFileSync(file, `feat(repo): add scaffold\n\n${"x".repeat(101)}\n`);
+      const wideBody = spawnSync(process.execPath, [script, "--message", file], {
+        encoding: "utf8",
+      });
+      expect(wideBody.status).toBe(1);
+      expect(wideBody.stderr).toContain("wrap at 100");
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
