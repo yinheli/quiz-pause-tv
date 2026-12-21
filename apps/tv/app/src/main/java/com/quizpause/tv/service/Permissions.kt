@@ -2,6 +2,7 @@ package com.quizpause.tv.service
 
 import android.app.AppOpsManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -56,12 +57,31 @@ object Permissions {
     }
 
     fun openUsageSettings(context: Context): Boolean {
-        return try {
+        try {
             context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            true
+            return true
+        } catch (e: Exception) {
+            // Sony Bravia Android 9 has no handler for the generic usage-access intent.
+        }
+        try {
+            val appsSettings = Intent()
+                .setComponent(
+                    ComponentName(
+                        "com.android.tv.settings",
+                        "com.sony.dtv.settings.device.apps.AppsActivity",
+                    ),
+                )
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(appsSettings)
+            Toast.makeText(
+                context,
+                "请在「权限 → 特殊应用权限 → 使用情况访问」中允许答题续看",
+                Toast.LENGTH_LONG,
+            ).show()
+            return true
         } catch (e: Exception) {
             Toast.makeText(context, "无法打开使用情况访问设置，请手动查找", Toast.LENGTH_LONG).show()
-            false
+            return false
         }
     }
 }

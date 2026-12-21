@@ -1,6 +1,7 @@
 package com.quizpause.tv
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
@@ -254,6 +255,16 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun hasSonyAppsSettings(): Boolean = runCatching {
+        packageManager.getActivityInfo(
+            ComponentName(
+                "com.android.tv.settings",
+                "com.sony.dtv.settings.device.apps.AppsActivity",
+            ),
+            0,
+        )
+    }.isSuccess
+
     private fun brandView(): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -333,7 +344,11 @@ class MainActivity : Activity() {
         val manualText = if (isOverlayStep) {
             "手动开启：设置 → 应用 → 答题续看 → 显示在其他应用上层 → 允许。"
         } else {
-            "手动开启：设置 → 应用 → 特殊应用权限 → 使用情况访问 → 答题续看 → 允许。"
+            if (hasSonyAppsSettings()) {
+                "手动开启：设置 → 应用 → 权限 → 特殊应用权限 → 使用情况访问 → 答题续看 → 允许。"
+            } else {
+                "手动开启：设置 → 应用 → 特殊应用权限 → 使用情况访问 → 答题续看 → 允许。"
+            }
         }
 
         val main = LinearLayout(this).apply {
