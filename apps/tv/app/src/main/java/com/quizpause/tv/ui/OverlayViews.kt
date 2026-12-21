@@ -299,10 +299,16 @@ object OverlayViews {
         focusNext: (View) -> Unit,
     ): View {
         val root = FrameLayout(context).apply { setBackgroundColor(Color.parseColor("#B828180E")) }
+        val scroll = ScrollView(context).apply {
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+        }
+        root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         val center = FrameLayout(context).apply {
             setPadding(UiKit.dp(context, 56f), UiKit.dp(context, 48f), UiKit.dp(context, 56f), UiKit.dp(context, 32f))
         }
-        root.addView(center, FrameLayout.LayoutParams(-1, -1))
+        scroll.addView(center, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         val card = UiKit.cardLayout(context, TvColors.card, 34f, 4f, 34f, 8f)
         center.addView(card, FrameLayout.LayoutParams(UiKit.dp(context, 820f), -2, Gravity.CENTER))
 
@@ -455,7 +461,7 @@ object OverlayViews {
         card.addView(UiKit.text(context, QuizCopy.restConfirmTitle, 40f, TvColors.ink, 900, lineSpacingMultiplier = 1.2f).apply {
             setPadding(0, UiKit.dp(context, 10f), 0, UiKit.dp(context, 12f))
         })
-        card.addView(UiKit.text(context, QuizCopy.restConfirmBody, 24f, TvColors.muted, 600, lineSpacingMultiplier = 1.55f))
+        card.addView(UiKit.text(context, QuizCopy.restConfirmBody.replace("。", "。\n").trimEnd(), 24f, TvColors.muted, 600, lineSpacingMultiplier = 1.55f))
         val actions = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -497,7 +503,7 @@ object OverlayViews {
         center.addView(UiKit.text(context, copy.watchedLabel, 26f, TvColors.nightMuted, 600, Gravity.CENTER))
         countdownView.text = copy.countdown
         countdownView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 112f)
-        countdownView.setTextColor(Color.parseColor("#FFE3A6"))
+        countdownView.setTextColor(TvColors.nightSun)
         countdownView.typeface = UiKit.typeface(900)
         countdownView.gravity = Gravity.CENTER
         countdownView.includeFontPadding = false

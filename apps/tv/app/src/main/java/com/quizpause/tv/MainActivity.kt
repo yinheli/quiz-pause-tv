@@ -2,7 +2,6 @@ package com.quizpause.tv
 
 import android.app.Activity
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
@@ -20,7 +19,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -57,6 +55,7 @@ import com.quizpause.tv.service.GuardService
 import com.quizpause.tv.service.Permissions
 import com.quizpause.tv.service.RuntimeSnapshot
 import com.quizpause.tv.ui.MascotView
+import com.quizpause.tv.ui.PillProgressView
 import com.quizpause.tv.ui.QrView
 import com.quizpause.tv.ui.TvColors
 import com.quizpause.tv.ui.UiKit
@@ -75,6 +74,7 @@ class MainActivity : Activity() {
     private var currentScreen = ""
     private var homeRoot: View? = null
     private var homeViews: HomeViews? = null
+    private var homeSignature: String? = null
 
     private var onboardingViews: OnboardingViews? = null
     private var bindingViews: BindingViews? = null
@@ -125,7 +125,7 @@ class MainActivity : Activity() {
         val eyebrow: TextView,
         val number: TextView,
         val hardCapLabel: TextView,
-        val progress: ProgressBar,
+        val progress: PillProgressView,
         val primaryPill: TextView,
         val modePill: TextView,
         val ruleTitle: TextView,
@@ -257,6 +257,7 @@ class MainActivity : Activity() {
         }
         homeRoot = null
         homeViews = null
+        homeSignature = null
         onboardingViews = null
         bindingViews = null
         screenHost?.let { rootContainer.removeView(it) }
@@ -371,7 +372,7 @@ class MainActivity : Activity() {
         }
         val left = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1.1f)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1.05f)
         }
         left.addView(UiKit.text(this, titleText, 38f, TvColors.ink, 900, lineSpacingMultiplier = 1.14f))
         left.addView(UiKit.text(this, descText, 19f, TvColors.muted, 600, lineSpacingMultiplier = 1.4f).apply {
@@ -381,10 +382,17 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 14f) }
         }
-        val statusOverlay = UiKit.chip(this, if (overlayOk) "悬浮窗已开启" else "悬浮窗未开启", 16f).apply {
+        fun statusChip(label: String, ok: Boolean): TextView = UiKit.chip(
+            this@MainActivity,
+            label,
+            16f,
+            if (ok) TvColors.greenSoft else TvColors.warnSoft,
+            if (ok) TvColors.green else TvColors.warn,
+        )
+        val statusOverlay = statusChip(if (overlayOk) "悬浮窗已开启" else "悬浮窗未开启", overlayOk).apply {
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = UiKit.dp(this@MainActivity, 10f) }
         }
-        val statusUsage = UiKit.chip(this, if (usageOk) "使用情况已开启" else "使用情况未开启", 16f)
+        val statusUsage = statusChip(if (usageOk) "使用情况已开启" else "使用情况未开启", usageOk)
         val granted = if (isOverlayStep) overlayOk else usageOk
         statusRow.addView(statusOverlay)
         statusRow.addView(statusUsage)
@@ -406,7 +414,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             background = UiKit.sticker(this@MainActivity, TvColors.card, TvColors.ink, 4f, 28f, TvColors.lineSoft, 8f)
             setPadding(UiKit.dp(this@MainActivity, 22f), UiKit.dp(this@MainActivity, 12f), UiKit.dp(this@MainActivity, 22f), UiKit.dp(this@MainActivity, 12f))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 0.9f).apply { marginStart = UiKit.dp(this@MainActivity, 42f) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 0.95f).apply { marginStart = UiKit.dp(this@MainActivity, 36f) }
         }
         val mascotRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -427,7 +435,13 @@ class MainActivity : Activity() {
         right.addView(permName)
         val permDesc = UiKit.text(this, permDescText, 17f, TvColors.muted, 600, lineSpacingMultiplier = 1.3f)
         right.addView(permDesc)
-        val cardStatus = UiKit.chip(this, if (granted) "已开启" else "还没有开启", 17f).apply {
+        val cardStatus = UiKit.chip(
+            this,
+            if (granted) "已开启" else "还没有开启",
+            17f,
+            if (granted) TvColors.greenSoft else TvColors.warnSoft,
+            if (granted) TvColors.green else TvColors.warn,
+        ).apply {
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = UiKit.dp(this@MainActivity, 10f) }
             setPadding(UiKit.dp(this@MainActivity, 14f), UiKit.dp(this@MainActivity, 8f), UiKit.dp(this@MainActivity, 14f), UiKit.dp(this@MainActivity, 11f))
         }
@@ -539,54 +553,49 @@ class MainActivity : Activity() {
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = UiKit.sticker(this@MainActivity, TvColors.card, TvColors.ink, 4f, 30f, TvColors.lineSoft, 8f)
-            setPadding(UiKit.dp(this@MainActivity, 20f), UiKit.dp(this@MainActivity, 16f), UiKit.dp(this@MainActivity, 20f), UiKit.dp(this@MainActivity, 16f))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1.05f).apply { marginStart = UiKit.dp(this@MainActivity, 30f) }
+            setPadding(UiKit.dp(this@MainActivity, 20f), UiKit.dp(this@MainActivity, 14f), UiKit.dp(this@MainActivity, 20f), UiKit.dp(this@MainActivity, 18f))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1.02f).apply { marginStart = UiKit.dp(this@MainActivity, 30f) }
         }
         val headerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        headerRow.addView(UiKit.text(this, BindingCopy.qrCaption, 19f, TvColors.muted, 700))
+        headerRow.addView(UiKit.text(this, BindingCopy.qrCaption, 18f, TvColors.muted, 700))
         headerRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        headerRow.addView(UiKit.iconView(this, R.drawable.ic_ui_refresh, 22f, TvColors.accentDeep))
+        headerRow.addView(MascotView(this, "hello"), LinearLayout.LayoutParams(UiKit.dp(this, 46f), UiKit.dp(this, 46f)))
         right.addView(headerRow)
         val bodyRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 10f) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 8f) }
         }
         val qrView = QrView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(UiKit.dp(this@MainActivity, 204f), UiKit.dp(this@MainActivity, 204f))
+            layoutParams = LinearLayout.LayoutParams(UiKit.dp(this@MainActivity, 196f), UiKit.dp(this@MainActivity, 196f))
         }
         bodyRow.addView(qrView)
         val info = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = UiKit.dp(this@MainActivity, 22f) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = UiKit.dp(this@MainActivity, 20f) }
         }
-        info.addView(UiKit.text(this, BindingCopy.pairCaption, 19f, TvColors.muted, 700))
+        info.addView(UiKit.text(this, BindingCopy.pairCaption, 18f, TvColors.muted, 700))
         val pairCode = UiKit.text(this, "--- ---", 34f, TvColors.ink, 900).apply {
             setPadding(0, UiKit.dp(this@MainActivity, 4f), 0, UiKit.dp(this@MainActivity, 2f))
             includeFontPadding = false
         }
         info.addView(pairCode)
-        info.addView(UiKit.text(this, BindingCopy.pairNote, 19f, TvColors.muted, 600))
+        info.addView(UiKit.text(this, BindingCopy.pairNote, 18f, TvColors.muted, 600))
         val statusText = UiKit.text(this, BindingCopy.validity, 16f, TvColors.muted, 600, lineSpacingMultiplier = 1.35f).apply {
-            setPadding(0, UiKit.dp(this@MainActivity, 12f), 0, UiKit.dp(this@MainActivity, 10f))
+            setPadding(0, UiKit.dp(this@MainActivity, 12f), 0, 0)
         }
         info.addView(statusText)
-        val refreshButton = UiKit.button(this, BindingCopy.refresh, 19f, primary = true, compact = true).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-            setOnClickListener { refreshTicket() }
-        }
-        info.addView(refreshButton)
         bodyRow.addView(info)
         right.addView(bodyRow)
-        val mascot = MascotView(this, "hello").apply {
-            layoutParams = LinearLayout.LayoutParams(UiKit.dp(this@MainActivity, 52f), UiKit.dp(this@MainActivity, 52f)).apply {
-                gravity = Gravity.END
-            }
+        val refreshButton = UiKit.button(this, BindingCopy.refresh, 20f, primary = true, compact = true).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 14f) }
+            maxLines = 1
+            setOnClickListener { refreshTicket() }
         }
-        right.addView(mascot)
+        right.addView(refreshButton)
         main.addView(left)
         main.addView(right)
         content.addView(main)
@@ -878,7 +887,7 @@ class MainActivity : Activity() {
         }
         val left = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1.1f)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 0.98f)
         }
         val eyebrow = UiKit.text(this, "今天已经看了", 24f, TvColors.muted, 700)
         left.addView(eyebrow)
@@ -897,13 +906,9 @@ class MainActivity : Activity() {
         val hardCapLabel = UiKit.text(this, "今天最多 30 分钟", 18f, TvColors.muted, 700)
         progressLabel.addView(hardCapLabel)
         left.addView(progressLabel)
-        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progressTintList = ColorStateList.valueOf(TvColors.accent)
-            progressBackgroundTintList = ColorStateList.valueOf(TvColors.card)
-            minimumHeight = UiKit.dp(this@MainActivity, 16f)
-            layoutParams = LinearLayout.LayoutParams(-1, UiKit.dp(this@MainActivity, 26f)).apply {
-                topMargin = UiKit.dp(this@MainActivity, 6f)
+        val progress = PillProgressView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, UiKit.dp(this@MainActivity, 14f)).apply {
+                topMargin = UiKit.dp(this@MainActivity, 8f)
             }
         }
         left.addView(progress)
@@ -921,8 +926,8 @@ class MainActivity : Activity() {
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = UiKit.sticker(this@MainActivity, TvColors.card, TvColors.ink, 4f, 30f, TvColors.lineSoft, 8f)
-            setPadding(UiKit.dp(this@MainActivity, 26f), UiKit.dp(this@MainActivity, 24f), UiKit.dp(this@MainActivity, 26f), UiKit.dp(this@MainActivity, 24f))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 0.9f).apply { marginStart = UiKit.dp(this@MainActivity, 40f) }
+            setPadding(UiKit.dp(this@MainActivity, 34f), UiKit.dp(this@MainActivity, 18f), UiKit.dp(this@MainActivity, 34f), UiKit.dp(this@MainActivity, 18f))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1.02f).apply { marginStart = UiKit.dp(this@MainActivity, 36f) }
         }
         val ruleHead = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -930,30 +935,30 @@ class MainActivity : Activity() {
         }
         ruleHead.addView(UiKit.text(this, "当前规则", 18f, TvColors.muted, 800))
         ruleHead.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        ruleHead.addView(MascotView(this, "hello"), LinearLayout.LayoutParams(UiKit.dp(this, 76f), UiKit.dp(this, 76f)))
+        ruleHead.addView(MascotView(this, "hello"), LinearLayout.LayoutParams(UiKit.dp(this, 64f), UiKit.dp(this, 64f)))
         right.addView(ruleHead)
-        val ruleTitle = UiKit.text(this, "", 29f, TvColors.ink, 900, lineSpacingMultiplier = 1.22f).apply {
+        val ruleTitle = UiKit.text(this, "", 26f, TvColors.ink, 900, lineSpacingMultiplier = 1.24f).apply {
             maxLines = 2
         }
         right.addView(ruleTitle)
-        val ruleDesc = UiKit.text(this, "", 20f, TvColors.muted, 600, lineSpacingMultiplier = 1.5f).apply {
-            setPadding(0, UiKit.dp(this@MainActivity, 8f), 0, 0)
+        val ruleDesc = UiKit.text(this, "", 19f, TvColors.muted, 600, lineSpacingMultiplier = 1.4f).apply {
+            setPadding(0, UiKit.dp(this@MainActivity, 6f), 0, 0)
         }
         right.addView(ruleDesc)
         val ageText = UiKit.text(this, "", 18f, TvColors.muted, 700).apply {
-            setPadding(0, UiKit.dp(this@MainActivity, 12f), 0, 0)
+            setPadding(0, UiKit.dp(this@MainActivity, 8f), 0, 0)
         }
         right.addView(ageText)
         val notes = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 10f) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 8f) }
         }
         right.addView(notes)
         main.addView(right)
         content.addView(main)
 
-        val foot = UiKit.text(this, "", 17f, TvColors.muted, 600, Gravity.CENTER).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 12f) }
+        val foot = UiKit.text(this, "", 16f, TvColors.muted, 600, Gravity.CENTER, 1.4f).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 8f) }
         }
         content.addView(foot)
         homeViews = HomeViews(
@@ -1019,6 +1024,27 @@ class MainActivity : Activity() {
         )
         val guarded = snapshot.guarded
         val suspended = !guarded
+        val progressPercent = UiKit.formatProgressPercent(engine.watchedMin, rules.H)
+        val signature = listOf(
+            copy.title,
+            copy.value,
+            copy.primaryPill,
+            copy.hardCapPill,
+            progressPercent,
+            suspended,
+            bypassActive,
+            untilLabel,
+            snapshot.online,
+            snapshot.overlayError.orEmpty(),
+            snapshot.ageTier,
+            mode,
+            rules.toString(),
+            engine.locked,
+            engine.gateSuspended,
+            snapshot.serverBaseUrl,
+        ).joinToString("|")
+        if (signature == homeSignature) return
+        homeSignature = signature
         styleChip(
             views.statePill,
             when {
@@ -1040,7 +1066,7 @@ class MainActivity : Activity() {
         views.eyebrow.text = copy.title
         views.number.text = copy.value
         views.hardCapLabel.text = copy.hardCapPill
-        views.progress.progress = UiKit.formatProgressPercent(engine.watchedMin, rules.H)
+        views.progress.progress = progressPercent
         styleChip(
             views.primaryPill,
             if (suspended) "会员已到期，请续费" else copy.primaryPill,
@@ -1053,16 +1079,16 @@ class MainActivity : Activity() {
         views.ageText.text = "年龄档：${ageTierLabel(snapshot.ageTier)}"
         views.notes.removeAllViews()
         fun addNote(text: String, fill: Int, color: Int) {
-            val note = UiKit.text(this, text, 19f, color, 700, lineSpacingMultiplier = 1.45f).apply {
+            val note = UiKit.text(this, text, 18f, color, 700, lineSpacingMultiplier = 1.35f).apply {
                 background = UiKit.sticker(this@MainActivity, fill, TvColors.ink, 2f, 14f, TvColors.lineSoft, 3f)
-                setPadding(UiKit.dp(this@MainActivity, 14f), UiKit.dp(this@MainActivity, 9f), UiKit.dp(this@MainActivity, 14f), UiKit.dp(this@MainActivity, 12f))
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 8f) }
+                setPadding(UiKit.dp(this@MainActivity, 14f), UiKit.dp(this@MainActivity, 8f), UiKit.dp(this@MainActivity, 14f), UiKit.dp(this@MainActivity, 12f))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 6f) }
             }
             views.notes.addView(note)
         }
         if (suspended) addNote("会员已到期，请续费", TvColors.warnSoft, TvColors.warn)
         if (engine.gateSuspended && !bypassActive && !suspended) {
-            addNote("有一道题还在等你，打开视频应用继续答题。", TvColors.accentSoft, TvColors.accentDeep)
+            addNote("有一道题还在等你，\n打开视频应用继续答题。", TvColors.accentSoft, TvColors.accentDeep)
         }
         if (engine.locked && !bypassActive && !suspended) {
             addNote("今天已经到上限啦，明天再来。", TvColors.accentSoft, TvColors.accentDeep)
@@ -1109,9 +1135,9 @@ class MainActivity : Activity() {
         val card = UiKit.cardLayout(this, TvColors.card, 30f, 4f, 30f, 8f).apply {
             setOnClickListener { }
         }
-        center.addView(card, FrameLayout.LayoutParams(UiKit.dp(this@MainActivity, 760f), -2, Gravity.CENTER))
+        center.addView(card, FrameLayout.LayoutParams(UiKit.dp(this@MainActivity, 840f), -2, Gravity.CENTER))
         card.addView(UiKit.text(this, "服务器地址", 34f, TvColors.ink, 900))
-        card.addView(UiKit.text(this, "默认模拟器地址 http://10.0.2.2:8789；真机联调可改成电脑在局域网中的地址。", 20f, TvColors.muted, 600, lineSpacingMultiplier = 1.45f).apply {
+        card.addView(UiKit.text(this, "默认模拟器地址 http://10.0.2.2:8789；真机联调可改成电脑在局域网中的地址。", 19f, TvColors.muted, 600, lineSpacingMultiplier = 1.45f).apply {
             setPadding(0, UiKit.dp(this@MainActivity, 8f), 0, UiKit.dp(this@MainActivity, 16f))
         })
         val edit = UiKit.editText(this, AppPrefs.DEFAULT_SERVER_BASE_URL, prefs.serverBaseUrl).apply {

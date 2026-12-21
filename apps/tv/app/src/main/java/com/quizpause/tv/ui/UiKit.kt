@@ -31,10 +31,11 @@ object TvColors {
     val cream = Color.parseColor("#FFF2D8")
     val cream2 = Color.parseColor("#FFD9A8")
     val ink = Color.parseColor("#3A2A20")
-    val muted = Color.parseColor("#806957")
+    val muted = Color.parseColor("#755C48")
     val accent = Color.parseColor("#E8653B")
     val accentDeep = Color.parseColor("#A64520")
     val accentSoft = Color.parseColor("#FFD5B0")
+    val track = Color.parseColor("#FFE1C9")
     val card = Color.parseColor("#FFFBF2")
     val sun = Color.parseColor("#FFC857")
     val sky = Color.parseColor("#8FD3E8")
@@ -43,9 +44,10 @@ object TvColors {
     val greenSoft = Color.parseColor("#DCF0D7")
     val warn = Color.parseColor("#A5661D")
     val warnSoft = Color.parseColor("#FFE7BA")
-    val focus = Color.parseColor("#9E3F1C")
+    val focus = Color.parseColor("#9D3E1F")
     val nightInk = Color.parseColor("#FFF3DA")
     val nightMuted = Color.parseColor("#D9C8C0")
+    val nightSun = Color.parseColor("#FFE3A6")
     val nightBg = Color.parseColor("#252B55")
     val nightBg2 = Color.parseColor("#493765")
     val scrim = Color.parseColor("#B828180E")
@@ -301,6 +303,29 @@ object UiKit {
     fun backgroundNight(context: Context): Drawable = NightBackgroundDrawable()
 }
 
+class PillProgressView(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    var progress: Int = 0
+        set(value) {
+            field = value.coerceIn(0, 100)
+            invalidate()
+        }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        val radius = h / 2f
+        paint.color = TvColors.track
+        canvas.drawRoundRect(0f, 0f, w, h, radius, radius, paint)
+        if (progress <= 0) return
+        val fillWidth = (w * progress / 100f).coerceAtLeast(h)
+        paint.color = TvColors.accent
+        canvas.drawRoundRect(0f, 0f, fillWidth, h, radius, radius, paint)
+    }
+}
+
 class WarmBackgroundDrawable : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -401,219 +426,3 @@ class NightBackgroundDrawable : Drawable() {
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 }
 
-class MascotView(context: Context, var mood: String = "hello") : View(context) {
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    init {
-        fill.style = Paint.Style.FILL
-        stroke.style = Paint.Style.STROKE
-        stroke.strokeJoin = Paint.Join.ROUND
-        stroke.strokeCap = Paint.Cap.ROUND
-    }
-
-    private val outline = Color.parseColor("#3A2A20")
-    private val body = Color.parseColor("#F5AC76")
-    private val belly = Color.parseColor("#FFE8C9")
-    private val sprout = Color.parseColor("#7BB482")
-    private val cheek = Color.parseColor("#F28B82")
-
-    override fun onDraw(canvas: Canvas) {
-        val scale = min(width, height) / 220f
-        canvas.save()
-        canvas.translate((width - 200f * scale) / 2f, (height - 200f * scale) / 2f)
-        canvas.scale(scale, scale)
-
-        if (mood == "wave" || mood == "hello") {
-            val arm = Path().apply {
-                moveTo(160f, 122f)
-                cubicTo(178f, 112f, 186f, 92f, 186f, 72f)
-            }
-            canvas.drawPath(arm, strokePaint(outline, 20f))
-            canvas.drawPath(arm, strokePaint(body, 10f))
-            drawCircle(canvas, 186f, 66f, 15f, body, 6f)
-        }
-        if (mood == "cheer") {
-            val left = Path().apply {
-                moveTo(44f, 122f)
-                cubicTo(26f, 110f, 16f, 88f, 16f, 68f)
-            }
-            val right = Path().apply {
-                moveTo(156f, 122f)
-                cubicTo(174f, 110f, 184f, 88f, 184f, 68f)
-            }
-            canvas.drawPath(left, strokePaint(outline, 20f))
-            canvas.drawPath(left, strokePaint(body, 10f))
-            canvas.drawPath(right, strokePaint(outline, 20f))
-            canvas.drawPath(right, strokePaint(body, 10f))
-            drawCircle(canvas, 16f, 62f, 15f, body, 6f)
-            drawCircle(canvas, 184f, 62f, 15f, body, 6f)
-        }
-        drawOval(canvas, 66f, 178f, 22f, 12f, body, outline, 6f)
-        drawOval(canvas, 134f, 178f, 22f, 12f, body, outline, 6f)
-        val stem = Path().apply {
-            moveTo(100f, 62f)
-            lineTo(100f, 28f)
-        }
-        canvas.drawPath(stem, strokePaint(outline, 12f))
-        canvas.drawPath(stem, strokePaint(sprout, 6f))
-        val leftLeaf = Path().apply {
-            moveTo(100f, 36f)
-            cubicTo(86f, 38f, 70f, 29f, 66f, 13f)
-            cubicTo(86f, 11f, 100f, 22f, 100f, 36f)
-            close()
-        }
-        val rightLeaf = Path().apply {
-            moveTo(100f, 36f)
-            cubicTo(114f, 38f, 130f, 29f, 134f, 13f)
-            cubicTo(114f, 11f, 100f, 22f, 100f, 36f)
-            close()
-        }
-        drawPath(canvas, leftLeaf, sprout, outline, 6f)
-        drawPath(canvas, rightLeaf, sprout, outline, 6f)
-        val bodyPath = Path().apply {
-            moveTo(100f, 48f)
-            cubicTo(146f, 48f, 174f, 82f, 174f, 122f)
-            cubicTo(174f, 162f, 142f, 184f, 100f, 184f)
-            cubicTo(58f, 184f, 26f, 162f, 26f, 122f)
-            cubicTo(26f, 82f, 54f, 48f, 100f, 48f)
-            close()
-        }
-        drawPath(canvas, bodyPath, body, outline, 6f)
-        drawOval(canvas, 100f, 138f, 52f, 34f, belly, null, 0f)
-        drawOval(canvas, 54f, 126f, 11f, 7f, Color.argb(140, 242, 139, 130), null, 0f)
-        drawOval(canvas, 146f, 126f, 11f, 7f, Color.argb(140, 242, 139, 130), null, 0f)
-
-        when (mood) {
-            "wave" -> {
-                drawOval(canvas, 76f, 107f, 7f, 9.5f, outline, null, 0f)
-                drawCircle(canvas, 73.5f, 103f, 2.6f, Color.WHITE, null, 0f)
-                canvas.drawPath(Path().apply {
-                    moveTo(114f, 108f)
-                    quadTo(124f, 98f, 134f, 108f)
-                }, strokePaint(outline, 6.5f))
-                drawMouthOpen(canvas)
-            }
-            "cheer" -> {
-                canvas.drawPath(Path().apply {
-                    moveTo(64f, 110f)
-                    quadTo(76f, 96f, 88f, 110f)
-                }, strokePaint(outline, 6.5f))
-                canvas.drawPath(Path().apply {
-                    moveTo(112f, 110f)
-                    quadTo(124f, 96f, 136f, 110f)
-                }, strokePaint(outline, 6.5f))
-                drawMouthOpen(canvas)
-            }
-            "sleep" -> {
-                canvas.drawPath(Path().apply {
-                    moveTo(64f, 108f)
-                    quadTo(76f, 116f, 88f, 108f)
-                }, strokePaint(outline, 6.5f))
-                canvas.drawPath(Path().apply {
-                    moveTo(112f, 108f)
-                    quadTo(124f, 116f, 136f, 108f)
-                }, strokePaint(outline, 6.5f))
-                canvas.drawPath(Path().apply {
-                    moveTo(94f, 135f)
-                    quadTo(100f, 140f, 106f, 135f)
-                }, strokePaint(outline, 6f))
-            }
-            else -> {
-                drawOval(canvas, 76f, 107f, 7f, 9.5f, outline, null, 0f)
-                drawCircle(canvas, 73.5f, 103f, 2.6f, Color.WHITE, null, 0f)
-                drawOval(canvas, 124f, 107f, 7f, 9.5f, outline, null, 0f)
-                drawCircle(canvas, 121.5f, 103f, 2.6f, Color.WHITE, null, 0f)
-                canvas.drawPath(Path().apply {
-                    moveTo(88f, 131f)
-                    quadTo(100f, 141f, 112f, 131f)
-                }, strokePaint(outline, 6f))
-            }
-        }
-        if (mood == "cheer") {
-            drawSparkle(canvas, 28f, 42f, 14f, TvColors.sun)
-            drawSparkle(canvas, 174f, 38f, 10f, sprout)
-            drawSparkle(canvas, 184f, 138f, 8f, cheek)
-        }
-        canvas.restore()
-    }
-
-    private fun drawMouthOpen(canvas: Canvas) {
-        val mouth = Path().apply {
-            moveTo(87f, 128f)
-            quadTo(100f, 138f, 113f, 128f)
-            quadTo(110f, 149f, 100f, 150f)
-            quadTo(90f, 149f, 87f, 128f)
-            close()
-        }
-        fill.color = Color.parseColor("#5C3A2A")
-        canvas.drawPath(mouth, fill)
-        canvas.drawPath(mouth, strokePaint(outline, 5f))
-        fill.color = cheek
-        canvas.drawOval(93f, 142f, 107f, 149f, fill)
-    }
-
-    private fun strokePaint(color: Int, width: Float): Paint = Paint(stroke).apply {
-        this.color = color
-        strokeWidth = width
-    }
-
-    private fun drawCircle(canvas: Canvas, cx: Float, cy: Float, r: Float, fillColor: Int, strokeW: Float?, sw: Float = 6f) {
-        fill.color = fillColor
-        if (strokeW != null) {
-            stroke.color = outline
-            stroke.strokeWidth = strokeW
-            canvas.drawCircle(cx, cy, r, fill)
-            canvas.drawCircle(cx, cy, r, stroke)
-        } else {
-            canvas.drawCircle(cx, cy, r, fill)
-        }
-    }
-
-    private fun drawOval(
-        canvas: Canvas,
-        cx: Float,
-        cy: Float,
-        rx: Float,
-        ry: Float,
-        fillColor: Int,
-        strokeColor: Int? = outline,
-        strokeW: Float = 6f,
-    ) {
-        fill.color = fillColor
-        canvas.drawOval(cx - rx, cy - ry, cx + rx, cy + ry, fill)
-        if (strokeColor != null && strokeW > 0f) {
-            stroke.color = strokeColor
-            stroke.strokeWidth = strokeW
-            canvas.drawOval(cx - rx, cy - ry, cx + rx, cy + ry, stroke)
-        }
-    }
-
-    private fun drawPath(canvas: Canvas, path: Path, fillColor: Int, strokeColor: Int, strokeW: Float) {
-        fill.color = fillColor
-        canvas.drawPath(path, fill)
-        stroke.color = strokeColor
-        stroke.strokeWidth = strokeW
-        canvas.drawPath(path, stroke)
-    }
-
-    private fun drawSparkle(canvas: Canvas, x: Float, y: Float, r: Float, color: Int) {
-        val k = r * 0.28f
-        val path = Path().apply {
-            moveTo(x, y - r)
-            lineTo(x + k, y - k)
-            lineTo(x + r, y)
-            lineTo(x + k, y + k)
-            lineTo(x, y + r)
-            lineTo(x - k, y + k)
-            lineTo(x - r, y)
-            lineTo(x - k, y - k)
-            close()
-        }
-        fill.color = color
-        canvas.drawPath(path, fill)
-        stroke.color = outline
-        stroke.strokeWidth = 3.5f
-        canvas.drawPath(path, stroke)
-    }
-}
