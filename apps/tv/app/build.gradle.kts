@@ -11,9 +11,31 @@ val localProperties = Properties().apply {
     if (file.isFile) file.inputStream().use { load(it) }
 }
 
+fun readLocalEnv(name: String): String? {
+    val files = listOf(rootProject.file(".env.local"), rootProject.file(".env"))
+    for (file in files) {
+        if (!file.isFile) continue
+        val value = file.readLines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .map { it.removePrefix("export ").trim() }
+            .firstOrNull { it.substringBefore("=").trim() == name }
+            ?.substringAfter("=", "")
+            ?.trim()
+            ?.removeSurrounding("\"")
+            ?.removeSurrounding("'")
+        if (!value.isNullOrEmpty()) return value
+    }
+    return null
+}
+
 val apiBaseUrl = (project.findProperty("quizpauseApiBaseUrl") as String?)
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
+    ?: System.getenv("QUIZPAUSE_API_BASE_URL")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+    ?: readLocalEnv("QUIZPAUSE_API_BASE_URL")
     ?: localProperties.getProperty("quizpauseApiBaseUrl")
         ?.trim()
         ?.takeIf { it.isNotEmpty() }

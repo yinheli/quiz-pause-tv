@@ -1,3 +1,7 @@
 tasks:
   check:
     command: "./gradlew assembleDebug testDebugUnitTest"
+  debug:
+    command: "bun scripts/debug-tv.ts"
+    options:
+      runInCI: false

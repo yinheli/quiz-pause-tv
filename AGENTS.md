@@ -161,8 +161,11 @@ moon run site:check     moon run site:build    moon run site:dev
 moon run api:check      moon run api:test      moon run api:build       moon run api:dev
 moon run console:check  moon run console:build
 moon run wx:check       moon run wx:test
-moon run tv:check
+moon run tv:check       moon run tv:debug -- help
 ```
+
+TV debug helper: `moon run tv:debug -- <command>` reads `TV_SERIAL` from the ignored
+`apps/tv/.env.local`; commands include `quiz`, `advance`, `correct`, `wrong`, `dump`, `key`.
 
 Commit messages:
 
