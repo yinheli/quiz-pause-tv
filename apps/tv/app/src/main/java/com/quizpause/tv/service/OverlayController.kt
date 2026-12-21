@@ -274,6 +274,7 @@ class OverlayController(
                 return true
             }
             if (key in blockedMediaKeys) return true
+            if (key in blockedOverlayKeys) return true
             if (kind == OverlayKind.LOCK || kind == OverlayKind.REST_COUNTDOWN) {
                 return true
             }
@@ -300,6 +301,12 @@ class OverlayController(
             KeyEvent.KEYCODE_MEDIA_PREVIOUS,
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
             KeyEvent.KEYCODE_MEDIA_REWIND,
+        )
+        private val blockedOverlayKeys = setOf(
+            KeyEvent.KEYCODE_MENU,
+            KeyEvent.KEYCODE_TV_CONTENTS_MENU,
+            KeyEvent.KEYCODE_SETTINGS,
+            KeyEvent.KEYCODE_ESCAPE,
         )
     }
 }
