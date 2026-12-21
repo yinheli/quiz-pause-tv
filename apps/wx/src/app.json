@@ -4,6 +4,7 @@
     "pages/create-family/index",
     "pages/bind/index",
     "pages/home/index",
+    "pages/device/index",
     "pages/rules/index",
     "pages/report/index",
     "pages/me/index",
@@ -19,6 +20,39 @@
     "enablePullDownRefresh": false
   },
   "style": "v2",
+  "tabBar": {
+    "custom": true,
+    "color": "#8b7461",
+    "selectedColor": "#e5643b",
+    "backgroundColor": "#fffcf6",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页",
+        "iconPath": "assets/tabbar/home.png",
+        "selectedIconPath": "assets/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/rules/index",
+        "text": "规则",
+        "iconPath": "assets/tabbar/rules.png",
+        "selectedIconPath": "assets/tabbar/rules-active.png"
+      },
+      {
+        "pagePath": "pages/report/index",
+        "text": "报告",
+        "iconPath": "assets/tabbar/report.png",
+        "selectedIconPath": "assets/tabbar/report-active.png"
+      },
+      {
+        "pagePath": "pages/me/index",
+        "text": "我的",
+        "iconPath": "assets/tabbar/me.png",
+        "selectedIconPath": "assets/tabbar/me-active.png"
+      }
+    ]
+  },
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"
 }

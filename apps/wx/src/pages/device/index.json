@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "qp-feedback": "/components/feedback/index"
+  },
+  "navigationBarTitleText": "电视设置",
+  "enablePullDownRefresh": true
+}

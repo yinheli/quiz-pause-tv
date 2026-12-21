@@ -1,0 +1,26 @@
+<view class="tabbar">
+  <view class="tabbar-inner">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="id"
+      class="tab {{selected === item.id ? 'is-active' : ''}} {{animating === item.id ? 'is-animating' : ''}} motion-{{item.motion}}"
+      data-id="{{item.id}}"
+      bindtap="onTap"
+      hover-class="tab-pressed"
+      hover-stay-time="80"
+      aria-role="tab"
+      aria-label="{{item.label}}"
+    >
+      <view class="tab-icon-wrap">
+        <view class="tab-blob"></view>
+        <view class="tab-spark spark-a"></view>
+        <view class="tab-spark spark-b"></view>
+        <view class="tab-icon">
+          <image class="tab-icon-layer tab-icon-default" src="{{item.icon}}" mode="aspectFit" />
+          <image class="tab-icon-layer tab-icon-active" src="{{item.activeIcon}}" mode="aspectFit" />
+        </view>
+      </view>
+      <text class="tab-label">{{item.label}}</text>
+    </view>
+  </view>
+</view>

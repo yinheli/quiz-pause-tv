@@ -36,7 +36,12 @@
     </view>
   </view>
 
-  <button class="btn primary big" bindtap="onLogin" disabled="{{loading}}">{{copy.loginButton}}</button>
+  <button
+    class="btn primary big"
+    bindtap="onLogin"
+    disabled="{{loading}}"
+    hover-class="qp-button-hover"
+  >{{copy.loginButton}}</button>
   <text class="mp-fineprint">{{privacyNote}}</text>
 </view>
 

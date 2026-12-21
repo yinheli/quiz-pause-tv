@@ -32,6 +32,7 @@ import {
   saveFamily,
   updateSessionProfile,
 } from "../../utils/session";
+import { syncTabBar } from "../../utils/tab-bar";
 
 interface RuleFieldView {
   key: RuleField;
@@ -174,6 +175,7 @@ Page({
       wx.reLaunch({ url: "/pages/welcome/index" });
       return;
     }
+    syncTabBar(this, "rules");
     void this.load(!this.data.loaded);
   },
 

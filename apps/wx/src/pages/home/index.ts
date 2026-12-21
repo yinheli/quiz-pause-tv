@@ -27,6 +27,7 @@ import {
   saveFamily,
   updateSessionProfile,
 } from "../../utils/session";
+import { syncTabBar } from "../../utils/tab-bar";
 
 interface DeviceChipView {
   id: string;
@@ -89,13 +90,13 @@ interface HomeData {
   pendingBanner: string;
   suspendedBanner: string;
   unlockModal: UnlockModalState | null;
+  unlockClosing: boolean;
   endUnlockModal: boolean;
+  endUnlockClosing: boolean;
   ending: boolean;
   memberModal: boolean;
   modeBusy: boolean;
-  strictLockEnabled: boolean;
   forceLockActive: boolean;
-  strictLockBusy: boolean;
   forceLockBusy: boolean;
   lockCopy: typeof APP_COPY.lock;
   homeCopy: typeof APP_COPY.home;
@@ -170,13 +171,13 @@ Page({
     pendingBanner: "",
     suspendedBanner: "",
     unlockModal: null,
+    unlockClosing: false,
     endUnlockModal: false,
+    endUnlockClosing: false,
     ending: false,
     memberModal: false,
     modeBusy: false,
-    strictLockEnabled: false,
     forceLockActive: false,
-    strictLockBusy: false,
     forceLockBusy: false,
     lockCopy: APP_COPY.lock,
     homeCopy: APP_COPY.home,
@@ -189,6 +190,8 @@ Page({
 
   toastTimer: null as ReturnType<typeof setTimeout> | null,
   refreshTimer: null as ReturnType<typeof setInterval> | null,
+  unlockCloseTimer: null as ReturnType<typeof setTimeout> | null,
+  endUnlockCloseTimer: null as ReturnType<typeof setTimeout> | null,
   refreshing: false,
   redirectedToBind: false,
   currentFamily: null as FamilyDto | null,
@@ -200,6 +203,7 @@ Page({
       wx.reLaunch({ url: "/pages/welcome/index" });
       return;
     }
+    syncTabBar(this, "home");
     void this.refresh(!this.data.loaded);
     this.startTimer();
   },
@@ -211,6 +215,8 @@ Page({
   onUnload() {
     this.stopTimer();
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.unlockCloseTimer) clearTimeout(this.unlockCloseTimer);
+    if (this.endUnlockCloseTimer) clearTimeout(this.endUnlockCloseTimer);
   },
 
   async onPullDownRefresh() {
@@ -306,7 +312,10 @@ Page({
         this.currentDevice = null;
         this.currentActiveUnlock = null;
         if (this.redirectedToBind) {
-          wx.reLaunch({ url: "/pages/me/index" });
+          wx.switchTab({
+            url: "/pages/me/index",
+            fail: () => wx.reLaunch({ url: "/pages/me/index" }),
+          });
           return;
         }
         this.redirectedToBind = true;
@@ -394,7 +403,6 @@ Page({
       deviceStatusDot: deviceStatus.dotClass,
       deviceLastSeenLabel: deviceStatus.lastSeenLabel,
       deviceOnline: device.online,
-      strictLockEnabled: device.strictLockEnabled,
       forceLockActive: device.forceLock?.active === true,
       deviceModeName: formatModeName(mode),
       today: status,
@@ -446,12 +454,26 @@ Page({
     const device = this.currentDevice;
     if (!device) return;
     const mode = this.currentActiveUnlock ? "extend" : "new";
-    this.setData({ unlockModal: this.buildUnlockModal(mode) });
+    if (this.unlockCloseTimer) {
+      clearTimeout(this.unlockCloseTimer);
+      this.unlockCloseTimer = null;
+    }
+    this.setData({ unlockModal: this.buildUnlockModal(mode), unlockClosing: false });
+  },
+
+  dismissUnlockModal() {
+    if (!this.data.unlockModal || this.data.unlockClosing) return;
+    this.setData({ unlockClosing: true });
+    if (this.unlockCloseTimer) clearTimeout(this.unlockCloseTimer);
+    this.unlockCloseTimer = setTimeout(() => {
+      this.unlockCloseTimer = null;
+      this.setData({ unlockModal: null, unlockClosing: false });
+    }, 200);
   },
 
   onCloseUnlock() {
     if (this.data.unlockModal?.submitting) return;
-    this.setData({ unlockModal: null });
+    this.dismissUnlockModal();
   },
 
   patchUnlockModal(patch: Partial<UnlockModalState>) {
@@ -470,7 +492,7 @@ Page({
 
   onPickDuration(event: WechatMiniprogram.TouchEvent) {
     const modal = this.data.unlockModal;
-    if (!modal || modal.submitting) return;
+    if (!modal || modal.submitting || this.data.unlockClosing) return;
     const dataset = event.currentTarget.dataset;
     if (String(dataset.custom) === "1") {
       if (!this.data.memberActive) return;
@@ -484,7 +506,7 @@ Page({
 
   onCustomStep(event: WechatMiniprogram.TouchEvent) {
     const modal = this.data.unlockModal;
-    if (!modal || modal.submitting || !this.data.memberActive) return;
+    if (!modal || modal.submitting || this.data.unlockClosing || !this.data.memberActive) return;
     const delta = Number(event.currentTarget.dataset.delta);
     if (!Number.isFinite(delta)) return;
     const customMinutes = stepUnlockMinutes(modal.customMinutes, delta);
@@ -494,7 +516,7 @@ Page({
   onConfirmUnlock() {
     const modal = this.data.unlockModal;
     const device = this.currentDevice;
-    if (!modal || !device || modal.submitting) return;
+    if (!modal || !device || modal.submitting || this.data.unlockClosing) return;
     if (modal.offline || !device.online) {
       this.patchUnlockModal({ offline: true, error: "" });
       this.showToast(APP_COPY.unlock.offlineToast);
@@ -509,7 +531,7 @@ Page({
     const mode = modal.mode;
     const active = this.currentActiveUnlock;
     if (mode === "extend" && !active) {
-      this.setData({ unlockModal: null });
+      this.setData({ unlockModal: null, unlockClosing: false });
       this.showToast("这次临时解除已经结束，请重新创建。");
       void this.refresh(false);
       return;
@@ -522,7 +544,7 @@ Page({
         } else {
           await api.createUnlock(device.id, { minutes });
         }
-        this.setData({ unlockModal: null });
+        this.setData({ unlockModal: null, unlockClosing: false });
         await this.refresh(false);
       } catch (error) {
         const code = apiErrorCode(error);
@@ -532,7 +554,7 @@ Page({
           code === "UNLOCK_ALREADY_ACTIVE" ||
           code === "UNLOCK_NOT_ACTIVE"
         ) {
-          this.setData({ unlockModal: null });
+          this.setData({ unlockModal: null, unlockClosing: false });
           this.showToast(message);
           await this.refresh(false);
         } else {
@@ -550,20 +572,34 @@ Page({
       this.showToast(APP_COPY.unlock.offlineToast);
       return;
     }
-    this.setData({ endUnlockModal: true });
+    if (this.endUnlockCloseTimer) {
+      clearTimeout(this.endUnlockCloseTimer);
+      this.endUnlockCloseTimer = null;
+    }
+    this.setData({ endUnlockModal: true, endUnlockClosing: false });
+  },
+
+  dismissEndUnlockModal() {
+    if (!this.data.endUnlockModal || this.data.endUnlockClosing) return;
+    this.setData({ endUnlockClosing: true });
+    if (this.endUnlockCloseTimer) clearTimeout(this.endUnlockCloseTimer);
+    this.endUnlockCloseTimer = setTimeout(() => {
+      this.endUnlockCloseTimer = null;
+      this.setData({ endUnlockModal: false, endUnlockClosing: false });
+    }, 200);
   },
 
   onCloseEndUnlock() {
     if (this.data.ending) return;
-    this.setData({ endUnlockModal: false });
+    this.dismissEndUnlockModal();
   },
 
   onConfirmEndUnlock() {
     const active = this.currentActiveUnlock;
     const device = this.currentDevice;
-    if (!active || !device || this.data.ending) return;
+    if (!active || !device || this.data.ending || this.data.endUnlockClosing) return;
     if (!device.online) {
-      this.setData({ endUnlockModal: false });
+      this.setData({ endUnlockModal: false, endUnlockClosing: false });
       this.showToast(APP_COPY.unlock.offlineToast);
       return;
     }
@@ -571,35 +607,14 @@ Page({
     void (async () => {
       try {
         await api.endUnlock(device.id, active.id);
-        this.setData({ endUnlockModal: false });
+        this.setData({ endUnlockModal: false, endUnlockClosing: false });
         await this.refresh(false);
       } catch (error) {
-        this.setData({ endUnlockModal: false });
+        this.setData({ endUnlockModal: false, endUnlockClosing: false });
         this.showToast(errorText(error));
         await this.refresh(false);
       } finally {
         this.setData({ ending: false });
-      }
-    })();
-  },
-
-  onToggleStrictLock(event: WechatMiniprogram.SwitchChange) {
-    const device = this.currentDevice;
-    if (!device || this.data.strictLockBusy) return;
-    const previous = device.strictLockEnabled === true;
-    const enabled = Boolean(event.detail.value);
-    if (enabled === previous) return;
-    this.setData({ strictLockEnabled: enabled, strictLockBusy: true });
-    void (async () => {
-      try {
-        await api.setStrictLock(device.id, { enabled });
-        this.showToast(enabled ? APP_COPY.lock.strictOnToast : APP_COPY.lock.strictOffToast);
-        await this.refresh(false);
-      } catch (error) {
-        this.setData({ strictLockEnabled: previous });
-        this.showToast(errorText(error));
-      } finally {
-        this.setData({ strictLockBusy: false });
       }
     })();
   },
@@ -615,7 +630,6 @@ Page({
     void (async () => {
       try {
         await api.forceLock(device.id);
-        this.showToast(APP_COPY.lock.forceLockedToast);
         await this.refresh(false);
       } catch (error) {
         this.showToast(errorText(error));
@@ -632,7 +646,6 @@ Page({
     void (async () => {
       try {
         await api.releaseForceLock(device.id);
-        this.showToast(APP_COPY.lock.forceUnlockedToast);
         await this.refresh(false);
       } catch (error) {
         this.showToast(errorText(error));
@@ -650,7 +663,16 @@ Page({
     this.setData({ memberModal: false });
   },
 
+  onGoDeviceSettings() {
+    const id = this.data.selectedDeviceId;
+    if (!id) return;
+    wx.navigateTo({ url: `/pages/device/index?id=${encodeURIComponent(id)}` });
+  },
+
   onGoRules() {
-    wx.reLaunch({ url: "/pages/rules/index" });
+    wx.switchTab({
+      url: "/pages/rules/index",
+      fail: () => wx.reLaunch({ url: "/pages/rules/index" }),
+    });
   },
 });

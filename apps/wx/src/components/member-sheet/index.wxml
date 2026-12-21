@@ -1,9 +1,14 @@
-<view wx:if="{{show}}" class="sheet-mask" bindtap="onClose" catchtouchmove="noop">
+<view
+  wx:if="{{show}}"
+  class="sheet-mask {{closing ? 'is-closing' : ''}}"
+  bindtap="onClose"
+  catchtouchmove="noop"
+>
   <view class="sheet" role="dialog" catchtap="noop">
     <view class="sheet-handle"></view>
     <view class="sheet-head">
       <text class="sheet-title">{{copy.title}}</text>
-      <button class="sheet-close" bindtap="onClose">×</button>
+      <button class="sheet-close" bindtap="onClose" aria-label="关闭" hover-class="qp-button-hover">×</button>
     </view>
     <scroll-view class="sheet-scroll" scroll-y="{{true}}">
       <text class="sheet-lead">{{copy.lead}}</text>
@@ -30,6 +35,6 @@
       </view>
       <text class="sheet-note">{{copy.downgradeNote}}</text>
     </scroll-view>
-    <button class="sheet-primary" bindtap="onClose">{{copy.close}}</button>
+    <button class="sheet-primary" bindtap="onClose" hover-class="qp-button-hover">{{copy.close}}</button>
   </view>
 </view>

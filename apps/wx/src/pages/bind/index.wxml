@@ -19,7 +19,7 @@
     <text class="banner-text">{{error}}</text>
   </view>
 
-  <view wx:if="{{resolved}}" class="card bind-found">
+  <view wx:if="{{resolved}}" class="card bind-found swap-in">
     <view class="card-head">
       <text class="card-title">{{copy.foundTitle}}：{{resolved.deviceName}}</text>
     </view>
@@ -28,19 +28,32 @@
       <text class="pair-code">{{resolved.pairCodeLabel}}</text>
     </view>
     <text class="note">{{resolved.expiresLabel}}</text>
-    <button class="btn primary big" bindtap="onConfirmClaim" disabled="{{claiming}}">
+    <button
+      class="btn primary big"
+      bindtap="onConfirmClaim"
+      disabled="{{claiming}}"
+      hover-class="qp-button-hover"
+    >
       {{claiming ? '正在绑定…' : confirmLabel}}
     </button>
-    <button class="btn ghost small" bindtap="onReset" disabled="{{claiming}}">{{copy.resetButton}}</button>
+    <button
+      class="btn ghost small"
+      bindtap="onReset"
+      disabled="{{claiming}}"
+      hover-class="qp-button-hover"
+    >{{copy.resetButton}}</button>
   </view>
 
   <block wx:else>
-    <view class="seg-control">
+    <view class="seg-control {{method === 'code' ? 'is-right' : ''}}">
+      <view class="seg-thumb"></view>
       <view
         class="seg-item {{method === 'scan' ? 'is-active' : ''}}"
         data-method="scan"
         bindtap="onSwitchMethod"
         aria-role="button"
+        hover-class="press-hover"
+        hover-stay-time="60"
       >
         {{copy.modeScan}}
       </view>
@@ -49,12 +62,14 @@
         data-method="code"
         bindtap="onSwitchMethod"
         aria-role="button"
+        hover-class="press-hover"
+        hover-stay-time="60"
       >
         {{copy.modeCode}}
       </view>
     </view>
 
-    <view wx:if="{{method === 'scan'}}" class="card scan-card">
+    <view wx:if="{{method === 'scan'}}" class="card scan-card swap-in">
       <view class="scan-frame">
         <view class="corner tl"></view>
         <view class="corner tr"></view>
@@ -63,12 +78,17 @@
         <text class="scan-title">{{copy.scanTitle}}</text>
         <text class="scan-sub">{{copy.scanLead}}</text>
       </view>
-      <button class="btn primary big" bindtap="onScan" disabled="{{scanning || resolving || claiming}}">
+      <button
+        class="btn primary big"
+        bindtap="onScan"
+        disabled="{{scanning || resolving || claiming}}"
+        hover-class="qp-button-hover"
+      >
         {{scanning ? '正在打开扫码…' : copy.scanButton}}
       </button>
     </view>
 
-    <view wx:else class="card code-card">
+    <view wx:else class="card code-card swap-in">
       <text class="card-title">{{copy.codeTitle}}</text>
       <text class="card-text">{{copy.codeLead}}</text>
       <input
@@ -87,6 +107,7 @@
         class="btn primary big"
         bindtap="onManualResolve"
         disabled="{{resolving || claiming || !codeComplete}}"
+        hover-class="qp-button-hover"
       >
         {{resolving ? '正在查找…' : copy.codeButton}}
       </button>

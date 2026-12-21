@@ -30,9 +30,9 @@
   <view class="card">
     <text class="section-title">{{copy.deletionTitle}}</text>
     <text class="card-text">{{copy.deletionBody}}</text>
-    <button class="btn secondary small" bindtap="onOpenBoundaries">{{boundariesEntry}}</button>
+    <button class="btn secondary small" bindtap="onOpenBoundaries" hover-class="qp-button-hover">{{boundariesEntry}}</button>
   </view>
 
   <text class="mp-fineprint">{{copy.devNote}}</text>
-  <button class="btn ghost" bindtap="onBack">返回</button>
+  <button class="btn ghost" bindtap="onBack" hover-class="qp-button-hover">返回</button>
 </view>

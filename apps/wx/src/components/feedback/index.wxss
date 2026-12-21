@@ -12,6 +12,7 @@
   background: rgba(42, 29, 20, 0.94);
   color: #fffaf2;
   box-shadow: 0 20rpx 44rpx rgba(42, 29, 20, 0.24);
+  animation: fb-toast-in 0.24s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
 .fb-dot {
@@ -40,6 +41,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(58, 42, 32, 0.24);
+  animation: fb-fade-in 0.2s ease both;
 }
 
 .fb-loading {
@@ -53,6 +55,7 @@
   flex-direction: column;
   align-items: center;
   gap: 18rpx;
+  animation: fb-pop-in 0.24s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
 .fb-spinner {
@@ -76,5 +79,45 @@
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes fb-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-18rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fb-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14rpx) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-toast,
+  .fb-mask,
+  .fb-loading,
+  .fb-spinner {
+    animation: none !important;
   }
 }

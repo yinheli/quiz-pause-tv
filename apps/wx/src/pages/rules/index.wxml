@@ -17,13 +17,16 @@
   <view class="card">
     <view class="card-head">
       <text class="card-title">{{copy.modeTitle}}</text>
-      <text class="tag">{{memberActive ? copy.memberModeTag : copy.freeModeTag}}</text>
+      <view class="tag">{{memberActive ? copy.memberModeTag : copy.freeModeTag}}</view>
     </view>
-    <view class="seg-control">
+    <view class="seg-control {{mode === 'gentle' ? 'is-right' : ''}} {{modeBusy ? 'is-busy' : ''}}">
+      <view class="seg-thumb"></view>
       <view
         class="seg-item {{mode === 'challenge' ? 'is-active' : ''}}"
         data-mode="challenge"
         bindtap="onSwitchMode"
+        hover-class="press-hover"
+        hover-stay-time="60"
       >
         {{copy.modeOptions.challenge}}
       </view>
@@ -31,6 +34,8 @@
         class="seg-item {{mode === 'gentle' ? 'is-active' : ''}}"
         data-mode="gentle"
         bindtap="onSwitchMode"
+        hover-class="press-hover"
+        hover-stay-time="60"
       >
         {{copy.modeOptions.gentle}}
       </view>
@@ -42,7 +47,7 @@
   <view class="card">
     <view class="card-head">
       <text class="card-title">{{copy.ageTitle}}</text>
-      <text class="tag">{{copy.ageTag}}</text>
+      <view class="tag">{{copy.ageTag}}</view>
     </view>
     <view class="age-cards">
       <button
@@ -52,6 +57,8 @@
         data-tier="{{item.tier}}"
         bindtap="onChangeAge"
         disabled="{{ageBusy}}"
+        hover-class="age-card-hover"
+        hover-stay-time="60"
       >
         <view class="age-card-inner">
           <text class="age-name">{{item.title}}</text>
@@ -65,9 +72,9 @@
   <view class="card">
     <view class="card-head">
       <text class="card-title">{{copy.valuesTitle}}</text>
-      <text class="tag {{memberActive ? '' : 'locked'}}">
+      <view class="tag {{memberActive ? '' : 'locked'}}">
         {{memberActive ? copy.memberValuesTag : copy.freeValuesTag}}
-      </text>
+      </view>
     </view>
 
     <view class="rule-list">
@@ -86,6 +93,8 @@
                 data-delta="-5"
                 bindtap="onStepRule"
                 disabled="{{!field.canMinus}}"
+                hover-class="step-btn-hover"
+                hover-stay-time="60"
               >−</button>
               <view class="step-value">
                 <text class="step-number">{{field.value}}</text>
@@ -97,6 +106,8 @@
                 data-delta="5"
                 bindtap="onStepRule"
                 disabled="{{!field.canPlus}}"
+                hover-class="step-btn-hover"
+                hover-stay-time="60"
               >＋</button>
             </view>
           </view>
@@ -143,10 +154,11 @@
         class="btn primary big"
         bindtap="onSaveRules"
         disabled="{{saveDisabled}}"
+        hover-class="qp-button-hover"
       >
         {{saveLabel}}
       </button>
-      <button wx:else class="btn secondary" bindtap="onOpenMember">
+      <button wx:else class="btn secondary" bindtap="onOpenMember" hover-class="qp-button-hover">
         {{copy.memberEntryButton}}
       </button>
     </view>
@@ -155,7 +167,7 @@
   <view class="card">
     <view class="card-head">
       <text class="card-title">{{copy.managedAppsTitle}}</text>
-      <text class="tag">{{copy.managedAppsTag}}</text>
+      <view class="tag">{{copy.managedAppsTag}}</view>
     </view>
     <view wx:if="{{managedApps.length > 0}}" class="managed-row">
       <view wx:for="{{managedApps}}" wx:key="packageName" class="managed-item">
@@ -163,7 +175,7 @@
           <text class="managed-name">{{item.displayName}}</text>
           <text class="managed-package">{{item.packageName}}</text>
         </view>
-        <text class="tag muted">{{item.sourceLabel}}</text>
+        <view class="tag muted">{{item.sourceLabel}}</view>
       </view>
     </view>
     <text wx:else class="empty-note">{{copy.managedAppsEmpty}}</text>
@@ -173,6 +185,5 @@
   <view style="height: 24rpx;"></view>
 </view>
 
-<qp-tabbar active="rules" />
 <qp-member-sheet show="{{memberModal}}" bind:close="onCloseMember" />
 <qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />

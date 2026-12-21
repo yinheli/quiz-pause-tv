@@ -5,14 +5,23 @@ Component({
     show: {
       type: Boolean,
       value: false,
+      observer() {
+        if (this.data.closing) this.setData({ closing: false });
+      },
     },
   },
   data: {
     copy: APP_COPY.member,
+    closing: false,
   },
   methods: {
     onClose() {
-      this.triggerEvent("close");
+      if (this.data.closing) return;
+      this.setData({ closing: true });
+      setTimeout(() => {
+        if (!this.data.closing) return;
+        this.triggerEvent("close");
+      }, 220);
     },
     noop() {},
   },

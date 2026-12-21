@@ -35,7 +35,12 @@
     </view>
   </view>
 
-  <button class="btn primary big" bindtap="onSubmit" disabled="{{!canSubmit}}">{{submitLabel}}</button>
+  <button
+    class="btn primary big"
+    bindtap="onSubmit"
+    disabled="{{!canSubmit}}"
+    hover-class="qp-button-hover"
+  >{{submitLabel}}</button>
   <text class="mp-fineprint">{{fineprint}}</text>
 </view>
 

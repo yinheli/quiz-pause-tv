@@ -8,6 +8,11 @@
   display: flex;
   align-items: flex-end;
   background: rgba(40, 24, 14, 0.52);
+  animation: member-mask-in 0.22s ease both;
+}
+
+.sheet-mask.is-closing {
+  animation: member-mask-out 0.2s ease both;
 }
 
 .sheet {
@@ -21,6 +26,11 @@
   display: flex;
   flex-direction: column;
   gap: 18rpx;
+  animation: member-sheet-in 0.28s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.sheet-mask.is-closing .sheet {
+  animation: member-sheet-out 0.2s ease-in both;
 }
 
 .sheet-handle {
@@ -35,30 +45,53 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16rpx;
 }
 
 .sheet-title {
+  flex: 1;
+  min-width: 0;
   font-size: 38rpx;
   font-weight: 800;
+  line-height: 1.3;
   color: #33241a;
 }
 
-.sheet-close {
+.sheet-head button.sheet-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
   width: 56rpx;
   height: 56rpx;
-  line-height: 56rpx;
+  line-height: 1;
   padding: 0;
   margin: 0;
   border-radius: 50%;
   background: #ffead2;
   color: #8b7461;
-  font-size: 34rpx;
-  font-weight: 700;
+  font-size: 36rpx;
+  font-weight: 600;
+  transition:
+    transform 0.14s ease,
+    opacity 0.16s ease,
+    background-color 0.18s ease;
+}
+
+.qp-button-hover {
+  opacity: 0.86;
+  transform: scale(0.985);
 }
 
 .sheet-close::after,
 .sheet-primary::after {
   border: none;
+}
+
+.sheet-head button.sheet-close[disabled] {
+  background: #ffead2;
+  color: #8b7461;
+  opacity: 0.45;
 }
 
 .sheet-scroll {
@@ -163,14 +196,74 @@
   color: #8b7461;
 }
 
-.sheet-primary {
+.sheet button.sheet-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   margin: 8rpx 0 0;
   padding: 0;
   height: 92rpx;
-  line-height: 92rpx;
+  line-height: 1.2;
   border-radius: 28rpx;
   background: #e5643b;
   color: #ffffff;
   font-size: 29rpx;
   font-weight: 800;
+  transition:
+    transform 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.sheet button.sheet-primary[disabled] {
+  background: #e5643b;
+  color: #ffffff;
+  opacity: 0.45;
+}
+
+@keyframes member-mask-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes member-mask-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes member-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(56rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes member-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-mask,
+  .sheet {
+    animation: none !important;
+  }
 }

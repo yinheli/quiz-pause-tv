@@ -760,6 +760,20 @@ describe("identifiers and copy guardrails", () => {
     expect(createDevUserId()).toMatch(/^dev-parent-[0-9a-f]{6}$/);
   });
 
+  test("validateDeviceName trims, rejects empty and enforces length limit", () => {
+    expect(DEVICE_NAME_MAX_LENGTH).toBe(20);
+    expect(validateDeviceName("  卧室电视 ")).toEqual({
+      ok: true,
+      name: "卧室电视",
+      error: null,
+    });
+    expect(validateDeviceName("").ok).toBe(false);
+    expect(validateDeviceName("   ").ok).toBe(false);
+    expect(validateDeviceName("a".repeat(20)).ok).toBe(true);
+    expect(validateDeviceName("a".repeat(21)).error).toContain("20");
+    expect(validateDeviceName(null).ok).toBe(false);
+  });
+
   test("guardrail copy stays honest and aligned with copy deck", () => {
     expect(APP_COPY.boundaries.cannotList.join("")).toContain("强制停止应用");
     expect(APP_COPY.boundaries.cannotList.join("")).toContain("HDMI");

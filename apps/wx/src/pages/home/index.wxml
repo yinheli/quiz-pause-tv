@@ -1,5 +1,5 @@
 <qp-nav />
-<view class="page {{hasDevices ? 'with-tabbar' : ''}}">
+<view class="page with-tabbar">
   <block wx:if="{{hasDevices}}">
     <view wx:if="{{hasMultipleDevices}}" class="device-switch-row">
       <view
@@ -8,12 +8,19 @@
         class="device-switch {{item.selected ? 'is-active' : ''}}"
         data-id="{{item.id}}"
         bindtap="onSelectDevice"
+        hover-class="press-hover"
+        hover-stay-time="60"
       >
         {{item.name}}
       </view>
     </view>
 
-    <view class="device-row">
+    <view
+      class="device-row"
+      bindtap="onGoDeviceSettings"
+      hover-class="press-hover"
+      hover-stay-time="60"
+    >
       <view class="device-left">
         <view class="device-ico">TV</view>
         <view class="device-info">
@@ -25,7 +32,10 @@
           <text class="device-state-line">{{deviceLastSeenLabel}}</text>
         </view>
       </view>
-      <view class="device-mode">{{deviceModeName}}</view>
+      <view class="device-row-side">
+        <view class="device-mode">{{deviceModeName}}</view>
+        <text class="device-settings-link">设置 ›</text>
+      </view>
     </view>
 
     <view wx:if="{{offlineBanner}}" class="banner offline">
@@ -72,7 +82,23 @@
       </view>
     </view>
 
-    <view wx:if="{{activeUnlock}}" class="card bypass-card">
+    <view wx:if="{{forceLockActive}}" class="card">
+      <view class="card-head">
+        <text class="card-title">{{homeCopy.controlTitle}}</text>
+        <view class="tag warn">{{lockCopy.forceLockActiveTag}}</view>
+      </view>
+      <text class="control-desc">{{lockCopy.forceLockActiveDesc}}</text>
+      <view class="control-actions">
+        <button
+          class="btn primary"
+          bindtap="onReleaseForceLock"
+          disabled="{{forceLockBusy}}"
+          hover-class="qp-button-hover"
+        >{{lockCopy.releaseForceLockButton}}</button>
+      </view>
+    </view>
+
+    <view wx:elif="{{activeUnlock}}" class="card bypass-card">
       <view class="bypass-head">
         <view class="bypass-icon">解</view>
         <view>
@@ -81,65 +107,49 @@
         </view>
       </view>
       <view class="bypass-meta">
-        <text class="tag">{{homeCopy.remainingLabel}} {{activeUnlock.remainingMinutes}} 分钟</text>
+        <view class="tag">{{homeCopy.remainingLabel}} {{activeUnlock.remainingMinutes}} 分钟</view>
       </view>
       <text class="bypass-desc">{{homeCopy.bypassDesc}}</text>
       <view class="bypass-actions">
-        <button class="btn secondary small" bindtap="onOpenUnlock">{{homeCopy.extend}}</button>
-        <button class="btn ghost small" bindtap="onAskEndUnlock">{{homeCopy.endEarly}}</button>
+        <button class="btn secondary small" bindtap="onOpenUnlock" hover-class="qp-button-hover">{{homeCopy.extend}}</button>
+        <button class="btn ghost small" bindtap="onAskEndUnlock" hover-class="qp-button-hover">{{homeCopy.endEarly}}</button>
       </view>
+      <button
+        class="link-btn bypass-lock-link"
+        bindtap="onForceLock"
+        disabled="{{forceLockBusy}}"
+        hover-class="qp-button-hover"
+      >{{lockCopy.forceLockButton}}</button>
     </view>
 
-    <view class="quick-actions">
-      <button class="btn primary" bindtap="onOpenUnlock">
-        {{activeUnlock ? homeCopy.extendButton : homeCopy.unlockButton}}
-      </button>
-      <button class="btn secondary" bindtap="onGoRules">{{homeCopy.rulesButton}}</button>
-    </view>
-
-    <view class="card">
+    <view wx:else class="card">
       <view class="card-head">
-        <text class="card-title">{{lockCopy.title}}</text>
-        <text wx:if="{{forceLockActive}}" class="tag warn">{{lockCopy.forceLockActiveTag}}</text>
+        <text class="card-title">{{homeCopy.controlTitle}}</text>
       </view>
-      <view class="lock-row">
-        <view class="lock-row-text">
-          <text class="lock-row-title">{{lockCopy.strictTitle}}</text>
-          <text class="lock-row-desc">{{lockCopy.strictDesc}}</text>
-        </view>
-        <switch
-          checked="{{strictLockEnabled}}"
-          disabled="{{strictLockBusy}}"
-          bindchange="onToggleStrictLock"
-        />
-      </view>
-      <text wx:if="{{forceLockActive}}" class="note">{{lockCopy.forceLockActiveDesc}}</text>
-      <view class="lock-actions">
+      <view class="control-actions">
+        <button class="btn primary" bindtap="onOpenUnlock" hover-class="qp-button-hover">{{homeCopy.unlockButton}}</button>
         <button
-          wx:if="{{!forceLockActive}}"
-          class="btn secondary small"
+          class="btn secondary"
           bindtap="onForceLock"
-          disabled="{{forceLockBusy || !deviceOnline}}"
-        >{{lockCopy.forceLockButton}}</button>
-        <button
-          wx:else
-          class="btn secondary small"
-          bindtap="onReleaseForceLock"
           disabled="{{forceLockBusy}}"
-        >{{lockCopy.releaseForceLockButton}}</button>
+          hover-class="qp-button-hover"
+        >{{lockCopy.forceLockButton}}</button>
       </view>
     </view>
 
     <view class="card">
       <view class="card-head">
         <text class="card-title">{{homeCopy.currentModeTitle}}</text>
-        <text wx:if="{{modeTag}}" class="tag">{{modeTag}}</text>
+        <view wx:if="{{modeTag}}" class="tag">{{modeTag}}</view>
       </view>
-      <view class="seg-control">
+      <view class="seg-control {{mode === 'gentle' ? 'is-right' : ''}} {{modeBusy ? 'is-busy' : ''}}">
+        <view class="seg-thumb"></view>
         <view
           class="seg-item {{mode === 'challenge' ? 'is-active' : ''}}"
           data-mode="challenge"
           bindtap="onSwitchMode"
+          hover-class="press-hover"
+          hover-stay-time="60"
         >
           {{rulesCopy.modeOptions.challenge}}
         </view>
@@ -147,13 +157,15 @@
           class="seg-item {{mode === 'gentle' ? 'is-active' : ''}}"
           data-mode="gentle"
           bindtap="onSwitchMode"
+          hover-class="press-hover"
+          hover-stay-time="60"
         >
           {{rulesCopy.modeOptions.gentle}}
         </view>
       </view>
       <text class="summary-sentence">{{modeSummary}}</text>
       <text class="summary-detail">{{modeDescription}}</text>
-      <button class="link-btn mode-link" bindtap="onGoRules">
+      <button class="link-btn mode-link" bindtap="onGoRules" hover-class="qp-button-hover">
         {{homeCopy.viewOrEditRules}} ›
       </button>
     </view>
@@ -177,16 +189,25 @@
   <view style="height: 24rpx;"></view>
 </view>
 
-<qp-tabbar wx:if="{{hasDevices}}" active="home" />
-
-<view wx:if="{{unlockModal}}" class="mask" bindtap="onCloseUnlock">
+<view
+  wx:if="{{unlockModal}}"
+  class="mask {{unlockClosing ? 'is-closing' : ''}}"
+  bindtap="onCloseUnlock"
+  catchtouchmove="noop"
+>
   <view class="sheet" catchtap="noop">
     <view class="sheet-handle"></view>
     <view class="sheet-head">
       <text class="sheet-title">
         {{unlockModal.mode === 'extend' ? unlockCopy.titleExtend : unlockCopy.titleNew}}
       </text>
-      <button class="sheet-close" bindtap="onCloseUnlock" disabled="{{unlockModal.submitting}}">×</button>
+      <button
+        class="sheet-close"
+        bindtap="onCloseUnlock"
+        disabled="{{unlockModal.submitting}}"
+        aria-label="关闭"
+        hover-class="qp-button-hover"
+      >×</button>
     </view>
     <scroll-view class="sheet-scroll" scroll-y="{{true}}">
       <text class="sheet-lead">
@@ -203,6 +224,8 @@
           class="duration-chip {{!unlockModal.custom && unlockModal.duration == item ? 'is-active' : ''}}"
           data-minutes="{{item}}"
           bindtap="onPickDuration"
+          hover-class="press-hover"
+          hover-stay-time="60"
         >
           <text class="chip-main">{{item}}</text>
           <text class="chip-sub">分钟</text>
@@ -212,6 +235,8 @@
           class="duration-chip {{unlockModal.custom ? 'is-active' : ''}}"
           data-custom="1"
           bindtap="onPickDuration"
+          hover-class="press-hover"
+          hover-stay-time="60"
         >
           <text class="chip-main">{{unlockCopy.customChip}}</text>
           <text class="chip-sub">{{unlockModal.customMinutes}} 分钟</text>
@@ -223,6 +248,8 @@
           data-delta="-5"
           bindtap="onCustomStep"
           disabled="{{unlockModal.customMinutes <= 15 || unlockModal.submitting}}"
+          hover-class="step-btn-hover"
+          hover-stay-time="60"
         >−</button>
         <view class="step-value">
           <text class="step-number">{{unlockModal.customMinutes}}</text>
@@ -233,6 +260,8 @@
           data-delta="5"
           bindtap="onCustomStep"
           disabled="{{unlockModal.customMinutes >= 180 || unlockModal.submitting}}"
+          hover-class="step-btn-hover"
+          hover-stay-time="60"
         >＋</button>
       </view>
       <text wx:if="{{!memberActive}}" class="note">{{unlockCopy.freeNote}}</text>
@@ -249,6 +278,7 @@
       class="sheet-primary"
       bindtap="onConfirmUnlock"
       disabled="{{unlockModal.offline || unlockModal.submitting}}"
+      hover-class="qp-button-hover"
     >
       {{unlockModal.confirmLabel}}
     </button>
@@ -256,19 +286,40 @@
   </view>
 </view>
 
-<view wx:if="{{endUnlockModal}}" class="mask" bindtap="onCloseEndUnlock">
+<view
+  wx:if="{{endUnlockModal}}"
+  class="mask {{endUnlockClosing ? 'is-closing' : ''}}"
+  bindtap="onCloseEndUnlock"
+  catchtouchmove="noop"
+>
   <view class="sheet" catchtap="noop">
     <view class="sheet-handle"></view>
     <view class="sheet-head">
       <text class="sheet-title">{{unlockCopy.endConfirmTitle}}</text>
-      <button class="sheet-close" bindtap="onCloseEndUnlock" disabled="{{ending}}">×</button>
+      <button
+        class="sheet-close"
+        bindtap="onCloseEndUnlock"
+        disabled="{{ending}}"
+        aria-label="关闭"
+        hover-class="qp-button-hover"
+      >×</button>
     </view>
     <text class="sheet-lead">{{unlockCopy.endConfirmBody}}</text>
     <view class="sheet-actions two" style="margin-top: 12rpx;">
-      <button class="btn primary" bindtap="onCloseEndUnlock" disabled="{{ending}}">
+      <button
+        class="btn primary"
+        bindtap="onCloseEndUnlock"
+        disabled="{{ending}}"
+        hover-class="qp-button-hover"
+      >
         {{unlockCopy.endConfirmKeep}}
       </button>
-      <button class="btn secondary" bindtap="onConfirmEndUnlock" disabled="{{ending}}">
+      <button
+        class="btn secondary"
+        bindtap="onConfirmEndUnlock"
+        disabled="{{ending}}"
+        hover-class="qp-button-hover"
+      >
         {{unlockCopy.endConfirmEnd}}
       </button>
     </view>

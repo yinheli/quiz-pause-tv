@@ -1,0 +1,162 @@
+<view class="page">
+  <view class="page-head">
+    <text class="page-title">{{copy.title}}</text>
+    <text class="page-lead">{{copy.lead}}</text>
+  </view>
+
+  <view wx:if="{{missing}}" class="card">
+    <text class="card-text">{{copy.missingDevice}}</text>
+  </view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="device-row">
+        <view class="device-left">
+          <view class="device-ico">TV</view>
+          <view class="device-info">
+            <view class="device-name-row">
+              <view class="device-name">{{deviceName}}</view>
+              <button
+                class="edit-btn"
+                bindtap="onOpenRename"
+                aria-label="{{copy.renameTitle}}"
+                hover-class="qp-button-hover"
+              >✎</button>
+            </view>
+            <view class="device-state">
+              <view class="status-dot {{deviceStatusDot}}"></view>
+              <text>{{deviceStatusLabel}}</text>
+            </view>
+            <text class="device-state-line">{{deviceLastSeenLabel}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">{{copy.behaviorTitle}}</text>
+      </view>
+      <view class="lock-row">
+        <view class="lock-row-text">
+          <text class="lock-row-title">{{copy.strictTitle}}</text>
+          <text class="lock-row-desc">{{copy.strictDesc}}</text>
+        </view>
+        <switch
+          checked="{{strictLockEnabled}}"
+          disabled="{{strictLockBusy}}"
+          color="#e5643b"
+          bindchange="onToggleStrictLock"
+        />
+      </view>
+    </view>
+  </block>
+
+  <button class="btn secondary" bindtap="onBack" hover-class="qp-button-hover">{{copy.backButton}}</button>
+
+  <view wx:if="{{!missing}}" class="card danger-card">
+    <button class="btn danger" bindtap="onAskUnbind" hover-class="qp-button-hover">
+      {{copy.unbindButton}}
+    </button>
+    <text class="note">{{copy.unbindHint}}</text>
+  </view>
+</view>
+
+<view
+  wx:if="{{renameModal}}"
+  class="mask {{renameClosing ? 'is-closing' : ''}}"
+  bindtap="onCloseRename"
+  catchtouchmove="noop"
+>
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-head">
+      <text class="sheet-title">{{copy.renameTitle}}</text>
+      <button
+        class="sheet-close"
+        bindtap="onCloseRename"
+        disabled="{{working}}"
+        aria-label="关闭"
+        hover-class="qp-button-hover"
+      >×</button>
+    </view>
+    <text class="sheet-lead">{{copy.renameLead}}</text>
+    <text class="field-label">{{copy.renameLabel}}</text>
+    <input
+      class="input"
+      maxlength="20"
+      value="{{renameModal.name}}"
+      placeholder="{{copy.renamePlaceholder}}"
+      placeholder-class="input-placeholder"
+      confirm-type="done"
+      bindinput="onRenameInput"
+      bindconfirm="onConfirmRename"
+    />
+    <view wx:if="{{renameModal.error}}" class="banner error">
+      <view class="banner-dot"></view>
+      <text class="banner-text">{{renameModal.error}}</text>
+    </view>
+    <text class="note">{{copy.renameNote}}</text>
+    <view class="sheet-actions two" style="margin-top: 12rpx;">
+      <button
+        class="btn primary"
+        bindtap="onConfirmRename"
+        disabled="{{working}}"
+        hover-class="qp-button-hover"
+      >
+        {{working ? copy.renameSaving : copy.renameSave}}
+      </button>
+      <button
+        class="btn secondary"
+        bindtap="onCloseRename"
+        disabled="{{working}}"
+        hover-class="qp-button-hover"
+      >
+        {{copy.renameCancel}}
+      </button>
+    </view>
+  </view>
+</view>
+
+<view
+  wx:if="{{unbindModal}}"
+  class="mask {{unbindClosing ? 'is-closing' : ''}}"
+  bindtap="onCloseUnbind"
+  catchtouchmove="noop"
+>
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-head">
+      <text class="sheet-title">{{copy.unbindTitle}}</text>
+      <button
+        class="sheet-close"
+        bindtap="onCloseUnbind"
+        disabled="{{working}}"
+        aria-label="关闭"
+        hover-class="qp-button-hover"
+      >×</button>
+    </view>
+    <text class="sheet-lead">{{copy.unbindBodyPrefix}}{{unbindModal.deviceName}}{{copy.unbindBodySuffix}}</text>
+    <text wx:if="{{unbindModal.hasActiveUnlock}}" class="sheet-note">{{copy.unbindActiveUnlockNote}}</text>
+    <view class="sheet-actions two" style="margin-top: 12rpx;">
+      <button
+        class="btn primary"
+        bindtap="onCloseUnbind"
+        disabled="{{working}}"
+        hover-class="qp-button-hover"
+      >
+        {{copy.unbindKeep}}
+      </button>
+      <button
+        class="btn danger"
+        bindtap="onConfirmUnbind"
+        disabled="{{working}}"
+        hover-class="qp-button-hover"
+      >
+        {{copy.unbindConfirm}}
+      </button>
+    </view>
+  </view>
+</view>
+
+<qp-feedback toast="{{toast}}" loading="{{loading}}" loading-text="{{loadingText}}" />

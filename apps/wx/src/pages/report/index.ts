@@ -11,6 +11,7 @@ import type { FamilyDto } from "../../core/types";
 import { api } from "../../utils/api";
 import { serverNowMs } from "../../utils/request";
 import { isLoggedIn, saveFamily, updateSessionProfile } from "../../utils/session";
+import { syncTabBar } from "../../utils/tab-bar";
 
 interface MetricView {
   value: number | string;
@@ -113,6 +114,7 @@ Page({
       wx.reLaunch({ url: "/pages/welcome/index" });
       return;
     }
+    syncTabBar(this, "report");
     void this.load(!this.data.loaded);
   },
 

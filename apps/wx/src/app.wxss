@@ -46,10 +46,26 @@ button {
   line-height: 1.5;
   border-radius: 0;
   background: transparent;
+  transition:
+    transform 0.16s ease,
+    opacity 0.16s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 button::after {
   border: none;
+}
+
+.qp-button-hover {
+  opacity: 0.86;
+  transform: scale(0.985);
+}
+
+.press-hover {
+  opacity: 0.82;
+  transform: scale(0.985);
 }
 
 .page {
@@ -60,7 +76,7 @@ button::after {
 }
 
 .page.with-tabbar {
-  padding-bottom: 176rpx;
+  padding-bottom: calc(176rpx + env(safe-area-inset-bottom));
 }
 
 .page-head {
@@ -80,10 +96,14 @@ button::after {
   font-size: 26rpx;
   font-weight: 700;
   line-height: 1.4;
+  transition:
+    background-color 0.2s ease,
+    transform 0.16s ease;
 }
 
 .back-link-hover {
   background: var(--phone-primary-soft);
+  transform: scale(0.985);
 }
 
 .back-chevron {
@@ -168,25 +188,25 @@ button::after {
 .tag {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   padding: 8rpx 18rpx;
   border-radius: 999rpx;
   background: var(--phone-primary-soft);
   color: var(--phone-primary);
   font-size: 24rpx;
   font-weight: 700;
+  line-height: 1.2;
   white-space: nowrap;
+}
+
+.card-head .tag {
+  flex: none;
 }
 
 .tag.muted,
 .tag.locked {
   background: var(--phone-chip);
   color: var(--phone-muted);
-}
-
-.tag.tiny {
-  padding: 4rpx 12rpx;
-  font-size: 22rpx;
-  margin-left: 10rpx;
 }
 
 .tag.ok {
@@ -263,6 +283,7 @@ button::after {
 
 button.btn {
   width: 100%;
+  margin: 0;
 }
 
 button.btn::after {
@@ -273,6 +294,10 @@ button.btn::after {
   background: var(--phone-primary);
   color: var(--phone-primary-ink);
   box-shadow: 0 8rpx 0 rgba(58, 42, 32, 0.14);
+}
+
+.btn.primary.qp-button-hover {
+  box-shadow: 0 4rpx 0 rgba(58, 42, 32, 0.14);
 }
 
 .btn.secondary {
@@ -328,6 +353,13 @@ button.btn::after {
   line-height: 1.4;
 }
 
+button.link-btn {
+  width: auto;
+  margin: 0;
+  padding: 8rpx 0;
+  flex: none;
+}
+
 .link-btn.danger {
   color: var(--phone-danger);
 }
@@ -337,6 +369,7 @@ button.btn::after {
 }
 
 .seg-control {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8rpx;
@@ -345,19 +378,44 @@ button.btn::after {
   background: var(--phone-chip);
 }
 
+.seg-thumb {
+  position: absolute;
+  top: 8rpx;
+  bottom: 8rpx;
+  left: 8rpx;
+  width: calc(50% - 12rpx);
+  border-radius: 20rpx;
+  background: var(--phone-card);
+  box-shadow: 0 4rpx 0 rgba(58, 42, 32, 0.1);
+  transition: transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.seg-control.is-right .seg-thumb {
+  transform: translateX(calc(100% + 8rpx));
+}
+
 .seg-item {
+  position: relative;
+  z-index: 1;
   padding: 18rpx 12rpx;
   border-radius: 20rpx;
   text-align: center;
   font-size: 28rpx;
   font-weight: 700;
   color: var(--phone-muted);
+  transition: color 0.2s ease;
 }
 
 .seg-item.is-active {
-  background: var(--phone-card);
   color: var(--phone-primary);
-  box-shadow: 0 4rpx 0 rgba(58, 42, 32, 0.1);
+}
+
+.seg-control {
+  transition: opacity 0.2s ease;
+}
+
+.seg-control.is-busy {
+  opacity: 0.72;
 }
 
 .field-label {
@@ -568,10 +626,23 @@ button.btn::after {
   border: 3rpx solid var(--phone-line);
   background: var(--phone-card);
   color: var(--phone-ink);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.16s ease,
+    filter 0.16s ease;
+}
+
+button.age-card {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 .age-card-hover {
-  transform: translateY(2rpx);
+  transform: translateY(2rpx) scale(0.995);
   filter: brightness(0.97);
 }
 
@@ -584,6 +655,17 @@ button.btn::after {
 
 .age-card.is-selected {
   border-color: var(--phone-primary);
+  background: var(--phone-primary-soft);
+  box-shadow: 0 0 0 2rpx rgba(229, 100, 59, 0.14);
+}
+
+button.age-card[disabled] {
+  color: var(--phone-ink);
+  background: var(--phone-card);
+  opacity: 0.72;
+}
+
+button.age-card.is-selected[disabled] {
   background: var(--phone-primary-soft);
 }
 
@@ -723,6 +805,20 @@ button.btn::after {
   height: 24rpx;
 }
 
+.device-row-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10rpx;
+  flex: none;
+}
+
+.device-settings-link {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--phone-primary);
+}
+
 .device-row {
   display: flex;
   align-items: center;
@@ -731,12 +827,10 @@ button.btn::after {
   padding: 8rpx 4rpx;
 }
 
-.device-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2rpx;
-  flex: none;
+.device-row-link {
+  padding: 16rpx 12rpx;
+  border-radius: 20rpx;
+  transition: background-color 0.18s ease;
 }
 
 .device-left {
@@ -782,6 +876,34 @@ button.btn::after {
   color: var(--phone-ink);
 }
 
+.device-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  min-width: 0;
+}
+
+.edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52rpx;
+  height: 52rpx;
+  padding: 0;
+  margin: 0;
+  border: 2rpx solid var(--phone-line);
+  border-radius: 16rpx;
+  background: var(--phone-ghost);
+  color: var(--phone-primary);
+  font-size: 28rpx;
+  line-height: 1;
+}
+
+.edit-btn::after {
+  border: none;
+}
+
 .device-state {
   display: flex;
   align-items: center;
@@ -805,6 +927,9 @@ button.btn::after {
   border-radius: 50%;
   background: var(--phone-muted);
   flex: none;
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .status-dot.online {
@@ -829,6 +954,9 @@ button.btn::after {
   font-size: 24rpx;
   font-weight: 700;
   white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .device-switch-row {
@@ -847,6 +975,11 @@ button.btn::after {
   color: var(--phone-muted);
   font-size: 25rpx;
   font-weight: 700;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.16s ease;
 }
 
 .device-switch.is-active {
@@ -861,6 +994,7 @@ button.btn::after {
 }
 
 .hero-eyebrow {
+  display: block;
   font-size: 26rpx;
   font-weight: 700;
   color: var(--phone-muted);
@@ -932,9 +1066,11 @@ button.btn::after {
   height: 100%;
   border-radius: 999rpx;
   background: var(--phone-primary);
+  transition: width 0.45s cubic-bezier(0.22, 0.8, 0.3, 1);
 }
 
 .hero-foot {
+  display: block;
   margin-top: 18rpx;
   padding-right: 90rpx;
   font-size: 24rpx;
@@ -1012,16 +1148,28 @@ button.btn::after {
   flex: 1;
 }
 
-.quick-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.control-desc {
+  display: block;
+  margin-bottom: 22rpx;
+  font-size: 27rpx;
+  line-height: 1.65;
+  color: var(--phone-muted);
+}
+
+.control-actions {
+  display: flex;
   gap: 16rpx;
 }
 
-.quick-actions .btn {
+.control-actions .btn {
+  flex: 1;
   min-height: 92rpx;
   font-size: 28rpx;
   padding: 0 16rpx;
+}
+
+.bypass-lock-link {
+  margin-top: 12rpx;
 }
 
 .mode-switch-note {
@@ -1039,7 +1187,7 @@ button.btn::after {
 
 .summary-detail {
   display: block;
-  margin: 10rpx 0 0;
+  margin: 12rpx 0 0;
   font-size: 25rpx;
   line-height: 1.6;
   color: var(--phone-muted);
@@ -1138,26 +1286,32 @@ button.btn::after {
 }
 
 .rule-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 8rpx;
   min-width: 0;
 }
 
 .rule-label {
+  display: block;
   font-size: 28rpx;
   font-weight: 800;
+  line-height: 1.35;
   color: var(--phone-ink);
 }
 
 .rule-desc {
-  margin-top: 4rpx;
+  display: block;
+  margin-top: 0;
   font-size: 24rpx;
-  line-height: 1.45;
+  line-height: 1.55;
   color: var(--phone-muted);
 }
 
 .rule-value {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6rpx;
   flex: none;
   font-size: 24rpx;
@@ -1179,12 +1333,16 @@ button.btn::after {
   flex: none;
 }
 
-.step-btn {
+button.step-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
   width: 60rpx;
   height: 60rpx;
   padding: 0;
   margin: 0;
-  line-height: 58rpx;
+  line-height: 1;
   text-align: center;
   border-radius: 50%;
   border: 2rpx solid var(--phone-line);
@@ -1192,14 +1350,26 @@ button.btn::after {
   color: var(--phone-ink);
   font-size: 34rpx;
   font-weight: 800;
+  transition:
+    transform 0.14s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .step-btn::after {
   border: none;
 }
 
-.step-btn[disabled] {
+.step-btn-hover {
+  transform: scale(0.92);
+  background: var(--phone-primary-soft);
+  border-color: var(--phone-primary);
+}
+
+button.step-btn[disabled] {
   opacity: 0.35;
+  background: var(--phone-card);
+  color: var(--phone-ink);
 }
 
 .step-value {
@@ -1276,7 +1446,7 @@ button.btn::after {
 
 .preview-summary {
   display: block;
-  margin-top: 8rpx;
+  margin-top: 10rpx;
   font-size: 28rpx;
   line-height: 1.5;
   font-weight: 700;
@@ -1285,7 +1455,7 @@ button.btn::after {
 
 .preview-detail {
   display: block;
-  margin-top: 6rpx;
+  margin-top: 8rpx;
   font-size: 24rpx;
   line-height: 1.55;
   color: var(--phone-muted);
@@ -1331,9 +1501,15 @@ button.btn::after {
   display: flex;
   align-items: flex-end;
   background: rgba(40, 24, 14, 0.52);
+  animation: qp-mask-in 0.22s ease both;
+}
+
+.mask.is-closing {
+  animation: qp-mask-out 0.2s ease both;
 }
 
 .sheet {
+  box-sizing: border-box;
   width: 100%;
   max-height: 86vh;
   padding: 18rpx 32rpx calc(30rpx + env(safe-area-inset-bottom));
@@ -1343,6 +1519,11 @@ button.btn::after {
   display: flex;
   flex-direction: column;
   gap: 18rpx;
+  animation: qp-sheet-in 0.28s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.mask.is-closing .sheet {
+  animation: qp-sheet-out 0.2s ease-in both;
 }
 
 .sheet-handle {
@@ -1357,29 +1538,43 @@ button.btn::after {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16rpx;
 }
 
 .sheet-title {
+  flex: 1;
+  min-width: 0;
   font-size: 38rpx;
   font-weight: 800;
+  line-height: 1.3;
   color: #33241a;
 }
 
-.sheet-close {
+.sheet-head button.sheet-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
   width: 56rpx;
   height: 56rpx;
   padding: 0;
   margin: 0;
-  line-height: 56rpx;
+  line-height: 1;
   border-radius: 50%;
   background: #ffead2;
   color: #8b7461;
-  font-size: 34rpx;
-  font-weight: 700;
+  font-size: 36rpx;
+  font-weight: 600;
 }
 
 .sheet-close::after {
   border: none;
+}
+
+.sheet-head button.sheet-close[disabled] {
+  background: #ffead2;
+  color: #8b7461;
+  opacity: 0.45;
 }
 
 .sheet-scroll {
@@ -1432,6 +1627,11 @@ button.btn::after {
   flex-direction: column;
   align-items: center;
   gap: 4rpx;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.16s ease;
 }
 
 .duration-chip::after {
@@ -1441,6 +1641,7 @@ button.btn::after {
 .duration-chip.is-active {
   border-color: var(--phone-primary);
   background: var(--phone-primary-soft);
+  box-shadow: 0 0 0 2rpx rgba(229, 100, 59, 0.14);
 }
 
 .duration-chip .chip-main {
@@ -1463,6 +1664,7 @@ button.btn::after {
   padding: 18rpx;
   border-radius: 26rpx;
   background: var(--phone-chip);
+  animation: qp-rise-in 0.24s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
 .custom-stepper .step-value {
@@ -1486,11 +1688,15 @@ button.btn::after {
   font-weight: 700;
 }
 
-.sheet-primary {
+.sheet button.sheet-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   margin: 8rpx 0 0;
   padding: 0;
   height: 96rpx;
-  line-height: 96rpx;
+  line-height: 1.2;
   border-radius: 30rpx;
   background: var(--phone-primary);
   color: #fff;
@@ -1502,7 +1708,9 @@ button.btn::after {
   border: none;
 }
 
-.sheet-primary[disabled] {
+.sheet button.sheet-primary[disabled] {
+  background: var(--phone-primary);
+  color: #fff;
   opacity: 0.45;
 }
 
@@ -1510,6 +1718,10 @@ button.btn::after {
   display: flex;
   align-items: center;
   gap: 20rpx;
+}
+
+.family-card .tag {
+  flex: none;
 }
 
 .family-avatar {
@@ -1573,13 +1785,23 @@ button.btn::after {
   align-items: center;
   justify-content: space-between;
   padding: 26rpx 16rpx;
+  border-radius: 20rpx;
   font-size: 27rpx;
   font-weight: 700;
   color: var(--phone-ink);
+  transition: background-color 0.18s ease;
+}
+
+.link-row-hover {
+  background: var(--phone-chip);
 }
 
 .link-row + .link-row {
   border-top: 2rpx solid var(--phone-line);
+}
+
+.danger-card {
+  margin-top: 16rpx;
 }
 
 .link-arrow {
@@ -1909,12 +2131,73 @@ button.btn::after {
   color: var(--phone-muted);
 }
 
-.lock-actions {
-  margin-top: 22rpx;
-  display: flex;
-  gap: 16rpx;
+.swap-in {
+  animation: qp-rise-in 0.26s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
-.lock-actions .btn {
-  flex: 1;
+@keyframes qp-mask-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes qp-mask-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes qp-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(56rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes qp-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes qp-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mask,
+  .sheet,
+  .swap-in,
+  .custom-stepper,
+  .seg-thumb,
+  .age-card,
+  .duration-chip,
+  .btn,
+  .hero-progress-fill,
+  .status-dot {
+    animation: none !important;
+    transition: none !important;
+  }
 }

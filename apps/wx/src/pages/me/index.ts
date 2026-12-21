@@ -1,30 +1,17 @@
-import { APP_COPY, formatAgeTierLabel, validateDeviceName } from "../../core/copy";
+import { APP_COPY, formatAgeTierLabel } from "../../core/copy";
 import { errorText } from "../../core/errors";
 import { formatDeviceStatus, formatMembershipStatus, localOffsetMinutes } from "../../core/format";
 import type { DeviceSummaryDto, FamilyDto } from "../../core/types";
 import { api } from "../../utils/api";
 import { clearSession, isLoggedIn, saveFamily, updateSessionProfile } from "../../utils/session";
+import { syncTabBar } from "../../utils/tab-bar";
 
 interface DevicePageView {
   id: string;
   name: string;
-  primaryTag: string;
   statusLabel: string;
   statusDot: string;
   lastSeenLabel: string;
-}
-
-interface UnbindModalState {
-  deviceId: string;
-  deviceName: string;
-  hasActiveUnlock: boolean;
-}
-
-interface RenameModalState {
-  deviceId: string;
-  originalName: string;
-  name: string;
-  error: string;
 }
 
 interface MeData {
@@ -46,19 +33,17 @@ interface MeData {
   deviceCountLabel: string;
   bindButtonLabel: string;
   hasDevices: boolean;
-  unbindModal: UnbindModalState | null;
-  renameModal: RenameModalState | null;
   logoutModal: boolean;
+  logoutClosing: boolean;
   memberModal: boolean;
 }
 
 function buildDeviceViews(devices: DeviceSummaryDto[], offsetMinutes: number): DevicePageView[] {
-  return devices.map((device, index) => {
+  return devices.map((device) => {
     const status = formatDeviceStatus(device, offsetMinutes);
     return {
       id: device.id,
       name: device.name,
-      primaryTag: index === 0 ? APP_COPY.me.primaryTag : "",
       statusLabel: status.label,
       statusDot: status.dotClass,
       lastSeenLabel: status.lastSeenLabel,
@@ -86,13 +71,13 @@ Page({
     deviceCountLabel: "0 台",
     bindButtonLabel: APP_COPY.me.bindFirst,
     hasDevices: false,
-    unbindModal: null,
-    renameModal: null,
     logoutModal: false,
+    logoutClosing: false,
     memberModal: false,
   } as MeData,
 
   toastTimer: null as ReturnType<typeof setTimeout> | null,
+  logoutCloseTimer: null as ReturnType<typeof setTimeout> | null,
   refreshing: false,
   family: null as FamilyDto | null,
 
@@ -101,11 +86,13 @@ Page({
       wx.reLaunch({ url: "/pages/welcome/index" });
       return;
     }
+    syncTabBar(this, "me");
     void this.load(!this.data.loaded);
   },
 
   onUnload() {
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.logoutCloseTimer) clearTimeout(this.logoutCloseTimer);
   },
 
   async onPullDownRefresh() {
@@ -180,127 +167,10 @@ Page({
     wx.navigateTo({ url: "/pages/bind/index" });
   },
 
-  onAskRename(event: WechatMiniprogram.TouchEvent) {
+  onOpenDeviceSettings(event: WechatMiniprogram.TouchEvent) {
     const id = event.currentTarget.dataset.id as string | undefined;
-    const family = this.family;
-    if (!id || !family) return;
-    const device = family.devices.find((item) => item.id === id);
-    if (!device) return;
-    this.setData({
-      renameModal: {
-        deviceId: device.id,
-        originalName: device.name,
-        name: device.name,
-        error: "",
-      },
-    });
-  },
-
-  onRenameInput(event: WechatMiniprogram.Input) {
-    const modal = this.data.renameModal;
-    if (!modal) return;
-    this.setData({
-      renameModal: { ...modal, name: event.detail.value, error: "" },
-    });
-  },
-
-  onCloseRename() {
-    if (this.data.working) return;
-    this.setData({ renameModal: null });
-  },
-
-  onConfirmRename() {
-    const modal = this.data.renameModal;
-    if (!modal || this.data.working) return;
-    const validation = validateDeviceName(modal.name);
-    if (!validation.ok) {
-      this.setData({
-        renameModal: { ...modal, error: validation.error ?? "请输入电视名称。" },
-      });
-      return;
-    }
-    if (validation.name === modal.originalName) {
-      this.setData({ renameModal: null });
-      return;
-    }
-    this.setData({
-      working: true,
-      loading: true,
-      loadingText: APP_COPY.me.renameSaving,
-      renameModal: { ...modal, name: validation.name, error: "" },
-    });
-    void (async () => {
-      try {
-        const result = await api.renameDevice(modal.deviceId, { name: validation.name });
-        const family = this.family;
-        if (family) {
-          const nextFamily: FamilyDto = {
-            ...family,
-            devices: family.devices.map((device) =>
-              device.id === result.device.id ? result.device : device,
-            ),
-          };
-          this.family = nextFamily;
-          saveFamily(nextFamily);
-          this.applyView(nextFamily);
-        }
-        this.setData({ renameModal: null });
-        this.showToast(APP_COPY.me.renameSavedToast);
-      } catch (error) {
-        const message = errorText(error);
-        if (message) {
-          this.setData({ renameModal: { ...modal, name: validation.name, error: message } });
-        } else {
-          this.setData({ renameModal: null });
-        }
-      } finally {
-        this.setData({ working: false, loading: false });
-      }
-    })();
-  },
-
-  onAskUnbind(event: WechatMiniprogram.TouchEvent) {
-    const id = event.currentTarget.dataset.id as string | undefined;
-    const family = this.family;
-    if (!id || !family) return;
-    const device = family.devices.find((item) => item.id === id);
-    if (!device) return;
-    this.setData({
-      unbindModal: {
-        deviceId: device.id,
-        deviceName: device.name,
-        hasActiveUnlock: Boolean(device.activeUnlock),
-      },
-    });
-  },
-
-  onCloseUnbind() {
-    if (this.data.working) return;
-    this.setData({ unbindModal: null });
-  },
-
-  onConfirmUnbind() {
-    const modal = this.data.unbindModal;
-    if (!modal || this.data.working) return;
-    this.setData({ working: true, loading: true, loadingText: "正在解绑…" });
-    void (async () => {
-      try {
-        await api.deleteDevice(modal.deviceId);
-        this.setData({ unbindModal: null });
-        const me = await api.me();
-        updateSessionProfile(me.parent, me.family);
-        if (me.family) {
-          this.family = me.family;
-          saveFamily(me.family);
-          this.applyView(me.family);
-        }
-      } catch (error) {
-        this.setData({ unbindModal: null });
-        this.showToast(errorText(error));
-      } finally {
-        this.setData({ working: false, loading: false });
-      }
-    })();
+    if (!id) return;
+    wx.navigateTo({ url: `/pages/device/index?id=${encodeURIComponent(id)}` });
   },
 
   onOpenMember() {
@@ -320,12 +190,26 @@ Page({
   },
 
   onAskLogout() {
-    this.setData({ logoutModal: true });
+    if (this.logoutCloseTimer) {
+      clearTimeout(this.logoutCloseTimer);
+      this.logoutCloseTimer = null;
+    }
+    this.setData({ logoutModal: true, logoutClosing: false });
+  },
+
+  dismissLogoutModal() {
+    if (!this.data.logoutModal || this.data.logoutClosing) return;
+    this.setData({ logoutClosing: true });
+    if (this.logoutCloseTimer) clearTimeout(this.logoutCloseTimer);
+    this.logoutCloseTimer = setTimeout(() => {
+      this.logoutCloseTimer = null;
+      this.setData({ logoutModal: false, logoutClosing: false });
+    }, 200);
   },
 
   onCloseLogout() {
     if (this.data.working) return;
-    this.setData({ logoutModal: false });
+    this.dismissLogoutModal();
   },
 
   onConfirmLogout() {
@@ -338,7 +222,7 @@ Page({
         void error;
       } finally {
         clearSession();
-        this.setData({ working: false, loading: false, logoutModal: false });
+        this.setData({ working: false, loading: false, logoutModal: false, logoutClosing: false });
         wx.reLaunch({ url: "/pages/welcome/index" });
       }
     })();

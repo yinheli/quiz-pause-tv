@@ -29,5 +29,5 @@
     <view class="boundary-advice">{{copy.advice}}</view>
   </view>
 
-  <button class="btn secondary" bindtap="onBack">返回</button>
+  <button class="btn secondary" bindtap="onBack" hover-class="qp-button-hover">返回</button>
 </view>

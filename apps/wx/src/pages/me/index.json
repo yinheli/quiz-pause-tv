@@ -2,8 +2,7 @@
   "usingComponents": {
     "qp-feedback": "/components/feedback/index",
     "qp-member-sheet": "/components/member-sheet/index",
-    "qp-nav": "/components/nav/index",
-    "qp-tabbar": "/components/tabbar/index"
+    "qp-nav": "/components/nav/index"
   },
   "enablePullDownRefresh": true,
   "navigationStyle": "custom"

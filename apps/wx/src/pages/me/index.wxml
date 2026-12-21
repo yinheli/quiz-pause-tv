@@ -6,7 +6,7 @@
       <view class="family-name">{{familyTitle}}</view>
       <view class="family-meta">{{childMeta}}</view>
     </view>
-    <text class="tag">{{membershipTag}}</text>
+    <view class="tag">{{membershipTag}}</view>
   </view>
 
   <view class="card member-card">
@@ -19,23 +19,28 @@
     </view>
     <text class="card-text">{{membershipDetail}}</text>
     <view wx:if="{{membershipExpiresLabel}}" class="member-expires">{{membershipExpiresLabel}}</view>
-    <button class="btn secondary" bindtap="onOpenMember">{{copy.memberButton}}</button>
+    <button class="btn secondary" bindtap="onOpenMember" hover-class="qp-button-hover">{{copy.memberButton}}</button>
   </view>
 
   <view class="card">
     <view class="card-head">
       <text class="card-title">{{copy.myDevicesTitle}}</text>
-      <text class="tag">{{deviceCountLabel}}</text>
+      <view class="tag">{{deviceCountLabel}}</view>
     </view>
     <view wx:if="{{hasDevices}}" class="device-list">
-      <view wx:for="{{devices}}" wx:key="id" class="device-row">
+      <view
+        wx:for="{{devices}}"
+        wx:key="id"
+        class="device-row device-row-link"
+        data-id="{{item.id}}"
+        bindtap="onOpenDeviceSettings"
+        hover-class="link-row-hover"
+        hover-stay-time="60"
+      >
         <view class="device-left">
           <view class="device-ico small">TV</view>
           <view class="device-info">
-            <view class="device-name">
-              {{item.name}}
-              <text wx:if="{{item.primaryTag}}" class="tag tiny">{{item.primaryTag}}</text>
-            </view>
+            <view class="device-name">{{item.name}}</view>
             <view class="device-state">
               <view class="status-dot {{item.statusDot}}"></view>
               <text>{{item.statusLabel}}</text>
@@ -43,110 +48,84 @@
             <text class="device-state-line">{{item.lastSeenLabel}}</text>
           </view>
         </view>
-        <view class="device-actions">
-          <button class="link-btn" data-id="{{item.id}}" bindtap="onAskRename">
-            {{copy.renameButton}}
-          </button>
-          <button class="link-btn danger" data-id="{{item.id}}" bindtap="onAskUnbind">
-            {{copy.unbindButton}}
-          </button>
+        <view class="device-row-side">
+          <text class="link-arrow">›</text>
         </view>
       </view>
     </view>
     <text wx:else class="empty-note">{{copy.noDevices}}</text>
-    <button class="btn secondary small" style="margin-top: 16rpx;" bindtap="onBindAnother">
+    <button
+      class="btn secondary small"
+      style="margin-top: 16rpx;"
+      bindtap="onBindAnother"
+      hover-class="qp-button-hover"
+    >
       {{bindButtonLabel}}
     </button>
     <text class="note">{{copy.devicesNote}}</text>
   </view>
 
   <view class="card link-card">
-    <view class="link-row" bindtap="onOpenBoundaries">
+    <view
+      class="link-row"
+      bindtap="onOpenBoundaries"
+      hover-class="link-row-hover"
+      hover-stay-time="60"
+    >
       <text>{{copy.boundariesEntry}}</text>
       <text class="link-arrow">›</text>
     </view>
-    <view class="link-row" bindtap="onOpenPrivacy">
+    <view
+      class="link-row"
+      bindtap="onOpenPrivacy"
+      hover-class="link-row-hover"
+      hover-stay-time="60"
+    >
       <text>{{copy.privacyEntry}}</text>
       <text class="link-arrow">›</text>
     </view>
   </view>
 
   <text class="mp-fineprint">{{copy.privacyFooter}}</text>
-  <button class="btn ghost logout-btn" bindtap="onAskLogout">{{copy.logout}}</button>
+  <button class="btn ghost logout-btn" bindtap="onAskLogout" hover-class="qp-button-hover">{{copy.logout}}</button>
 
   <view style="height: 24rpx;"></view>
 </view>
 
-<qp-tabbar active="me" />
-
-<view wx:if="{{unbindModal}}" class="mask" bindtap="onCloseUnbind">
-  <view class="sheet" catchtap="noop">
-    <view class="sheet-handle"></view>
-    <view class="sheet-head">
-      <text class="sheet-title">{{copy.unbindTitle}}</text>
-      <button class="sheet-close" bindtap="onCloseUnbind" disabled="{{working}}">×</button>
-    </view>
-    <text class="sheet-lead">{{copy.unbindBodyPrefix}}{{unbindModal.deviceName}}{{copy.unbindBodySuffix}}</text>
-    <text wx:if="{{unbindModal.hasActiveUnlock}}" class="sheet-note">{{copy.unbindActiveUnlockNote}}</text>
-    <view class="sheet-actions two" style="margin-top: 12rpx;">
-      <button class="btn primary" bindtap="onCloseUnbind" disabled="{{working}}">
-        {{copy.unbindKeep}}
-      </button>
-      <button class="btn secondary" bindtap="onConfirmUnbind" disabled="{{working}}">
-        {{copy.unbindConfirm}}
-      </button>
-    </view>
-  </view>
-</view>
-
-<view wx:if="{{renameModal}}" class="mask" bindtap="onCloseRename">
-  <view class="sheet" catchtap="noop">
-    <view class="sheet-handle"></view>
-    <view class="sheet-head">
-      <text class="sheet-title">{{copy.renameTitle}}</text>
-      <button class="sheet-close" bindtap="onCloseRename" disabled="{{working}}">×</button>
-    </view>
-    <text class="sheet-lead">{{copy.renameLead}}</text>
-    <view class="field-label">{{copy.renameLabel}}</view>
-    <input
-      class="input"
-      maxlength="20"
-      value="{{renameModal.name}}"
-      placeholder="{{copy.renamePlaceholder}}"
-      placeholder-class="input-placeholder"
-      confirm-type="done"
-      bindinput="onRenameInput"
-      bindconfirm="onConfirmRename"
-    />
-    <view wx:if="{{renameModal.error}}" class="banner error">
-      <view class="banner-dot"></view>
-      <text class="banner-text">{{renameModal.error}}</text>
-    </view>
-    <text class="note">{{copy.renameNote}}</text>
-    <view class="sheet-actions two" style="margin-top: 12rpx;">
-      <button class="btn primary" bindtap="onConfirmRename" disabled="{{working}}">
-        {{working ? copy.renameSaving : copy.renameSave}}
-      </button>
-      <button class="btn secondary" bindtap="onCloseRename" disabled="{{working}}">
-        {{copy.renameCancel}}
-      </button>
-    </view>
-  </view>
-</view>
-
-<view wx:if="{{logoutModal}}" class="mask" bindtap="onCloseLogout">
+<view
+  wx:if="{{logoutModal}}"
+  class="mask {{logoutClosing ? 'is-closing' : ''}}"
+  bindtap="onCloseLogout"
+  catchtouchmove="noop"
+>
   <view class="sheet" catchtap="noop">
     <view class="sheet-handle"></view>
     <view class="sheet-head">
       <text class="sheet-title">{{copy.logoutTitle}}</text>
-      <button class="sheet-close" bindtap="onCloseLogout" disabled="{{working}}">×</button>
+      <button
+        class="sheet-close"
+        bindtap="onCloseLogout"
+        disabled="{{working}}"
+        aria-label="关闭"
+        hover-class="qp-button-hover"
+      >×</button>
     </view>
     <text class="sheet-lead">{{copy.logoutBody}}</text>
     <view class="sheet-actions two" style="margin-top: 12rpx;">
-      <button class="btn primary" bindtap="onCloseLogout" disabled="{{working}}">
+      <button
+        class="btn primary"
+        bindtap="onCloseLogout"
+        disabled="{{working}}"
+        hover-class="qp-button-hover"
+      >
         {{copy.logoutCancel}}
       </button>
-      <button class="btn secondary" bindtap="onConfirmLogout" disabled="{{working}}">
+      <button
+        class="btn secondary"
+        bindtap="onConfirmLogout"
+        disabled="{{working}}"
+        hover-class="qp-button-hover"
+      >
         {{copy.logoutConfirm}}
       </button>
     </view>
