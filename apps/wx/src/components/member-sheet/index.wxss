@@ -17,8 +17,8 @@
 
 .sheet {
   width: 100%;
-  max-height: 86vh;
-  padding: 18rpx 32rpx calc(28rpx + env(safe-area-inset-bottom));
+  max-height: 90vh;
+  padding: 18rpx 32rpx calc(160rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
   border-radius: 40rpx 40rpx 0 0;
   background: #fff3df;
@@ -26,6 +26,8 @@
   display: flex;
   flex-direction: column;
   gap: 18rpx;
+  overflow-x: hidden;
+  overflow-y: auto;
   animation: member-sheet-in 0.28s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
@@ -34,6 +36,7 @@
 }
 
 .sheet-handle {
+  flex: none;
   width: 76rpx;
   height: 8rpx;
   border-radius: 999rpx;
@@ -42,6 +45,7 @@
 }
 
 .sheet-head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -95,7 +99,12 @@
 }
 
 .sheet-scroll {
-  max-height: 56vh;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: 44vh;
+  max-height: calc(90vh - 440rpx - env(safe-area-inset-bottom));
+  box-sizing: border-box;
 }
 
 .sheet-lead {
@@ -197,6 +206,7 @@
 }
 
 .sheet button.sheet-primary {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;

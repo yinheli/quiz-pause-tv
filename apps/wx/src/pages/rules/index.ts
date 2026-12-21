@@ -32,7 +32,7 @@ import {
   saveFamily,
   updateSessionProfile,
 } from "../../utils/session";
-import { syncTabBar } from "../../utils/tab-bar";
+import { setTabBarBlocked, syncTabBar } from "../../utils/tab-bar";
 
 interface RuleFieldView {
   key: RuleField;
@@ -401,9 +401,11 @@ Page({
 
   onOpenMember() {
     this.setData({ memberModal: true });
+    setTabBarBlocked(this, true);
   },
 
   onCloseMember() {
     this.setData({ memberModal: false });
+    setTabBarBlocked(this, false);
   },
 });

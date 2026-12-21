@@ -60,6 +60,7 @@ const TAB_BY_ROUTE: Record<string, TabKey> = {
 };
 
 const motionTimers = new WeakMap<object, ReturnType<typeof setTimeout>>();
+const blockedTabs = new WeakSet<object>();
 
 function isTabKey(value: string): value is TabKey {
   return value === "home" || value === "rules" || value === "report" || value === "me";
@@ -115,6 +116,11 @@ Component({
   },
 
   methods: {
+    setBlocked(blocked: boolean) {
+      if (blocked) blockedTabs.add(this);
+      else blockedTabs.delete(this);
+    },
+
     setActive(id: string) {
       if (!isTabKey(id)) return;
       const host = this as unknown as MotionHost;
@@ -128,6 +134,7 @@ Component({
     },
 
     onTap(event: WechatMiniprogram.TouchEvent) {
+      if (blockedTabs.has(this)) return;
       const host = this as unknown as MotionHost;
       const rawId = event.currentTarget.dataset.id as string | undefined;
       if (!rawId || !isTabKey(rawId)) return;

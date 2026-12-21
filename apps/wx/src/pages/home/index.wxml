@@ -57,7 +57,10 @@
         <text>{{today.watchedMinutes}}</text>
         <text class="hero-unit">分钟</text>
       </view>
-      <view wx:if="{{today.bypassPill}}" class="hero-chips">
+      <view wx:if="{{today.forceLocked}}" class="hero-locked">
+        <text>{{today.primaryPill}}</text>
+      </view>
+      <view wx:elif="{{today.bypassPill}}" class="hero-chips">
         <text class="hero-chip strong">{{today.bypassPill}}</text>
         <text class="hero-chip">{{today.primaryPill}}</text>
       </view>
@@ -82,59 +85,59 @@
       </view>
     </view>
 
-    <view wx:if="{{forceLockActive}}" class="card">
+    <view class="card control-card {{controlState === 'authorized' ? 'is-authorized' : controlState === 'force_locked' ? 'is-locked' : ''}}">
       <view class="card-head">
         <text class="card-title">{{homeCopy.controlTitle}}</text>
-        <view class="tag warn">{{lockCopy.forceLockActiveTag}}</view>
+        <view wx:if="{{controlState === 'authorized'}}" class="tag">{{homeCopy.bypassTitle}}</view>
+        <view wx:elif="{{controlState === 'force_locked'}}" class="tag warn">{{lockCopy.forceLockActiveTag}}</view>
       </view>
-      <text class="control-desc">{{lockCopy.forceLockActiveDesc}}</text>
-      <view class="control-actions">
-        <button
-          class="btn primary"
-          bindtap="onReleaseForceLock"
-          disabled="{{forceLockBusy}}"
-          hover-class="qp-button-hover"
-        >{{lockCopy.releaseForceLockButton}}</button>
-      </view>
-    </view>
 
-    <view wx:elif="{{activeUnlock}}" class="card bypass-card">
-      <view class="bypass-head">
-        <view class="bypass-icon">解</view>
-        <view>
-          <view class="bypass-title">{{homeCopy.bypassTitle}}</view>
-          <view class="bypass-until">{{homeCopy.untilLabel}} {{activeUnlock.untilLabel}}</view>
+      <block wx:if="{{controlState === 'authorized'}}">
+        <view class="control-auth-meta">
+          <text class="control-auth-until">{{homeCopy.untilLabel}} {{activeUnlock.untilLabel}}</text>
+          <view class="tag">{{homeCopy.remainingLabel}} {{activeUnlock.remainingMinutes}} 分钟</view>
         </view>
-      </view>
-      <view class="bypass-meta">
-        <view class="tag">{{homeCopy.remainingLabel}} {{activeUnlock.remainingMinutes}} 分钟</view>
-      </view>
-      <text class="bypass-desc">{{homeCopy.bypassDesc}}</text>
-      <view class="bypass-actions">
-        <button class="btn secondary small" bindtap="onOpenUnlock" hover-class="qp-button-hover">{{homeCopy.extend}}</button>
-        <button class="btn ghost small" bindtap="onAskEndUnlock" hover-class="qp-button-hover">{{homeCopy.endEarly}}</button>
-      </view>
-      <button
-        class="link-btn bypass-lock-link"
-        bindtap="onForceLock"
-        disabled="{{forceLockBusy}}"
-        hover-class="qp-button-hover"
-      >{{lockCopy.forceLockButton}}</button>
-    </view>
+        <text class="control-desc">{{homeCopy.bypassDesc}}</text>
+        <view class="control-actions">
+          <button class="btn primary" bindtap="onOpenUnlock" hover-class="qp-button-hover">{{homeCopy.extend}}</button>
+          <button class="btn secondary" bindtap="onAskEndUnlock" hover-class="qp-button-hover">{{homeCopy.endEarly}}</button>
+        </view>
+        <view class="control-lock-section">
+          <text class="control-lock-hint">{{lockCopy.forceLockDuringUnlockHint}}</text>
+          <button
+            class="btn control-lock-button"
+            bindtap="onForceLock"
+            disabled="{{forceLockBusy || !deviceOnline}}"
+            hover-class="qp-button-hover"
+          >{{lockCopy.forceLockDuringUnlockButton}}</button>
+        </view>
+      </block>
 
-    <view wx:else class="card">
-      <view class="card-head">
-        <text class="card-title">{{homeCopy.controlTitle}}</text>
-      </view>
-      <view class="control-actions">
-        <button class="btn primary" bindtap="onOpenUnlock" hover-class="qp-button-hover">{{homeCopy.unlockButton}}</button>
-        <button
-          class="btn secondary"
-          bindtap="onForceLock"
-          disabled="{{forceLockBusy}}"
-          hover-class="qp-button-hover"
-        >{{lockCopy.forceLockButton}}</button>
-      </view>
+      <block wx:elif="{{controlState === 'force_locked'}}">
+        <text class="control-desc">{{lockCopy.forceLockActiveDesc}}</text>
+        <view class="control-actions">
+          <button
+            class="btn primary"
+            bindtap="onReleaseForceLock"
+            disabled="{{forceLockBusy}}"
+            hover-class="qp-button-hover"
+          >{{lockCopy.releaseForceLockButton}}</button>
+        </view>
+      </block>
+
+      <block wx:else>
+        <text class="control-desc">{{lockCopy.forceLockHint}}</text>
+        <view class="control-actions">
+          <button class="btn primary" bindtap="onOpenUnlock" hover-class="qp-button-hover">{{homeCopy.unlockButton}}</button>
+          <button
+            class="btn secondary"
+            bindtap="onForceLock"
+            disabled="{{forceLockBusy || !deviceOnline}}"
+            hover-class="qp-button-hover"
+          >{{lockCopy.forceLockButton}}</button>
+        </view>
+        <text wx:if="{{today.locked}}" class="control-note">{{lockCopy.forceLockRuleLockedNote}}</text>
+      </block>
     </view>
 
     <view class="card">
@@ -195,7 +198,7 @@
   bindtap="onCloseUnlock"
   catchtouchmove="noop"
 >
-  <view class="sheet" catchtap="noop">
+  <view class="sheet sheet-above-tabbar" catchtap="noop">
     <view class="sheet-handle"></view>
     <view class="sheet-head">
       <text class="sheet-title">
@@ -292,7 +295,7 @@
   bindtap="onCloseEndUnlock"
   catchtouchmove="noop"
 >
-  <view class="sheet" catchtap="noop">
+  <view class="sheet sheet-above-tabbar" catchtap="noop">
     <view class="sheet-handle"></view>
     <view class="sheet-head">
       <text class="sheet-title">{{unlockCopy.endConfirmTitle}}</text>

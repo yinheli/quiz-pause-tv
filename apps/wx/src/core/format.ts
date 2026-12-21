@@ -84,6 +84,7 @@ export interface TodayStatusInput {
   mode: Mode;
   rules: RuleParams;
   activeUnlock: UnlockRecordDto | null;
+  forceLockActive?: boolean;
   nowMs: number;
   offsetMinutes: number;
 }
@@ -100,6 +101,7 @@ export interface TodayStatusView {
   bypassPill: string | null;
   bypassActive: boolean;
   locked: boolean;
+  forceLocked: boolean;
   progressPercent: string;
   unlockRemainingMinutes: number;
   unlockUntilLabel: string;
@@ -130,16 +132,27 @@ export function deriveTodayStatus(input: TodayStatusInput): TodayStatusView {
   const remainingMinutes = minutesFromSeconds(remainingSeconds);
   const hardCapMinutes = Math.max(0, input.rules.H);
   const rawLocked = Boolean(today?.locked);
-  const bypassActive = Boolean(input.activeUnlock);
-  const locked = rawLocked && !bypassActive;
+  const unlockEndsAt = input.activeUnlock ? parseIsoMs(input.activeUnlock.endsAt) : null;
+  const activeUnlock =
+    input.activeUnlock &&
+    input.activeUnlock.status === "active" &&
+    unlockEndsAt !== null &&
+    unlockEndsAt > input.nowMs
+      ? input.activeUnlock
+      : null;
+  const forceLocked = Boolean(input.forceLockActive);
+  const bypassActive = Boolean(activeUnlock) && !forceLocked;
+  const locked = rawLocked && !bypassActive && !forceLocked;
   const progress =
     hardCapMinutes > 0 ? Math.min(100, Math.max(0, (watchedMinutes / hardCapMinutes) * 100)) : 0;
-  const unlockUntilLabel = input.activeUnlock
-    ? formatClockFromIso(input.activeUnlock.endsAt, input.offsetMinutes)
-    : "";
-  const unlockRemainingMinutes = input.activeUnlock
-    ? formatUnlockRemainingMinutes(input.activeUnlock.endsAt, input.nowMs)
-    : 0;
+  const unlockUntilLabel =
+    activeUnlock && bypassActive
+      ? formatClockFromIso(activeUnlock.endsAt, input.offsetMinutes)
+      : "";
+  const unlockRemainingMinutes =
+    activeUnlock && bypassActive
+      ? formatUnlockRemainingMinutes(activeUnlock.endsAt, input.nowMs)
+      : 0;
   const hardCapPill = `今天最多 ${hardCapMinutes} 分钟`;
   const common = {
     value: `${watchedMinutes} 分钟`,
@@ -162,7 +175,19 @@ export function deriveTodayStatus(input: TodayStatusInput): TodayStatusView {
     correctAnswers: today ? today.correctAnswers : 0,
     firstTryCorrect: today ? today.firstTryCorrect : 0,
     lockEvents: today ? today.lockEvents : 0,
+    forceLocked: false,
   };
+
+  if (forceLocked) {
+    return {
+      ...common,
+      title: RULE_COPY.unlockedTitle,
+      primaryPill: APP_COPY.lock.forceLockedPill,
+      bypassPill: null,
+      locked: false,
+      forceLocked: true,
+    };
+  }
 
   if (bypassActive) {
     return {

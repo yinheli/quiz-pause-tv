@@ -9,20 +9,19 @@
   </view>
 
   <block wx:else>
-    <view class="card">
+    <view
+      class="card"
+      bindtap="onOpenRename"
+      hover-class="press-hover"
+      hover-stay-time="60"
+      aria-role="button"
+      aria-label="{{copy.renameTitle}}"
+    >
       <view class="device-row">
         <view class="device-left">
           <view class="device-ico">TV</view>
           <view class="device-info">
-            <view class="device-name-row">
-              <view class="device-name">{{deviceName}}</view>
-              <button
-                class="edit-btn"
-                bindtap="onOpenRename"
-                aria-label="{{copy.renameTitle}}"
-                hover-class="qp-button-hover"
-              >✎</button>
-            </view>
+            <view class="device-name">{{deviceName}}</view>
             <view class="device-state">
               <view class="status-dot {{deviceStatusDot}}"></view>
               <text>{{deviceStatusLabel}}</text>
@@ -30,6 +29,7 @@
             <text class="device-state-line">{{deviceLastSeenLabel}}</text>
           </view>
         </view>
+        <view class="edit-icon"></view>
       </view>
     </view>
 
@@ -96,7 +96,6 @@
       <view class="banner-dot"></view>
       <text class="banner-text">{{renameModal.error}}</text>
     </view>
-    <text class="note">{{copy.renameNote}}</text>
     <view class="sheet-actions two" style="margin-top: 12rpx;">
       <button
         class="btn primary"

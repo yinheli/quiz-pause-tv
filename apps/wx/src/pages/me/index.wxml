@@ -98,7 +98,7 @@
   bindtap="onCloseLogout"
   catchtouchmove="noop"
 >
-  <view class="sheet" catchtap="noop">
+  <view class="sheet sheet-above-tabbar" catchtap="noop">
     <view class="sheet-handle"></view>
     <view class="sheet-head">
       <text class="sheet-title">{{copy.logoutTitle}}</text>

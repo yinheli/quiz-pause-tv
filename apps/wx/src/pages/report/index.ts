@@ -11,7 +11,7 @@ import type { FamilyDto } from "../../core/types";
 import { api } from "../../utils/api";
 import { serverNowMs } from "../../utils/request";
 import { isLoggedIn, saveFamily, updateSessionProfile } from "../../utils/session";
-import { syncTabBar } from "../../utils/tab-bar";
+import { setTabBarBlocked, syncTabBar } from "../../utils/tab-bar";
 
 interface MetricView {
   value: number | string;
@@ -216,9 +216,11 @@ Page({
 
   onOpenMember() {
     this.setData({ memberModal: true });
+    setTabBarBlocked(this, true);
   },
 
   onCloseMember() {
     this.setData({ memberModal: false });
+    setTabBarBlocked(this, false);
   },
 });

@@ -4,7 +4,7 @@ import { formatDeviceStatus, formatMembershipStatus, localOffsetMinutes } from "
 import type { DeviceSummaryDto, FamilyDto } from "../../core/types";
 import { api } from "../../utils/api";
 import { clearSession, isLoggedIn, saveFamily, updateSessionProfile } from "../../utils/session";
-import { syncTabBar } from "../../utils/tab-bar";
+import { setTabBarBlocked, syncTabBar } from "../../utils/tab-bar";
 
 interface DevicePageView {
   id: string;
@@ -161,6 +161,7 @@ Page({
   onBindAnother() {
     if (this.data.hasDevices && !this.data.memberActive) {
       this.setData({ memberModal: true });
+      setTabBarBlocked(this, true);
       this.showToast(APP_COPY.me.memberModalContext);
       return;
     }
@@ -175,10 +176,12 @@ Page({
 
   onOpenMember() {
     this.setData({ memberModal: true });
+    setTabBarBlocked(this, true);
   },
 
   onCloseMember() {
     this.setData({ memberModal: false });
+    setTabBarBlocked(this, false);
   },
 
   onOpenBoundaries() {
@@ -195,6 +198,7 @@ Page({
       this.logoutCloseTimer = null;
     }
     this.setData({ logoutModal: true, logoutClosing: false });
+    setTabBarBlocked(this, true);
   },
 
   dismissLogoutModal() {
@@ -204,6 +208,7 @@ Page({
     this.logoutCloseTimer = setTimeout(() => {
       this.logoutCloseTimer = null;
       this.setData({ logoutModal: false, logoutClosing: false });
+      setTabBarBlocked(this, false);
     }, 200);
   },
 
@@ -223,6 +228,7 @@ Page({
       } finally {
         clearSession();
         this.setData({ working: false, loading: false, logoutModal: false, logoutClosing: false });
+        setTabBarBlocked(this, false);
         wx.reLaunch({ url: "/pages/welcome/index" });
       }
     })();

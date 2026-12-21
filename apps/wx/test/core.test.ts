@@ -428,6 +428,37 @@ describe("today status mapping", () => {
     expect(status.primaryPill).toBe(shared.primaryPill);
   });
 
+  test("force lock overrides active bypass and pauses status", () => {
+    const active = unlockRecord({ endsAt: "2026-12-20T12:35:00.000Z" });
+    const status = deriveTodayStatus({
+      ...base,
+      today: today({ locked: true, lockReason: "bypass" }),
+      activeUnlock: active,
+      forceLockActive: true,
+    });
+    expect(status.forceLocked).toBe(true);
+    expect(status.bypassActive).toBe(false);
+    expect(status.bypassPill).toBeNull();
+    expect(status.locked).toBe(false);
+    expect(status.primaryPill).toBe(APP_COPY.lock.forceLockedPill);
+    expect(status.unlockRemainingMinutes).toBe(0);
+    expect(status.unlockUntilLabel).toBe("");
+  });
+
+  test("expired unlock no longer counts as active bypass", () => {
+    const expired = unlockRecord({ endsAt: "2026-12-20T12:00:00.000Z" });
+    const status = deriveTodayStatus({
+      ...base,
+      today: today({ locked: true, lockReason: "bypass" }),
+      activeUnlock: expired,
+    });
+    expect(status.forceLocked).toBe(false);
+    expect(status.bypassActive).toBe(false);
+    expect(status.bypassPill).toBeNull();
+    expect(status.locked).toBe(true);
+    expect(status.unlockRemainingMinutes).toBe(0);
+  });
+
   test("bypass active with remaining quota shows child remaining pill", () => {
     const active = unlockRecord({ endsAt: "2026-12-20T12:15:00.000Z" });
     const status = deriveTodayStatus({

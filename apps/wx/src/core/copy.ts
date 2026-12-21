@@ -54,7 +54,7 @@ export const APP_COPY = {
   home: {
     defaultRulesTitle: "默认规则",
     viewRules: "查看规则",
-    offlineBanner: "电视离线：暂时不能远程解除，修改规则也会等联网后生效。",
+    offlineBanner: "电视离线：暂时不能远程解除或锁定，修改规则也会等联网后生效。",
     pendingSyncBanner: "有修改等待同步：电视联网后会自动生效。",
     suspendedBanner: "会员已到期，请续费：这台电视已暂停守护，已绑定关系保留。",
     templateTitle: "默认规则",
@@ -67,7 +67,7 @@ export const APP_COPY = {
     recentUnlockEmpty: "今天还没有临时解除记录",
     parentAuthTodayPrefix: "今日家长授权时长",
     parentAuthTodaySuffix: "分钟（不计入孩子额度）",
-    bypassTitle: "家长临时解除中",
+    bypassTitle: "家长授权中",
     bypassDesc: "到期会自动恢复孩子的规则；这段时间单独记为家长授权时长，不计入孩子的今日额度。",
     extend: "延长时间",
     endEarly: "提前结束",
@@ -129,7 +129,6 @@ export const APP_COPY = {
     renameLead: "给这台电视起个好记的名字，多台电视时更容易区分。",
     renameLabel: "电视名称",
     renamePlaceholder: "比如：客厅电视、卧室电视",
-    renameNote: "最多 20 个字，保存后电视会在几秒内同步新名称。",
     renameSave: "保存名称",
     renameSaving: "正在保存名称…",
     renameCancel: "取消",
@@ -147,10 +146,17 @@ export const APP_COPY = {
   },
   lock: {
     forceLockButton: "立即锁定",
+    forceLockedPill: "家长已立即锁定 · 计时暂停",
+    forceLockHint: "立即锁定会暂停电视与计时，解除后按当前规则继续，不会增加孩子的可用时长。",
+    forceLockRuleLockedNote:
+      "今日额度已用完，电视已按规则停止播放；立即锁定会再强制暂停电视，解除后仍按当天规则处理。",
+    forceLockDuringUnlockHint:
+      "立即锁定会先结束本次家长授权，再暂停电视与计时；解除后按孩子当前规则继续。",
+    forceLockDuringUnlockButton: "结束授权并立即锁定",
     releaseForceLockButton: "解除锁定",
     forceLockActiveTag: "已锁定",
     forceLockActiveDesc:
-      "电视当前已被家长立即锁定，计时暂停；解除后按原来的规则继续，不会额外增加时长。",
+      "电视当前已被家长立即锁定，计时暂停；解除后按当前规则继续，不会额外增加时长。",
     forceLockOffline: "电视当前离线，现在不能立即锁定。",
   },
   unlock: {

@@ -14,6 +14,7 @@ import {
   formatRecentUnlockLine,
   formatUnlockRemainingMinutes,
   localOffsetMinutes,
+  parseIsoMs,
   type TodayStatusView,
 } from "../../core/format";
 import { isMode, stepUnlockMinutes, validateUnlockDuration } from "../../core/rules";
@@ -27,7 +28,7 @@ import {
   saveFamily,
   updateSessionProfile,
 } from "../../utils/session";
-import { syncTabBar } from "../../utils/tab-bar";
+import { setTabBarBlocked, syncTabBar } from "../../utils/tab-bar";
 
 interface DeviceChipView {
   id: string;
@@ -45,6 +46,8 @@ interface ActiveUnlockView {
   untilLabel: string;
   remainingMinutes: number;
 }
+
+type ControlState = "normal" | "authorized" | "force_locked";
 
 interface UnlockModalState {
   mode: "new" | "extend";
@@ -98,6 +101,7 @@ interface HomeData {
   modeBusy: boolean;
   forceLockActive: boolean;
   forceLockBusy: boolean;
+  controlState: ControlState;
   lockCopy: typeof APP_COPY.lock;
   homeCopy: typeof APP_COPY.home;
   unlockCopy: typeof APP_COPY.unlock;
@@ -179,6 +183,7 @@ Page({
     modeBusy: false,
     forceLockActive: false,
     forceLockBusy: false,
+    controlState: "normal",
     lockCopy: APP_COPY.lock,
     homeCopy: APP_COPY.home,
     unlockCopy: APP_COPY.unlock,
@@ -192,11 +197,15 @@ Page({
   refreshTimer: null as ReturnType<typeof setInterval> | null,
   unlockCloseTimer: null as ReturnType<typeof setTimeout> | null,
   endUnlockCloseTimer: null as ReturnType<typeof setTimeout> | null,
+  unlockExpiryTimer: null as ReturnType<typeof setTimeout> | null,
   refreshing: false,
+  refreshQueued: false,
+  refreshToken: 0,
   redirectedToBind: false,
   currentFamily: null as FamilyDto | null,
   currentDevice: null as DeviceSummaryDto | null,
   currentActiveUnlock: null as UnlockRecordDto | null,
+  currentUnlockHistory: [] as UnlockRecordDto[],
 
   onShow() {
     if (!isLoggedIn()) {
@@ -210,10 +219,12 @@ Page({
 
   onHide() {
     this.stopTimer();
+    this.stopUnlockExpiryTimer();
   },
 
   onUnload() {
     this.stopTimer();
+    this.stopUnlockExpiryTimer();
     if (this.toastTimer) clearTimeout(this.toastTimer);
     if (this.unlockCloseTimer) clearTimeout(this.unlockCloseTimer);
     if (this.endUnlockCloseTimer) clearTimeout(this.endUnlockCloseTimer);
@@ -288,17 +299,25 @@ Page({
   },
 
   async refresh(showLoading: boolean) {
-    if (this.refreshing) return;
+    if (this.refreshing) {
+      this.refreshQueued = true;
+      return;
+    }
     if (!isLoggedIn()) {
       wx.reLaunch({ url: "/pages/welcome/index" });
       return;
     }
     this.refreshing = true;
+    const token = this.refreshToken;
     if (showLoading) {
       this.setData({ loading: true, loadingText: "正在加载…" });
     }
     try {
       const me = await api.me();
+      if (token !== this.refreshToken) {
+        this.refreshQueued = true;
+        return;
+      }
       updateSessionProfile(me.parent, me.family);
       if (!me.family) {
         saveFamily(null);
@@ -339,6 +358,11 @@ Page({
         const message = errorText(error);
         if (message) this.showToast(message);
       }
+      if (token !== this.refreshToken) {
+        this.refreshQueued = true;
+        return;
+      }
+      this.currentUnlockHistory = history;
       this.currentDevice = selected;
       this.currentActiveUnlock = activeUnlock;
       this.applyBoundView(family, selected, activeUnlock, history);
@@ -348,7 +372,42 @@ Page({
     } finally {
       this.refreshing = false;
       this.setData({ loading: false, loaded: true });
+      if (this.refreshQueued) {
+        this.refreshQueued = false;
+        void this.refresh(false);
+      }
     }
+  },
+
+  applyDeviceSnapshot(device: DeviceSummaryDto) {
+    const family = this.currentFamily;
+    if (!family) return;
+    this.refreshToken += 1;
+    const nextFamily: FamilyDto = {
+      ...family,
+      devices: family.devices.map((item) => (item.id === device.id ? device : item)),
+    };
+    this.currentFamily = nextFamily;
+    saveFamily(nextFamily);
+    this.currentDevice = device;
+    this.applyBoundView(nextFamily, device, device.activeUnlock, this.currentUnlockHistory);
+  },
+
+  stopUnlockExpiryTimer() {
+    if (!this.unlockExpiryTimer) return;
+    clearTimeout(this.unlockExpiryTimer);
+    this.unlockExpiryTimer = null;
+  },
+
+  scheduleUnlockExpiry(endsAt: string, nowMs: number) {
+    this.stopUnlockExpiryTimer();
+    const endsAtMs = parseIsoMs(endsAt);
+    if (endsAtMs === null) return;
+    const delay = Math.max(600, endsAtMs - nowMs + 700);
+    this.unlockExpiryTimer = setTimeout(() => {
+      this.unlockExpiryTimer = null;
+      void this.refresh(false);
+    }, delay);
   },
 
   applyBoundView(
@@ -360,14 +419,25 @@ Page({
     const offset = localOffsetMinutes();
     const nowMs = serverNowMs();
     const mode = family.mode;
+    const forceLockActive = device.forceLock?.active === true;
     const status = deriveTodayStatus({
       today: device.today,
       mode,
       rules: family.rules,
       activeUnlock,
+      forceLockActive,
       nowMs,
       offsetMinutes: offset,
     });
+    const effectiveUnlock = status.bypassActive ? activeUnlock : null;
+    this.currentActiveUnlock = effectiveUnlock;
+    if (effectiveUnlock) this.scheduleUnlockExpiry(effectiveUnlock.endsAt, nowMs);
+    else this.stopUnlockExpiryTimer();
+    const controlState: ControlState = forceLockActive
+      ? "force_locked"
+      : effectiveUnlock
+        ? "authorized"
+        : "normal";
     const deviceStatus = formatDeviceStatus(device, offset);
     const pending = pendingSyncForFamily(family);
     const stats: StatItem[] =
@@ -382,9 +452,9 @@ Page({
             { value: status.attempts, label: APP_COPY.home.todayStatsChallenge[1] },
             { value: status.rewardMinutes, label: APP_COPY.home.todayStatsChallenge[2] },
           ];
-    const activeUnlockView: ActiveUnlockView | null = activeUnlock
+    const activeUnlockView: ActiveUnlockView | null = effectiveUnlock
       ? {
-          id: activeUnlock.id,
+          id: effectiveUnlock.id,
           untilLabel: status.unlockUntilLabel,
           remainingMinutes: status.unlockRemainingMinutes,
         }
@@ -403,7 +473,8 @@ Page({
       deviceStatusDot: deviceStatus.dotClass,
       deviceLastSeenLabel: deviceStatus.lastSeenLabel,
       deviceOnline: device.online,
-      forceLockActive: device.forceLock?.active === true,
+      forceLockActive,
+      controlState,
       deviceModeName: formatModeName(mode),
       today: status,
       mode,
@@ -459,6 +530,7 @@ Page({
       this.unlockCloseTimer = null;
     }
     this.setData({ unlockModal: this.buildUnlockModal(mode), unlockClosing: false });
+    setTabBarBlocked(this, true);
   },
 
   dismissUnlockModal() {
@@ -468,6 +540,7 @@ Page({
     this.unlockCloseTimer = setTimeout(() => {
       this.unlockCloseTimer = null;
       this.setData({ unlockModal: null, unlockClosing: false });
+      setTabBarBlocked(this, false);
     }, 200);
   },
 
@@ -532,6 +605,7 @@ Page({
     const active = this.currentActiveUnlock;
     if (mode === "extend" && !active) {
       this.setData({ unlockModal: null, unlockClosing: false });
+      setTabBarBlocked(this, false);
       this.showToast("这次临时解除已经结束，请重新创建。");
       void this.refresh(false);
       return;
@@ -539,12 +613,13 @@ Page({
     this.patchUnlockModal({ submitting: true, error: "" });
     void (async () => {
       try {
-        if (mode === "extend" && active) {
-          await api.extendUnlock(device.id, active.id, { minutes });
-        } else {
-          await api.createUnlock(device.id, { minutes });
-        }
+        const response =
+          mode === "extend" && active
+            ? await api.extendUnlock(device.id, active.id, { minutes })
+            : await api.createUnlock(device.id, { minutes });
+        this.applyDeviceSnapshot(response.device);
         this.setData({ unlockModal: null, unlockClosing: false });
+        setTabBarBlocked(this, false);
         await this.refresh(false);
       } catch (error) {
         const code = apiErrorCode(error);
@@ -555,6 +630,7 @@ Page({
           code === "UNLOCK_NOT_ACTIVE"
         ) {
           this.setData({ unlockModal: null, unlockClosing: false });
+          setTabBarBlocked(this, false);
           this.showToast(message);
           await this.refresh(false);
         } else {
@@ -577,6 +653,7 @@ Page({
       this.endUnlockCloseTimer = null;
     }
     this.setData({ endUnlockModal: true, endUnlockClosing: false });
+    setTabBarBlocked(this, true);
   },
 
   dismissEndUnlockModal() {
@@ -586,6 +663,7 @@ Page({
     this.endUnlockCloseTimer = setTimeout(() => {
       this.endUnlockCloseTimer = null;
       this.setData({ endUnlockModal: false, endUnlockClosing: false });
+      setTabBarBlocked(this, false);
     }, 200);
   },
 
@@ -600,17 +678,21 @@ Page({
     if (!active || !device || this.data.ending || this.data.endUnlockClosing) return;
     if (!device.online) {
       this.setData({ endUnlockModal: false, endUnlockClosing: false });
+      setTabBarBlocked(this, false);
       this.showToast(APP_COPY.unlock.offlineToast);
       return;
     }
     this.setData({ ending: true });
     void (async () => {
       try {
-        await api.endUnlock(device.id, active.id);
+        const response = await api.endUnlock(device.id, active.id);
+        this.applyDeviceSnapshot(response.device);
         this.setData({ endUnlockModal: false, endUnlockClosing: false });
+        setTabBarBlocked(this, false);
         await this.refresh(false);
       } catch (error) {
         this.setData({ endUnlockModal: false, endUnlockClosing: false });
+        setTabBarBlocked(this, false);
         this.showToast(errorText(error));
         await this.refresh(false);
       } finally {
@@ -629,7 +711,8 @@ Page({
     this.setData({ forceLockBusy: true });
     void (async () => {
       try {
-        await api.forceLock(device.id);
+        const response = await api.forceLock(device.id);
+        this.applyDeviceSnapshot(response.device);
         await this.refresh(false);
       } catch (error) {
         this.showToast(errorText(error));
@@ -645,7 +728,8 @@ Page({
     this.setData({ forceLockBusy: true });
     void (async () => {
       try {
-        await api.releaseForceLock(device.id);
+        const response = await api.releaseForceLock(device.id);
+        this.applyDeviceSnapshot(response.device);
         await this.refresh(false);
       } catch (error) {
         this.showToast(errorText(error));
@@ -657,10 +741,12 @@ Page({
 
   onOpenMember() {
     this.setData({ memberModal: true });
+    setTabBarBlocked(this, true);
   },
 
   onCloseMember() {
     this.setData({ memberModal: false });
+    setTabBarBlocked(this, false);
   },
 
   onGoDeviceSettings() {
