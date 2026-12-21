@@ -1,12 +1,31 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+val apiBaseUrl = (project.findProperty("quizpauseApiBaseUrl") as String?)
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: localProperties.getProperty("quizpauseApiBaseUrl")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+    ?: "http://10.0.2.2:8789"
+
 android {
     namespace = "com.quizpause.tv"
     compileSdk = 35
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "com.quizpause.tv"
@@ -14,6 +33,7 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {

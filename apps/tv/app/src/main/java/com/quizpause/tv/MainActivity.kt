@@ -3,23 +3,18 @@ package com.quizpause.tv
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.quizpause.tv.core.AnswerCorrectCopy
@@ -85,9 +80,6 @@ class MainActivity : Activity() {
     private var bindingOffline = false
     private var bindingError: String? = null
     private var bindingAutoAttempted = false
-
-    private var settingsOpen = false
-    private var settingsOverlay: View? = null
 
     private var uiLoopRunning = false
     private val uiLoop = object : Runnable {
@@ -155,20 +147,18 @@ class MainActivity : Activity() {
         val pairCode: TextView,
         val statusText: TextView,
         val refreshButton: Button,
-        val serverButton: Button,
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = AppPrefs(this)
-        api = ApiClient { prefs.serverBaseUrl }
+        api = ApiClient()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        applyServerFromIntent(intent)
         rootContainer = FrameLayout(this).apply {
             setBackgroundColor(TvColors.cream)
         }
@@ -179,15 +169,8 @@ class MainActivity : Activity() {
         renderScreen(force = true)
     }
 
-    override fun onNewIntent(intent: Intent?) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        applyServerFromIntent(intent)
-    }
-
     override fun onResume() {
         super.onResume()
-        applyServerFromIntent(intent)
         if (prefs.isBound) GuardService.start(this)
         renderScreen(force = true)
         uiLoopRunning = true
@@ -211,17 +194,6 @@ class MainActivity : Activity() {
         handler.removeCallbacksAndMessages(null)
         ioExecutor.shutdownNow()
         super.onDestroy()
-    }
-
-    private fun applyServerFromIntent(intent: Intent?) {
-        val value = intent?.getStringExtra("serverUrl") ?: intent?.getStringExtra("qp_server_url") ?: return
-        if (value.isBlank()) return
-        val normalized = AppPrefs.normalizeBaseUrl(value)
-        if (normalized != prefs.serverBaseUrl) {
-            prefs.serverBaseUrl = normalized
-            resetBindingState()
-            Toast.makeText(this, "服务器地址已更新：$normalized", Toast.LENGTH_LONG).show()
-        }
     }
 
     private fun resetBindingState() {
@@ -280,7 +252,6 @@ class MainActivity : Activity() {
                 home.post { home.requestFocus() }
             }
         }
-        if (settingsOpen) showSettingsDialog(keepCurrent = true)
     }
 
     private fun brandView(): LinearLayout {
@@ -288,9 +259,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        row.addView(UiKit.iconView(this, R.drawable.ic_brand_mark, 44f))
+        row.addView(MascotView(this, "wave"), LinearLayout.LayoutParams(UiKit.dp(this, 46f), UiKit.dp(this, 46f)))
         row.addView(UiKit.text(this, "答题续看", 26f, TvColors.ink, 900).apply {
-            setPadding(UiKit.dp(this@MainActivity, 12f), 0, 0, 0)
+            setPadding(UiKit.dp(this@MainActivity, 8f), 0, 0, 0)
         })
         return row
     }
@@ -397,11 +368,6 @@ class MainActivity : Activity() {
         statusRow.addView(statusOverlay)
         statusRow.addView(statusUsage)
         left.addView(statusRow)
-        val serverButton = UiKit.button(this, "服务器设置", 17f, primary = false, compact = true).apply {
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = UiKit.dp(this@MainActivity, 12f) }
-            setOnClickListener { openSettingsDialog() }
-        }
-        left.addView(serverButton)
         val manualPath = UiKit.text(this, manualText, 15f, TvColors.warn, 600, lineSpacingMultiplier = 1.35f).apply {
             background = UiKit.sticker(this@MainActivity, TvColors.warnSoft, TvColors.ink, 2f, 12f, TvColors.lineSoft, 3f)
             setPadding(UiKit.dp(this@MainActivity, 11f), UiKit.dp(this@MainActivity, 7f), UiKit.dp(this@MainActivity, 11f), UiKit.dp(this@MainActivity, 9f))
@@ -540,15 +506,6 @@ class MainActivity : Activity() {
         left.addView(UiKit.text(this, BindingCopy.guideAssist, 17f, TvColors.muted, 600, lineSpacingMultiplier = 1.4f).apply {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 14f) }
         })
-        val leftActions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 14f) }
-        }
-        val serverButton = UiKit.button(this, "服务器设置", 17f, primary = false, compact = true).apply {
-            setOnClickListener { openSettingsDialog() }
-        }
-        leftActions.addView(serverButton)
-        left.addView(leftActions)
 
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -600,7 +557,7 @@ class MainActivity : Activity() {
         main.addView(right)
         content.addView(main)
 
-        bindingViews = BindingViews(qrView, pairCode, statusText, refreshButton, serverButton)
+        bindingViews = BindingViews(qrView, pairCode, statusText, refreshButton)
         updateBindingUi()
         root.post { refreshButton.requestFocus() }
         return root
@@ -640,7 +597,6 @@ class MainActivity : Activity() {
         bindingOffline = false
         bindingError = null
         updateBindingUi()
-        val urlBefore = prefs.serverBaseUrl
         ioExecutor.execute {
             val result = runCatching {
                 api.createBindingTicket(
@@ -654,7 +610,6 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 bindingLoading = false
-                if (prefs.serverBaseUrl != urlBefore) return@runOnUiThread
                 result.fold(
                     onSuccess = { ticket ->
                         bindingTicket = ticket
@@ -824,7 +779,7 @@ class MainActivity : Activity() {
         GuardRuntime.publish(
             RuntimeSnapshot(
                 bound = true,
-                serverBaseUrl = prefs.serverBaseUrl,
+                serverBaseUrl = BuildConfig.API_BASE_URL,
                 guarded = prefs.guarded,
                 suspendReason = prefs.suspendReason,
                 mode = engine.mode,
@@ -860,6 +815,7 @@ class MainActivity : Activity() {
             background = UiKit.backgroundWarm(this@MainActivity)
             isFocusable = true
             isFocusableInTouchMode = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) defaultFocusHighlightEnabled = false
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -986,7 +942,7 @@ class MainActivity : Activity() {
         val engine = prefs.loadEngine() ?: createState()
         return current.copy(
             bound = true,
-            serverBaseUrl = prefs.serverBaseUrl,
+            serverBaseUrl = BuildConfig.API_BASE_URL,
             guarded = prefs.guarded,
             suspendReason = prefs.suspendReason,
             mode = engine.mode,
@@ -1041,7 +997,6 @@ class MainActivity : Activity() {
             rules.toString(),
             engine.locked,
             engine.gateSuspended,
-            snapshot.serverBaseUrl,
         ).joinToString("|")
         if (signature == homeSignature) return
         homeSignature = signature
@@ -1104,7 +1059,7 @@ class MainActivity : Activity() {
         } else if (suspended) {
             "会员已到期，请续费；绑定与数据保留，续费后恢复守护。"
         } else {
-            "打开视频应用就开始计时；离开视频或息屏会暂停。\n长按 OK 设置服务器地址（${snapshot.serverBaseUrl}）"
+            "打开视频应用就开始计时；离开视频或息屏会暂停。"
         }
     }
 
@@ -1112,78 +1067,6 @@ class MainActivity : Activity() {
         view.text = text
         view.setTextColor(textColor)
         view.background = UiKit.sticker(this, fill, TvColors.ink, 2f, 999f, TvColors.lineSoft, 3f)
-    }
-
-    private fun openSettingsDialog() {
-        if (settingsOpen) return
-        settingsOpen = true
-        showSettingsDialog(keepCurrent = false)
-    }
-
-    private fun showSettingsDialog(keepCurrent: Boolean) {
-        settingsOverlay?.let { rootContainer.removeView(it) }
-        val overlay = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#8C1A1008"))
-            isFocusable = true
-            isFocusableInTouchMode = true
-            setOnClickListener { closeSettingsDialog() }
-        }
-        val center = FrameLayout(this).apply {
-            setPadding(UiKit.dp(this@MainActivity, 60f), UiKit.dp(this@MainActivity, 40f), UiKit.dp(this@MainActivity, 60f), UiKit.dp(this@MainActivity, 40f))
-        }
-        overlay.addView(center, FrameLayout.LayoutParams(-1, -1))
-        val card = UiKit.cardLayout(this, TvColors.card, 30f, 4f, 30f, 8f).apply {
-            setOnClickListener { }
-        }
-        center.addView(card, FrameLayout.LayoutParams(UiKit.dp(this@MainActivity, 840f), -2, Gravity.CENTER))
-        card.addView(UiKit.text(this, "服务器地址", 34f, TvColors.ink, 900))
-        card.addView(UiKit.text(this, "默认模拟器地址 http://10.0.2.2:8789；真机联调可改成电脑在局域网中的地址。", 19f, TvColors.muted, 600, lineSpacingMultiplier = 1.45f).apply {
-            setPadding(0, UiKit.dp(this@MainActivity, 8f), 0, UiKit.dp(this@MainActivity, 16f))
-        })
-        val edit = UiKit.editText(this, AppPrefs.DEFAULT_SERVER_BASE_URL, prefs.serverBaseUrl).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            layoutParams = LinearLayout.LayoutParams(-1, UiKit.dp(this@MainActivity, 58f))
-        }
-        card.addView(edit)
-        val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = UiKit.dp(this@MainActivity, 20f) }
-        }
-        val cancel = UiKit.button(this, "取消", 21f, primary = false, compact = true).apply {
-            setOnClickListener { closeSettingsDialog() }
-        }
-        val save = UiKit.button(this, "保存", 21f, primary = true, compact = true).apply {
-            setOnClickListener {
-                val normalized = AppPrefs.normalizeBaseUrl(edit.text.toString())
-                prefs.serverBaseUrl = normalized
-                resetBindingState()
-                if (prefs.isBound) GuardService.start(this@MainActivity)
-                Toast.makeText(this@MainActivity, "服务器地址已保存：$normalized", Toast.LENGTH_LONG).show()
-                closeSettingsDialog()
-            }
-        }
-        actions.addView(cancel, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = UiKit.dp(this@MainActivity, 12f) })
-        actions.addView(save, LinearLayout.LayoutParams(-2, -2))
-        card.addView(actions)
-        rootContainer.addView(overlay, FrameLayout.LayoutParams(-1, -1))
-        settingsOverlay = overlay
-        overlay.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_BACK) {
-                if (event.action == KeyEvent.ACTION_UP) closeSettingsDialog()
-                true
-            } else {
-                false
-            }
-        }
-        edit.post { edit.requestFocus() }
-    }
-
-    private fun closeSettingsDialog() {
-        settingsOpen = false
-        settingsOverlay?.let { rootContainer.removeView(it) }
-        settingsOverlay = null
-        renderScreen(force = true)
     }
 
     private fun appVersionName(): String {
@@ -1194,34 +1077,8 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (settingsOpen) {
-            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-                if (event.action == KeyEvent.ACTION_UP) closeSettingsDialog()
-                return true
-            }
-            return super.dispatchKeyEvent(event)
-        }
-        if (currentScreen == SCREEN_HOME &&
-            (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
-                event.keyCode == KeyEvent.KEYCODE_ENTER ||
-                event.keyCode == KeyEvent.KEYCODE_BUTTON_A ||
-                event.keyCode == KeyEvent.KEYCODE_SPACE) &&
-            event.action == KeyEvent.ACTION_DOWN &&
-            event.repeatCount >= 1
-        ) {
-            openSettingsDialog()
-            return true
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (settingsOpen) {
-            closeSettingsDialog()
-            return
-        }
         try {
             startActivity(
                 Intent(Intent.ACTION_MAIN)

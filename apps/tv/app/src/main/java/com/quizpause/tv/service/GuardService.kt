@@ -20,6 +20,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import com.quizpause.tv.MainActivity
+import com.quizpause.tv.BuildConfig
 import com.quizpause.tv.R
 import com.quizpause.tv.core.AnswerWrongResult
 import com.quizpause.tv.core.ApiClient
@@ -171,7 +172,7 @@ class GuardService : Service() {
         super.onCreate()
         instance = this
         prefs = AppPrefs(this)
-        api = ApiClient { prefs.serverBaseUrl }
+        api = ApiClient()
         clock = ClockCalibrator(prefs)
         interruption = InterruptionController(this)
         questionBank = loadQuestionBank()
@@ -1489,7 +1490,7 @@ class GuardService : Service() {
         GuardRuntime.publish(
             RuntimeSnapshot(
                 bound = prefs.isBound,
-                serverBaseUrl = prefs.serverBaseUrl,
+                serverBaseUrl = BuildConfig.API_BASE_URL,
                 guarded = prefs.guarded,
                 suspendReason = prefs.suspendReason,
                 mode = engine.mode,
@@ -1550,14 +1551,6 @@ class GuardService : Service() {
         if (intent == null) return
         if (!isDebuggable()) return
         when (intent.action) {
-            ACTION_DEBUG_SET_SERVER -> {
-                intent.getStringExtra("url")?.takeIf { it.isNotBlank() }?.let {
-                    prefs.serverBaseUrl = it
-                    Log.i(TAG, "debug server url=${prefs.serverBaseUrl}")
-                    lastSyncWallMs = 0
-                    publishRuntime()
-                }
-            }
             ACTION_DEBUG_SIMULATE -> {
                 val pkg = intent.getStringExtra("pkg")
                 if (!pkg.isNullOrBlank()) {
@@ -1717,7 +1710,6 @@ class GuardService : Service() {
 
     companion object {
         const val TAG = "QuizPause"
-        const val ACTION_DEBUG_SET_SERVER = "com.quizpause.tv.action.DEBUG_SET_SERVER"
         const val ACTION_DEBUG_SIMULATE = "com.quizpause.tv.action.DEBUG_SIMULATE"
         const val ACTION_DEBUG_ADVANCE = "com.quizpause.tv.action.DEBUG_ADVANCE"
         const val ACTION_DEBUG_ANSWER = "com.quizpause.tv.action.DEBUG_ANSWER"

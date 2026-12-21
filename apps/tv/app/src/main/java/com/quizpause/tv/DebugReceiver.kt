@@ -18,16 +18,6 @@ class DebugReceiver : BroadcastReceiver() {
         val command = intent.getStringExtra("command") ?: actionToCommand(action)
         Log.i(GuardService.TAG, "debug receiver command=$command action=$action")
         when (command) {
-            "set_server" -> {
-                val url = intent.getStringExtra("url")
-                if (!url.isNullOrBlank()) {
-                    prefs.serverBaseUrl = url
-                    Log.i(GuardService.TAG, "debug server url=${prefs.serverBaseUrl}")
-                }
-                if (prefs.isBound) {
-                    sendService(context, GuardService.ACTION_DEBUG_SET_SERVER) { putExtra("url", url) }
-                }
-            }
             "simulate" -> {
                 if (!prefs.isBound) return
                 val pkg = intent.getStringExtra("pkg")
@@ -60,7 +50,6 @@ class DebugReceiver : BroadcastReceiver() {
     }
 
     private fun actionToCommand(action: String): String? = when (action) {
-        "com.quizpause.tv.DEBUG_SET_SERVER" -> "set_server"
         "com.quizpause.tv.DEBUG_SIMULATE" -> "simulate"
         "com.quizpause.tv.DEBUG_ADVANCE" -> "advance"
         "com.quizpause.tv.DEBUG_ANSWER" -> "answer"

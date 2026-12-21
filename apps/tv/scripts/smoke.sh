@@ -72,11 +72,9 @@ mock_post() {
 
 cd "$ROOT"
 
-if [ ! -f "$APK" ]; then
-  JAVA_HOME="${JAVA_HOME:-$HOME/.sdkman/candidates/java/17.0.18-tem}" \
-  ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}" \
-  ./apps/tv/gradlew -p apps/tv assembleDebug --console=plain
-fi
+JAVA_HOME="${JAVA_HOME:-$HOME/.sdkman/candidates/java/17.0.18-tem}" \
+ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}" \
+./apps/tv/gradlew -p apps/tv assembleDebug -PquizpauseApiBaseUrl="http://10.0.2.2:$PORT" --console=plain
 
 say "start mock api on $PORT"
 PORT="$PORT" bun apps/tv/scripts/mock-api.ts > "$OUT/mock-api.log" 2>&1 &
@@ -96,7 +94,7 @@ adb uninstall "$APP" >/dev/null 2>&1 || true
 adb install "$APK" >/dev/null
 adb shell pm clear "$APP" >/dev/null || true
 logcat_clear
-adb shell am start -n "$APP/.MainActivity" --es serverUrl "http://10.0.2.2:$PORT" >/dev/null
+adb shell am start -n "$APP/.MainActivity" >/dev/null
 wait_for_log "screen onboarding_overlay" 15
 shot "01-onboarding-overlay"
 

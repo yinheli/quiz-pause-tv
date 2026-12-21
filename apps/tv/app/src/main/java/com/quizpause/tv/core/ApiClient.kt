@@ -1,5 +1,6 @@
 package com.quizpause.tv.core
 
+import com.quizpause.tv.BuildConfig
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -8,7 +9,7 @@ import java.util.UUID
 import kotlinx.serialization.json.JsonElement
 
 class ApiClient(
-    baseUrlProvider: () -> String = { "http://10.0.2.2:8789" },
+    baseUrlProvider: () -> String = { BuildConfig.API_BASE_URL },
 ) {
     private val baseUrlProvider = baseUrlProvider
 

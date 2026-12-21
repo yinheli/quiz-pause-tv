@@ -34,13 +34,6 @@ data class QueuedEvent(
 class AppPrefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("quizpause_tv", Context.MODE_PRIVATE)
 
-    var serverBaseUrl: String
-        get() = prefs.getString("server_base_url", null)?.takeIf { it.isNotBlank() }
-            ?: DEFAULT_SERVER_BASE_URL
-        set(value) {
-            prefs.edit().putString("server_base_url", normalizeBaseUrl(value)).apply()
-        }
-
     val installationId: String
         get() {
             val existing = prefs.getString("installation_id", null)
@@ -264,6 +257,7 @@ class AppPrefs(context: Context) {
             .remove("managed_apps")
             .remove("current_day")
             .remove("session_id")
+            .remove("server_base_url")
             .putBoolean("guarded", true)
             .remove("suspend_reason")
             .apply()
@@ -274,18 +268,5 @@ class AppPrefs(context: Context) {
 
     fun clearAll() {
         prefs.edit().clear().apply()
-    }
-
-    companion object {
-        const val DEFAULT_SERVER_BASE_URL = "http://10.0.2.2:8789"
-
-        fun normalizeBaseUrl(raw: String): String {
-            var value = raw.trim()
-            if (value.isEmpty()) return DEFAULT_SERVER_BASE_URL
-            if (!value.startsWith("http://") && !value.startsWith("https://")) {
-                value = "http://$value"
-            }
-            return value.trimEnd('/')
-        }
     }
 }

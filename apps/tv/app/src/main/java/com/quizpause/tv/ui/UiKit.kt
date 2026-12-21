@@ -15,14 +15,16 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
+import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.quizpause.tv.R
 import kotlin.math.min
@@ -126,11 +128,24 @@ object UiKit {
     fun applyFocusEffect(context: Context, view: View) {
         view.isFocusable = true
         view.isFocusableInTouchMode = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            view.defaultFocusHighlightEnabled = false
+        }
         view.setOnFocusChangeListener { v, hasFocus ->
+            if (hasFocus) unclipFocusAncestors(v)
             val scale = if (hasFocus) 1.035f else 1f
             v.animate().scaleX(scale).scaleY(scale)
                 .translationY(if (hasFocus) -dp(context, 2f).toFloat() else 0f)
                 .setDuration(110).start()
+        }
+    }
+
+    private fun unclipFocusAncestors(view: View) {
+        var parent = view.parent
+        while (parent is ViewGroup && parent !is ScrollView) {
+            parent.clipChildren = false
+            parent.clipToPadding = false
+            parent = parent.parent
         }
     }
 
@@ -271,20 +286,6 @@ object UiKit {
         "clock" -> R.drawable.ic_ui_clock
         else -> R.drawable.ic_ui_leaf
     }
-
-    fun editText(context: Context, hint: String, value: String): EditText =
-        EditText(context).apply {
-            setText(value)
-            this.hint = hint
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            setTextColor(TvColors.ink)
-            setHintTextColor(TvColors.muted)
-            typeface = typeface(600)
-            background = sticker(context, Color.WHITE, TvColors.ink, 2.5f, 14f, TvColors.lineSoft, 3f)
-            setPadding(dp(context, 16f), dp(context, 12f), dp(context, 16f), dp(context, 12f))
-            isSingleLine = true
-            setSelectAllOnFocus(true)
-        }
 
     fun spacer(context: Context, heightDp: Float): View = View(context).apply {
         layoutParams = LinearLayout.LayoutParams(1, dp(context, heightDp))
