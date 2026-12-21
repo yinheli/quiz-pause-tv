@@ -96,6 +96,9 @@ export const devices = pgTable(
     appVersion: text("app_version"),
     boundAt: timestamptz("bound_at").notNull(),
     lastSeenAt: timestamptz("last_seen_at"),
+    guardStatus: text("guard_status").$type<
+      "watching" | "not_watching" | "screen_off" | "screensaver"
+    >(),
     unboundAt: timestamptz("unbound_at"),
     tokenHash: text("token_hash").unique(),
     appliedEpoch: integer("applied_epoch"),
@@ -112,6 +115,10 @@ export const devices = pgTable(
     index("devices_family_idx").on(table.familyId),
     index("devices_token_hash_idx").on(table.tokenHash),
     index("devices_bound_seq_idx").on(table.boundSeq),
+    check(
+      "devices_guard_status_check",
+      sql`${table.guardStatus} is null or ${table.guardStatus} in ('watching', 'not_watching', 'screen_off', 'screensaver')`,
+    ),
   ],
 );
 

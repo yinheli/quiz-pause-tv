@@ -2,6 +2,7 @@ import { APP_COPY, formatModeName, formatRuleSummary, RULE_COPY } from "./copy";
 import type {
   DeviceRuntimeSummaryDto,
   DeviceSummaryDto,
+  GuardStatus,
   MembershipDto,
   Mode,
   ReportDeviceDto,
@@ -269,6 +270,17 @@ export interface DeviceStatusView {
   guarded: boolean;
 }
 
+const GUARD_STATUS_LABELS: Record<GuardStatus, string> = {
+  watching: "看视频",
+  not_watching: "未看视频",
+  screen_off: "待机（息屏）",
+  screensaver: "屏保",
+};
+
+export function formatGuardStatus(status: GuardStatus | null): string {
+  return status ? GUARD_STATUS_LABELS[status] : "";
+}
+
 export function formatDeviceStatus(
   device: DeviceSummaryDto,
   offsetMinutes: number,
@@ -276,7 +288,9 @@ export function formatDeviceStatus(
   const suspended = device.suspendReason === "membership_expired";
   const online = device.online;
   const dotClass = suspended ? "expired" : online ? "online" : "offline";
-  const label = suspended ? "会员已到期，请续费" : online ? "在线" : "离线 · 本地守护继续";
+  const guardLabel = formatGuardStatus(device.guardStatus);
+  const onlineLabel = guardLabel ? `在线 · ${guardLabel}` : "在线";
+  const label = suspended ? "会员已到期，请续费" : online ? onlineLabel : "离线 · 本地守护继续";
   const lastSeenLabel = device.lastSeenAt
     ? `最后在线 ${formatClockFromIso(device.lastSeenAt, offsetMinutes)}`
     : "尚未连接过网络";

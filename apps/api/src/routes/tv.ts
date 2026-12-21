@@ -43,6 +43,10 @@ interface NormalizedEvent {
   quizReward: QuizRewardInput | null;
 }
 
+const GUARD_STATUSES = new Set(["watching", "not_watching", "screen_off", "screensaver"]);
+
+type GuardStatus = "watching" | "not_watching" | "screen_off" | "screensaver";
+
 interface StateInput {
   continuousSeconds: number;
   wrongStreak: number;
@@ -52,6 +56,7 @@ interface StateInput {
   restEndsAt: Date | null;
   locked: boolean;
   lockReason: "hardcap" | "bypass" | null;
+  guardStatus: GuardStatus | null;
 }
 
 function parseUsage(raw: unknown, index: number, errors: string[]): UsageInput | null {
@@ -230,6 +235,16 @@ function parseState(raw: unknown, errors: string[]): StateInput | null {
       errors.push("state.lockReason 必须是 hardcap、bypass 或 null");
     }
   }
+  let guardStatus: GuardStatus | null = null;
+  if (raw.guardStatus !== null && raw.guardStatus !== undefined) {
+    if (typeof raw.guardStatus !== "string" || !GUARD_STATUSES.has(raw.guardStatus)) {
+      errors.push(
+        "state.guardStatus 必须是 watching、not_watching、screen_off、screensaver 或 null",
+      );
+    } else {
+      guardStatus = raw.guardStatus as GuardStatus;
+    }
+  }
   if (
     typeof raw.continuousSeconds !== "number" ||
     typeof raw.wrongStreak !== "number" ||
@@ -249,6 +264,7 @@ function parseState(raw: unknown, errors: string[]): StateInput | null {
     restEndsAt,
     locked: raw.locked,
     lockReason: (raw.lockReason as "hardcap" | "bypass" | null | undefined) ?? null,
+    guardStatus,
   };
 }
 
@@ -361,6 +377,7 @@ export function registerTvRoutes(app: Hono<AppEnv>, db: Db, events: TvEventHub):
         .update(devices)
         .set({
           appliedEpoch: sql`greatest(coalesce(${devices.appliedEpoch}, 0), ${appliedEpoch})`,
+          guardStatus: state?.guardStatus ?? null,
         })
         .where(eq(devices.id, device.id));
       for (const usage of usages) {

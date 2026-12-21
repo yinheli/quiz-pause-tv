@@ -95,6 +95,8 @@ export interface DeviceForceLockDto {
   startedAt: string | null;
 }
 
+export type GuardStatus = "watching" | "not_watching" | "screen_off" | "screensaver";
+
 export interface DeviceSummaryDto {
   id: string;
   name: string;
@@ -104,6 +106,7 @@ export interface DeviceSummaryDto {
   boundAt: string;
   lastSeenAt: string | null;
   online: boolean;
+  guardStatus: GuardStatus | null;
   guarded: boolean;
   suspendReason: "membership_expired" | null;
   appliedEpoch: number | null;
@@ -120,6 +123,15 @@ export interface UpdateStrictLockRequest {
 export interface DeviceLockResponse {
   device: DeviceSummaryDto;
   forceLock?: DeviceForceLockDto;
+  serverTime: string;
+}
+
+export interface UpdateDeviceNameRequest {
+  name: string;
+}
+
+export interface UpdateDeviceNameResponse {
+  device: DeviceSummaryDto;
   serverTime: string;
 }
 

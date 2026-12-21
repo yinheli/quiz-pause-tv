@@ -6,7 +6,7 @@ import type { Hono } from "hono";
 import { createApp } from "../src/app";
 import type { Database } from "../src/db";
 import { fail } from "../src/errors";
-import { createEventHub } from "../src/events";
+import { createEventHub, type TvEventHub } from "../src/events";
 import type { AppEnv } from "../src/http";
 import { resetDatabase } from "../src/reset";
 import type { WxGateway } from "../src/wx";
@@ -43,6 +43,7 @@ function state(overrides: Record<string, unknown> = {}) {
     restEndsAt: null,
     locked: false,
     lockReason: null,
+    guardStatus: null,
     ...overrides,
   };
 }
@@ -307,10 +308,14 @@ test("main flow: login -> family -> bind -> sync -> quiz reward/truncation -> lo
       appliedEpoch: 2,
       usage: [{ usageId: "use-main-1", kind: "child", seconds: 600, sessionId: "ses-main-1" }],
       events: [],
-      state: state({ continuousSeconds: 600 }),
+      state: state({ continuousSeconds: 600, guardStatus: "watching" }),
     },
   });
   expect(syncUsage.status).toBe(200);
+  const familyAfterSync = await api(app, "GET", `/api/family/devices/${deviceId}`, {
+    token: parentToken,
+  });
+  expect((familyAfterSync.body.device as { guardStatus: string }).guardStatus).toBe("watching");
   expect((syncUsage.body.accepted as { usageIds: string[] }).usageIds).toEqual(["use-main-1"]);
   expect((syncUsage.body.duplicates as { usageIds: string[] }).usageIds).toEqual([]);
   const todayAfterUsage = (syncUsage.body.config as { today: Record<string, unknown> }).today;
@@ -328,10 +333,32 @@ test("main flow: login -> family -> bind -> sync -> quiz reward/truncation -> lo
       appliedEpoch: 2,
       usage: [{ usageId: "use-main-1", kind: "child", seconds: 600, sessionId: "ses-main-1" }],
       events: [],
-      state: state({ continuousSeconds: 600 }),
+      state: state({ continuousSeconds: 600, guardStatus: "screen_off" }),
     },
   });
   expect(syncDuplicate.status).toBe(200);
+  const familyAfterDuplicate = await api(app, "GET", `/api/family/devices/${deviceId}`, {
+    token: parentToken,
+  });
+  expect((familyAfterDuplicate.body.device as { guardStatus: string }).guardStatus).toBe(
+    "screen_off",
+  );
+
+  const invalidGuardStatus = await api(app, "POST", "/api/tv/sync", {
+    token: deviceToken,
+    key: null,
+    body: {
+      day,
+      utcOffsetMinutes: offset,
+      batchId: "batch-invalid-guard",
+      appliedEpoch: 2,
+      usage: [],
+      events: [],
+      state: state({ guardStatus: "sleeping" }),
+    },
+  });
+  expect(invalidGuardStatus.status).toBe(422);
+  expect((invalidGuardStatus.body.error as { code: string }).code).toBe("VALIDATION_FAILED");
   expect((syncDuplicate.body.accepted as { usageIds: string[] }).usageIds).toEqual([]);
   expect((syncDuplicate.body.duplicates as { usageIds: string[] }).usageIds).toEqual([
     "use-main-1",
@@ -1744,4 +1771,137 @@ test("tv SSE stream requires device auth and delivers parent invalidation events
     await reader.cancel();
     events.close();
   }
+});
+
+test("device rename validates ownership, input, epoch, config sync and invalidation", async () => {
+  const token = await loginParent("dev-parent-rename", "重命名测试家长");
+  const family = await createFamilyFor(token, "3-5", "豆豆");
+  const bound = await bindDevice(token, "install-rename-1", "客厅电视");
+  const before = await api(app, "GET", "/api/tv/config", { token: bound.deviceToken });
+  expect(before.status).toBe(200);
+  expect((before.body.device as { name: string }).name).toBe("客厅电视");
+  const epochBefore = before.body.epoch as number;
+
+  const published: Array<{ deviceId: string; reason: string }> = [];
+  const events: TvEventHub = {
+    publish(deviceId, reason) {
+      published.push({ deviceId, reason });
+    },
+    subscribe() {
+      return () => {};
+    },
+    close() {},
+  };
+  const renameApp = createApp({
+    db: database.db,
+    clock: () => nowMs,
+    allowDevLogin: true,
+    events,
+  });
+  const path = `/api/family/devices/${bound.deviceId}/name`;
+
+  const noAuth = await api(renameApp, "PUT", path, { key: null, body: { name: "卧室电视" } });
+  expect(noAuth.status).toBe(401);
+  expect((noAuth.body.error as { code: string }).code).toBe("UNAUTHORIZED");
+
+  const deviceAuth = await api(renameApp, "PUT", path, {
+    token: bound.deviceToken,
+    body: { name: "卧室电视" },
+  });
+  expect(deviceAuth.status).toBe(401);
+  expect((deviceAuth.body.error as { code: string }).code).toBe("UNAUTHORIZED");
+
+  const empty = await api(renameApp, "PUT", path, { token, body: { name: "   " } });
+  expect(empty.status).toBe(422);
+  expect((empty.body.error as { code: string }).code).toBe("VALIDATION_FAILED");
+  const tooLong = await api(renameApp, "PUT", path, {
+    token,
+    body: { name: "a".repeat(21) },
+  });
+  expect(tooLong.status).toBe(422);
+  expect((tooLong.body.error as { code: string }).code).toBe("VALIDATION_FAILED");
+  const missing = await api(renameApp, "PUT", path, { token, body: {} });
+  expect(missing.status).toBe(422);
+
+  const otherToken = await loginParent("dev-parent-rename-other", "别家家长");
+  await createFamilyFor(otherToken, "6-8", "别人家");
+  const foreign = await api(renameApp, "PUT", path, {
+    token: otherToken,
+    body: { name: "别人家电视" },
+  });
+  expect(foreign.status).toBe(404);
+  expect((foreign.body.error as { code: string }).code).toBe("NOT_FOUND");
+  const afterRejected = await api(app, "GET", "/api/tv/config", { token: bound.deviceToken });
+  expect((afterRejected.body.device as { name: string }).name).toBe("客厅电视");
+  expect(afterRejected.body.epoch).toBe(epochBefore);
+  expect(published).toEqual([]);
+
+  const renameKey = "rename-device-1";
+  const renamed = await api(renameApp, "PUT", path, {
+    token,
+    key: renameKey,
+    body: { name: " 卧室电视 " },
+  });
+  expect(renamed.status).toBe(200);
+  expect((renamed.body.device as { name: string }).name).toBe("卧室电视");
+  expect(published).toEqual([{ deviceId: bound.deviceId, reason: "rename" }]);
+
+  const renamedReplay = await api(renameApp, "PUT", path, {
+    token,
+    key: renameKey,
+    body: { name: " 卧室电视 " },
+  });
+  expect(renamedReplay.status).toBe(200);
+  expect(renamedReplay.body).toEqual(renamed.body);
+  expect(published.length).toBe(1);
+
+  const renameConflict = await api(renameApp, "PUT", path, {
+    token,
+    key: renameKey,
+    body: { name: "书房电视" },
+  });
+  expect(renameConflict.status).toBe(409);
+  expect((renameConflict.body.error as { code: string }).code).toBe("IDEMPOTENCY_CONFLICT");
+
+  const configAfter = await api(app, "GET", "/api/tv/config", { token: bound.deviceToken });
+  expect(configAfter.status).toBe(200);
+  expect((configAfter.body.device as { name: string }).name).toBe("卧室电视");
+  expect(configAfter.body.epoch).toBe(epochBefore + 1);
+
+  const sync = await api(app, "POST", "/api/tv/sync", {
+    token: bound.deviceToken,
+    key: null,
+    body: {
+      day,
+      utcOffsetMinutes: offset,
+      batchId: "batch-rename-1",
+      appliedEpoch: configAfter.body.epoch as number,
+      usage: [],
+      events: [],
+      state: state(),
+    },
+  });
+  expect(sync.status).toBe(200);
+  expect((sync.body.config as { device: { name: string } }).device.name).toBe("卧室电视");
+
+  const sameName = await api(renameApp, "PUT", path, {
+    token,
+    key: "rename-device-same",
+    body: { name: "卧室电视" },
+  });
+  expect(sameName.status).toBe(200);
+  expect((sameName.body.device as { name: string }).name).toBe("卧室电视");
+  expect(published.length).toBe(1);
+  const familyAfterSame = await api(app, "GET", "/api/family", { token });
+  expect(familyAfterSame.body.epoch).toBe(epochBefore + 1);
+
+  const unbound = await api(app, "DELETE", `/api/family/devices/${bound.deviceId}`, { token });
+  expect(unbound.status).toBe(200);
+  const afterUnbind = await api(renameApp, "PUT", path, {
+    token,
+    body: { name: "重新命名" },
+  });
+  expect(afterUnbind.status).toBe(404);
+  expect((afterUnbind.body.error as { code: string }).code).toBe("NOT_FOUND");
+  expect(family.id).toBeTruthy();
 });

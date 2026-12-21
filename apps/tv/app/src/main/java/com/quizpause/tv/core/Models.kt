@@ -202,6 +202,7 @@ data class DeviceRuntimeStateInput(
     val restEndsAt: String?,
     val locked: Boolean,
     val lockReason: String?,
+    val guardStatus: String,
 )
 
 @Serializable

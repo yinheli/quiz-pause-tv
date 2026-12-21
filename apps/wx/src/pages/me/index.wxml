@@ -43,9 +43,14 @@
             <text class="device-state-line">{{item.lastSeenLabel}}</text>
           </view>
         </view>
-        <button class="link-btn danger" data-id="{{item.id}}" bindtap="onAskUnbind">
-          {{copy.unbindButton}}
-        </button>
+        <view class="device-actions">
+          <button class="link-btn" data-id="{{item.id}}" bindtap="onAskRename">
+            {{copy.renameButton}}
+          </button>
+          <button class="link-btn danger" data-id="{{item.id}}" bindtap="onAskUnbind">
+            {{copy.unbindButton}}
+          </button>
+        </view>
       </view>
     </view>
     <text wx:else class="empty-note">{{copy.noDevices}}</text>
@@ -89,6 +94,41 @@
       </button>
       <button class="btn secondary" bindtap="onConfirmUnbind" disabled="{{working}}">
         {{copy.unbindConfirm}}
+      </button>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{renameModal}}" class="mask" bindtap="onCloseRename">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-handle"></view>
+    <view class="sheet-head">
+      <text class="sheet-title">{{copy.renameTitle}}</text>
+      <button class="sheet-close" bindtap="onCloseRename" disabled="{{working}}">×</button>
+    </view>
+    <text class="sheet-lead">{{copy.renameLead}}</text>
+    <view class="field-label">{{copy.renameLabel}}</view>
+    <input
+      class="input"
+      maxlength="20"
+      value="{{renameModal.name}}"
+      placeholder="{{copy.renamePlaceholder}}"
+      placeholder-class="input-placeholder"
+      confirm-type="done"
+      bindinput="onRenameInput"
+      bindconfirm="onConfirmRename"
+    />
+    <view wx:if="{{renameModal.error}}" class="banner error">
+      <view class="banner-dot"></view>
+      <text class="banner-text">{{renameModal.error}}</text>
+    </view>
+    <text class="note">{{copy.renameNote}}</text>
+    <view class="sheet-actions two" style="margin-top: 12rpx;">
+      <button class="btn primary" bindtap="onConfirmRename" disabled="{{working}}">
+        {{working ? copy.renameSaving : copy.renameSave}}
+      </button>
+      <button class="btn secondary" bindtap="onCloseRename" disabled="{{working}}">
+        {{copy.renameCancel}}
       </button>
     </view>
   </view>

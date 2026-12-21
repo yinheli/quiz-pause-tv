@@ -731,6 +731,14 @@ button.btn::after {
   padding: 8rpx 4rpx;
 }
 
+.device-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2rpx;
+  flex: none;
+}
+
 .device-left {
   display: flex;
   align-items: center;

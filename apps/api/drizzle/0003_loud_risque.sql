@@ -1,0 +1,2 @@
+ALTER TABLE "devices" ADD COLUMN "guard_status" text;--> statement-breakpoint
+ALTER TABLE "devices" ADD CONSTRAINT "devices_guard_status_check" CHECK ("devices"."guard_status" is null or "devices"."guard_status" in ('watching', 'not_watching', 'screen_off', 'screensaver'));

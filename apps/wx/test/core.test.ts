@@ -7,6 +7,7 @@ import {
   AGE_TIER_LABELS as SHARED_AGE_TIER_LABELS,
   AGE_TIERS as SHARED_AGE_TIERS,
   FACTORY_RULES as SHARED_FACTORY_RULES,
+  DEVICE_NAME_MAX_LENGTH as SHARED_DEVICE_NAME_MAX_LENGTH,
   FREE_DEVICE_LIMIT as SHARED_FREE_DEVICE_LIMIT,
   FREE_PRESETS as SHARED_FREE_PRESETS,
   MODES as SHARED_MODES,
@@ -22,18 +23,21 @@ import {
   formatAnswerCorrectCopy as sharedAnswerCorrectCopy,
   formatRuleDescription as sharedRuleDescription,
   formatRuleSummary as sharedRuleSummary,
+  validateDeviceName as sharedValidateDeviceName,
   validateRules as sharedValidateRules,
   validateUnlockDuration as sharedValidateUnlockDuration,
 } from "@quiz-pause/shared";
 
 import {
   APP_COPY,
+  DEVICE_NAME_MAX_LENGTH,
   formatAgeTierLabel,
   formatModeName,
   formatModeNameWithSuffix,
   formatRuleDescription,
   formatRuleSummary,
   RULE_COPY,
+  validateDeviceName,
 } from "../src/core/copy";
 import {
   ApiError,
@@ -148,6 +152,7 @@ function device(overrides: Partial<DeviceSummaryDto> = {}): DeviceSummaryDto {
     boundAt: "2026-12-20T11:00:00.000Z",
     lastSeenAt: "2026-12-20T12:00:00.000Z",
     online: true,
+    guardStatus: null,
     guarded: true,
     suspendReason: null,
     appliedEpoch: 1,
@@ -222,6 +227,30 @@ describe("pure rules module parity with @quiz-pause/shared", () => {
     for (const input of cases) {
       expect(validateRules(input)).toEqual(sharedValidateRules(input));
     }
+  });
+
+  test("validateDeviceName matches shared for trimming, empty and length limits", () => {
+    expect(DEVICE_NAME_MAX_LENGTH).toBe(SHARED_DEVICE_NAME_MAX_LENGTH);
+    const cases: unknown[] = [
+      "",
+      "   ",
+      "  客厅电视  ",
+      "卧室电视",
+      "a".repeat(20),
+      "a".repeat(21),
+      null,
+      123,
+    ];
+    for (const input of cases) {
+      expect(validateDeviceName(input)).toEqual(sharedValidateDeviceName(input));
+    }
+    expect(validateDeviceName("  卧室电视 ")).toEqual({
+      ok: true,
+      name: "卧室电视",
+      error: null,
+    });
+    expect(validateDeviceName("").ok).toBe(false);
+    expect(validateDeviceName("a".repeat(21)).error).toContain("20");
   });
 
   test("validateUnlockDuration matches shared for free and member", () => {
@@ -510,6 +539,35 @@ describe("unlock, device, membership and report formatting", () => {
     expect(suspended.label).toBe("会员已到期，请续费");
     expect(suspended.dotClass).toBe("expired");
     expect(suspended.suspended).toBe(true);
+  });
+
+  test("device status shows guard state only while online", () => {
+    expect(formatDeviceStatus(device({ guardStatus: "watching" }), OFFSET_CN).label).toBe(
+      "在线 · 看视频",
+    );
+    expect(formatDeviceStatus(device({ guardStatus: "not_watching" }), OFFSET_CN).label).toBe(
+      "在线 · 未看视频",
+    );
+    expect(formatDeviceStatus(device({ guardStatus: "screen_off" }), OFFSET_CN).label).toBe(
+      "在线 · 待机（息屏）",
+    );
+    expect(formatDeviceStatus(device({ guardStatus: "screensaver" }), OFFSET_CN).label).toBe(
+      "在线 · 屏保",
+    );
+    expect(
+      formatDeviceStatus(device({ online: false, guardStatus: "watching" }), OFFSET_CN).label,
+    ).toBe("离线 · 本地守护继续");
+    expect(
+      formatDeviceStatus(
+        device({
+          online: true,
+          guardStatus: "watching",
+          guarded: false,
+          suspendReason: "membership_expired",
+        }),
+        OFFSET_CN,
+      ).label,
+    ).toBe("会员已到期，请续费");
   });
 
   test("membership status copy covers free, active and expired", () => {

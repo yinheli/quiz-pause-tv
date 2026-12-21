@@ -335,6 +335,7 @@ export async function buildDeviceSummary(
     boundAt: toIso(device.boundAt),
     lastSeenAt: device.lastSeenAt ? toIso(device.lastSeenAt) : null,
     online: deviceIsOnline(device, now),
+    guardStatus: device.guardStatus ?? null,
     guarded,
     suspendReason: guarded ? null : "membership_expired",
     appliedEpoch: device.appliedEpoch,

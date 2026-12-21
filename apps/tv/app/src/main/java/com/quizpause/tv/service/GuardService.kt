@@ -68,6 +68,7 @@ import com.quizpause.tv.core.formatLockCopy
 import com.quizpause.tv.core.formatParentLockCopy
 import com.quizpause.tv.core.floorMinutes
 import com.quizpause.tv.core.formatRestCopy
+import com.quizpause.tv.core.resolveGuardStatus
 import com.quizpause.tv.core.EmptyJsonObject
 import com.quizpause.tv.core.encodeJson
 import com.quizpause.tv.core.jsonObjectOf
@@ -105,6 +106,8 @@ class GuardService : Service() {
     private var foregroundPackage: String? = null
     private var activeInVideo = false
     private var screenOn = true
+    private var dreaming = false
+    private var lastGuardStatus: String? = null
     private var currentDay = ""
     private var utcOffsetMinutes = 480
     private var sessionId: String? = null
@@ -169,6 +172,7 @@ class GuardService : Service() {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     screenOn = false
+                    dreaming = false
                     Log.i(TAG, "screen off; timer paused")
                     refreshVideoPresence()
                     disableActiveVideo()
@@ -177,6 +181,19 @@ class GuardService : Service() {
                 Intent.ACTION_SCREEN_ON -> {
                     screenOn = true
                     Log.i(TAG, "screen on; timer resumed")
+                    refreshVideoPresence()
+                    syncOverlayToState()
+                }
+                Intent.ACTION_DREAMING_STARTED -> {
+                    dreaming = true
+                    Log.i(TAG, "screensaver started; timer paused")
+                    refreshVideoPresence()
+                    disableActiveVideo()
+                    syncOverlayToState()
+                }
+                Intent.ACTION_DREAMING_STOPPED -> {
+                    dreaming = false
+                    Log.i(TAG, "screensaver stopped; timer resumed")
                     refreshVideoPresence()
                     syncOverlayToState()
                 }
@@ -345,9 +362,23 @@ class GuardService : Service() {
 
     private fun isEffectiveInVideo(): Boolean {
         if (!prefs.isBound || !prefs.guarded) return false
-        if (!screenOn) return false
+        if (!screenOn || dreaming) return false
         val pkg = foregroundPackage ?: return false
         return isManagedPackage(pkg)
+    }
+
+    private fun currentGuardStatus(): String =
+        resolveGuardStatus(
+            screenOn = screenOn,
+            dreaming = dreaming,
+            inManagedApp = foregroundPackage?.let { isManagedPackage(it) } == true,
+        )
+
+    private fun refreshGuardStatus() {
+        val next = currentGuardStatus()
+        if (next == lastGuardStatus) return
+        lastGuardStatus = next
+        if (prefs.isBound) requestImmediateRefresh()
     }
 
     private fun isManagedPackage(pkg: String): Boolean {
@@ -358,6 +389,7 @@ class GuardService : Service() {
     }
 
     private fun refreshVideoPresence() {
+        refreshGuardStatus()
         val effective = isEffectiveInVideo()
         if (effective == activeInVideo) return
         activeInVideo = effective
@@ -590,7 +622,8 @@ class GuardService : Service() {
 
     private fun syncOverlayToState() {
         val boundGuarded = prefs.isBound && prefs.guarded
-        val forceVisible = boundGuarded && screenOn && forceLockActive
+        val displayActive = screenOn && !dreaming
+        val forceVisible = boundGuarded && displayActive && forceLockActive
         if (forceVisible) {
             overlay.hideBypassBadge()
             if (overlay.currentKind != OverlayKind.LOCK || lockShownKey != "force") {
@@ -601,7 +634,7 @@ class GuardService : Service() {
             }
             return
         }
-        val strictVisible = boundGuarded && screenOn && engine.locked && strictLockEnabled && engine.bypass?.active != true
+        val strictVisible = boundGuarded && displayActive && engine.locked && strictLockEnabled && engine.bypass?.active != true
         val canOverlay = boundGuarded && activeInVideo
         if (!canOverlay && !strictVisible) {
             lockShownKey = null
@@ -1290,6 +1323,7 @@ class GuardService : Service() {
             restEndsAt = restEndsIso,
             locked = engine.locked,
             lockReason = engine.lockReason,
+            guardStatus = currentGuardStatus(),
         )
     }
 
@@ -1649,6 +1683,8 @@ class GuardService : Service() {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_DREAMING_STARTED)
+            addAction(Intent.ACTION_DREAMING_STOPPED)
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -1727,6 +1763,7 @@ class GuardService : Service() {
             "bypassEndsAt" to engine.bypass?.endsAt,
             "inVideo" to activeInVideo,
             "foreground" to foregroundPackage,
+            "guardStatus" to currentGuardStatus(),
             "quizPhase" to quizPhase.name,
             "questionId" to currentQuestion?.id,
             "overlayKind" to overlay.currentKind.name,

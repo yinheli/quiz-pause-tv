@@ -15,6 +15,8 @@ import type {
   UnbindDeviceResponse,
   UnlockResponse,
   UnlockStateResponse,
+  UpdateDeviceNameRequest,
+  UpdateDeviceNameResponse,
   UpdateFamilyRequest,
   UpdateRulesRequest,
   UpdateStrictLockRequest,
@@ -119,6 +121,13 @@ export const api = {
   setStrictLock(deviceId: string, body: UpdateStrictLockRequest): Promise<DeviceLockResponse> {
     return request<DeviceLockResponse>(
       `/api/family/devices/${encodeURIComponent(deviceId)}/strict-lock`,
+      { method: "PUT", body },
+    );
+  },
+
+  renameDevice(deviceId: string, body: UpdateDeviceNameRequest): Promise<UpdateDeviceNameResponse> {
+    return request<UpdateDeviceNameResponse>(
+      `/api/family/devices/${encodeURIComponent(deviceId)}/name`,
       { method: "PUT", body },
     );
   },

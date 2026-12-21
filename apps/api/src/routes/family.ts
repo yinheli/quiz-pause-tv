@@ -1,6 +1,7 @@
 import {
   AGE_TIERS,
   type AgeTier,
+  DEVICE_NAME_MAX_LENGTH,
   FACTORY_RULES,
   FREE_PRESETS,
   MODES,
@@ -43,6 +44,7 @@ import {
 import { devices, families, familyManagedApps, unlocks } from "../schema";
 import { dateKeyInTimeZone, dayBoundsUtc, resolveAppTimezone, toDate } from "../time";
 import { isNonEmptyString, isRecord, randomId } from "../util";
+import { requireStringField } from "../validation";
 
 const PACKAGE_PATTERN = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
 
@@ -412,6 +414,63 @@ export function registerFamilyRoutes(app: Hono<AppEnv>, db: Db, events: TvEventH
     const deviceRows = await loadActiveDevices(tx, family.id);
     return buildDeviceSummary(tx, device, family, deviceRows, now);
   }
+
+  app.put("/api/family/devices/:deviceId/name", async (c) => {
+    const now = getNow(c);
+    const auth = await requireParent(c, db);
+    const body = await readJsonBody(c);
+    const errors: string[] = [];
+    const name = requireStringField(body, "name", errors, {
+      maxLength: DEVICE_NAME_MAX_LENGTH,
+    });
+    if (errors.length > 0) validationFailed("请求参数校验失败", errors);
+    const key = readIdempotencyKey(c, true);
+    return runWithIdempotency(
+      c,
+      db,
+      { identity: auth.parent.id, key, body, required: true },
+      async () => {
+        let changed = false;
+        const result = await db.transaction(async (tx) => {
+          const family = await loadFamilyByParent(tx, auth.parent.id, now);
+          if (!family) fail(409, "FAMILY_REQUIRED", "请先创建家庭");
+          const device = await findFamilyDevice(tx, family.id, c.req.param("deviceId"));
+          if (!device) fail(404, "NOT_FOUND", "设备不存在");
+          if (device.name === name) {
+            return {
+              status: 200,
+              body: {
+                device: await deviceResponse(tx, device, family, now),
+                serverTime: now.toISOString(),
+              },
+            };
+          }
+          changed = true;
+          const updatedRows = await tx
+            .update(devices)
+            .set({ name })
+            .where(eq(devices.id, device.id))
+            .returning();
+          const updatedDevice = updatedRows[0] ?? device;
+          const familyRows = await tx
+            .update(families)
+            .set({ epoch: sql`${families.epoch} + 1`, updatedAt: now })
+            .where(eq(families.id, family.id))
+            .returning();
+          const updatedFamily = familyRows[0] ?? family;
+          return {
+            status: 200,
+            body: {
+              device: await deviceResponse(tx, updatedDevice, updatedFamily, now),
+              serverTime: now.toISOString(),
+            },
+          };
+        });
+        if (changed) events.publish(c.req.param("deviceId"), "rename");
+        return result;
+      },
+    );
+  });
 
   app.put("/api/family/devices/:deviceId/strict-lock", async (c) => {
     const now = getNow(c);

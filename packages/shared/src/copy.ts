@@ -258,3 +258,29 @@ export const BINDING_COPY = {
   validity: "绑定码 10 分钟内有效",
   ttlSeconds: 600,
 } as const;
+
+export const DEVICE_NAME_MAX_LENGTH = 20;
+
+export interface DeviceNameValidationResult {
+  ok: boolean;
+  name: string;
+  error: string | null;
+}
+
+export function validateDeviceName(input: unknown): DeviceNameValidationResult {
+  if (typeof input !== "string") {
+    return { ok: false, name: "", error: "请输入电视名称。" };
+  }
+  const name = input.trim();
+  if (name.length === 0) {
+    return { ok: false, name: "", error: "请输入电视名称。" };
+  }
+  if (name.length > DEVICE_NAME_MAX_LENGTH) {
+    return {
+      ok: false,
+      name,
+      error: `电视名称最多 ${DEVICE_NAME_MAX_LENGTH} 个字。`,
+    };
+  }
+  return { ok: true, name, error: null };
+}

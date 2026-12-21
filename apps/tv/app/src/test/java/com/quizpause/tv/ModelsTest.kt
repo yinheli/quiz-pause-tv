@@ -96,6 +96,7 @@ class ModelsTest {
                 restEndsAt = null,
                 locked = false,
                 lockReason = null,
+                guardStatus = "watching",
             ),
         )
         val body = TestSupport.mapOf(AppJson.encodeToJsonElement(DeviceSyncRequest.serializer(), request))
@@ -109,6 +110,7 @@ class ModelsTest {
         val state = TestSupport.mapOf(body["state"])
         assertEquals(JsonNull, state["restEndsAt"])
         assertEquals(JsonNull, state["lockReason"])
+        assertEquals("watching", state.str("guardStatus"))
         assertFalse(state["locked"].asBooleanOrNull() ?: true)
         val parentRequest = DeviceSyncRequest(
             day = "2026-12-20",

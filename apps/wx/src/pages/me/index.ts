@@ -1,4 +1,4 @@
-import { APP_COPY, formatAgeTierLabel } from "../../core/copy";
+import { APP_COPY, formatAgeTierLabel, validateDeviceName } from "../../core/copy";
 import { errorText } from "../../core/errors";
 import { formatDeviceStatus, formatMembershipStatus, localOffsetMinutes } from "../../core/format";
 import type { DeviceSummaryDto, FamilyDto } from "../../core/types";
@@ -18,6 +18,13 @@ interface UnbindModalState {
   deviceId: string;
   deviceName: string;
   hasActiveUnlock: boolean;
+}
+
+interface RenameModalState {
+  deviceId: string;
+  originalName: string;
+  name: string;
+  error: string;
 }
 
 interface MeData {
@@ -40,6 +47,7 @@ interface MeData {
   bindButtonLabel: string;
   hasDevices: boolean;
   unbindModal: UnbindModalState | null;
+  renameModal: RenameModalState | null;
   logoutModal: boolean;
   memberModal: boolean;
 }
@@ -79,6 +87,7 @@ Page({
     bindButtonLabel: APP_COPY.me.bindFirst,
     hasDevices: false,
     unbindModal: null,
+    renameModal: null,
     logoutModal: false,
     memberModal: false,
   } as MeData,
@@ -169,6 +178,85 @@ Page({
       return;
     }
     wx.navigateTo({ url: "/pages/bind/index" });
+  },
+
+  onAskRename(event: WechatMiniprogram.TouchEvent) {
+    const id = event.currentTarget.dataset.id as string | undefined;
+    const family = this.family;
+    if (!id || !family) return;
+    const device = family.devices.find((item) => item.id === id);
+    if (!device) return;
+    this.setData({
+      renameModal: {
+        deviceId: device.id,
+        originalName: device.name,
+        name: device.name,
+        error: "",
+      },
+    });
+  },
+
+  onRenameInput(event: WechatMiniprogram.Input) {
+    const modal = this.data.renameModal;
+    if (!modal) return;
+    this.setData({
+      renameModal: { ...modal, name: event.detail.value, error: "" },
+    });
+  },
+
+  onCloseRename() {
+    if (this.data.working) return;
+    this.setData({ renameModal: null });
+  },
+
+  onConfirmRename() {
+    const modal = this.data.renameModal;
+    if (!modal || this.data.working) return;
+    const validation = validateDeviceName(modal.name);
+    if (!validation.ok) {
+      this.setData({
+        renameModal: { ...modal, error: validation.error ?? "请输入电视名称。" },
+      });
+      return;
+    }
+    if (validation.name === modal.originalName) {
+      this.setData({ renameModal: null });
+      return;
+    }
+    this.setData({
+      working: true,
+      loading: true,
+      loadingText: APP_COPY.me.renameSaving,
+      renameModal: { ...modal, name: validation.name, error: "" },
+    });
+    void (async () => {
+      try {
+        const result = await api.renameDevice(modal.deviceId, { name: validation.name });
+        const family = this.family;
+        if (family) {
+          const nextFamily: FamilyDto = {
+            ...family,
+            devices: family.devices.map((device) =>
+              device.id === result.device.id ? result.device : device,
+            ),
+          };
+          this.family = nextFamily;
+          saveFamily(nextFamily);
+          this.applyView(nextFamily);
+        }
+        this.setData({ renameModal: null });
+        this.showToast(APP_COPY.me.renameSavedToast);
+      } catch (error) {
+        const message = errorText(error);
+        if (message) {
+          this.setData({ renameModal: { ...modal, name: validation.name, error: message } });
+        } else {
+          this.setData({ renameModal: null });
+        }
+      } finally {
+        this.setData({ working: false, loading: false });
+      }
+    })();
   },
 
   onAskUnbind(event: WechatMiniprogram.TouchEvent) {

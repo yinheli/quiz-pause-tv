@@ -208,6 +208,16 @@ export const APP_COPY = {
     myDevicesCountSuffix: "台",
     primaryTag: "主电视",
     unbindButton: "解绑",
+    renameButton: "重命名",
+    renameTitle: "修改电视名称",
+    renameLead: "给这台电视起个好记的名字，多台电视时更容易区分。",
+    renameLabel: "电视名称",
+    renamePlaceholder: "比如：客厅电视、卧室电视",
+    renameNote: "最多 20 个字，保存后电视会在几秒内同步新名称。",
+    renameSave: "保存名称",
+    renameSaving: "正在保存名称…",
+    renameCancel: "取消",
+    renameSavedToast: "已更新电视名称",
     bindAnother: "＋ 绑定另一台电视",
     bindFirst: "＋ 绑定电视",
     devicesNote: "免费版可绑定 1 台电视；会员可绑定多台，共享同一份规则与年龄档。",
@@ -360,4 +370,30 @@ export function fieldGroupTitle(key: "challenge" | "gentle" | "shared"): string 
   if (key === "challenge") return APP_COPY.rules.groupChallenge;
   if (key === "gentle") return APP_COPY.rules.groupGentle;
   return APP_COPY.rules.groupShared;
+}
+
+export const DEVICE_NAME_MAX_LENGTH = 20;
+
+export interface DeviceNameValidationResult {
+  ok: boolean;
+  name: string;
+  error: string | null;
+}
+
+export function validateDeviceName(input: unknown): DeviceNameValidationResult {
+  if (typeof input !== "string") {
+    return { ok: false, name: "", error: "请输入电视名称。" };
+  }
+  const name = input.trim();
+  if (name.length === 0) {
+    return { ok: false, name: "", error: "请输入电视名称。" };
+  }
+  if (name.length > DEVICE_NAME_MAX_LENGTH) {
+    return {
+      ok: false,
+      name,
+      error: `电视名称最多 ${DEVICE_NAME_MAX_LENGTH} 个字。`,
+    };
+  }
+  return { ok: true, name, error: null };
 }
