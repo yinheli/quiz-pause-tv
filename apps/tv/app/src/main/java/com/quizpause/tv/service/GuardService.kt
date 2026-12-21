@@ -43,6 +43,7 @@ import com.quizpause.tv.core.QuizQuestion
 import com.quizpause.tv.core.QuestionBank
 import com.quizpause.tv.core.QueuedEvent
 import com.quizpause.tv.core.QueuedUsage
+import com.quizpause.tv.core.RuleParams
 import com.quizpause.tv.core.SyncEvent
 import com.quizpause.tv.core.SyncUsage
 import com.quizpause.tv.core.advance
@@ -75,6 +76,7 @@ import com.quizpause.tv.core.maxAllowedMinutes
 import com.quizpause.tv.core.modeName
 import com.quizpause.tv.core.parseIsoUtc
 import com.quizpause.tv.core.resetDay
+import com.quizpause.tv.core.reevaluate
 import java.util.TimeZone
 import kotlinx.serialization.json.JsonObject
 import java.util.UUID
@@ -281,6 +283,9 @@ class GuardService : Service() {
             rules = FACTORY_RULES,
             configEpoch = prefs.appliedEpoch,
         )
+        if (BuildConfig.DEBUG) {
+            engine.rules = debugAdjustedRules(engine.rules)
+        }
         currentDay = prefs.currentDay.takeIf { it.isNotEmpty() } ?: formatDateKey(now, currentUtcOffset(now))
         prefs.currentDay = currentDay
         pendingChildMs = prefs.pendingChildMs.toDouble()
@@ -304,6 +309,9 @@ class GuardService : Service() {
         lastSyncWallMs = System.currentTimeMillis() - 9000
         publishRuntime()
     }
+
+    private fun debugAdjustedRules(rules: RuleParams): RuleParams =
+        if (BuildConfig.DEBUG) rules.copy(S = 1, R = 1) else rules
 
     private fun currentUtcOffset(epochMs: Long): Int {
         val tz = TimeZone.getDefault()
@@ -1238,6 +1246,14 @@ class GuardService : Service() {
             if (result.applied) {
                 prefs.appliedEpoch = config.epoch
                 processEngineEvents(result.events, beforeGate)
+                if (BuildConfig.DEBUG) {
+                    val adjusted = debugAdjustedRules(engine.rules)
+                    if (!adjusted.sameValues(engine.rules)) {
+                        engine.rules = adjusted
+                        val debugEvents = reevaluate(engine, activeInVideo && prefs.guarded)
+                        processEngineEvents(debugEvents, beforeGate)
+                    }
+                }
                 if (knownAge != config.family.ageTier) {
                     Log.i(TAG, "age tier updated to ${config.family.ageTier} for next question")
                 }

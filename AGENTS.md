@@ -166,6 +166,7 @@ moon run tv:check       moon run tv:debug -- help
 
 TV debug helper: `moon run tv:debug -- <command>` reads `TV_SERIAL` from the ignored
 `apps/tv/.env.local`; commands include `quiz`, `advance`, `correct`, `wrong`, `dump`, `key`.
+Debug builds also override the challenge/gentle interval to 1 minute.
 
 Commit messages:
 
