@@ -113,7 +113,8 @@ export function request<T>(path: string, options: RequestOptions = {}): Promise<
         }
         reject(error);
       },
-      fail: () => {
+      fail: (result) => {
+        console.warn(`[request] ${method} ${path} fail: ${result.errMsg}`);
         reject(new ApiError(0, "NETWORK_ERROR", "网络连接失败，请检查网络后重试。"));
       },
     });
